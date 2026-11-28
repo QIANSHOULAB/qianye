@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import YiyeKit
 
-/// 258 灵感库：机器人名单最上面那张卡 → 照片墙（种类、搜索）→ 点一张全屏看（裁图、整屏、手机图左右滑，底下卡片字和原网址）。
+/// 258 灵感库：从寄过设计图的机器人窗口右上进 → 照片墙（种类、搜索）→ 点一张全屏看（裁图、整屏、手机图左右滑，底下卡片字和原网址）。
 /// 图是主角：墙上只有图，不加边不加字。
 
 /// 一块图：照给的宽高比裁满；缩略图没有就写站名
@@ -27,50 +27,6 @@ private struct GalleryTile: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-    }
-}
-
-/// 机器人名单最上面那张卡：带最新几张小图
-struct GalleryCard: View {
-    private let open: () -> Void
-    @Environment(AppModel.self) private var app
-
-    init(open: @escaping () -> Void) { self.open = open }
-
-    private var t: Lang { app.lang }
-    private var m: LibraryModel { LibraryModel.shared }
-
-    var body: some View {
-        let all = m.book.shown
-        let latest = Array(all.prefix(4))
-        Button(action: open) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 6) {
-                    Text(t.t("lib.title")).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(Ink.text))
-                    if !all.isEmpty {
-                        Text("\(all.count)").font(.system(size: 15)).foregroundStyle(Color(Ink.text3))
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(Ink.text3))
-                }
-                if latest.isEmpty {
-                    Text(t.t("lib.cardEmpty")).font(.system(size: 13)).foregroundStyle(Color(Ink.text3))
-                } else {
-                    HStack(spacing: 6) {
-                        ForEach(latest) { GalleryTile(entry: $0, ratio: 1, radius: 8) }
-                        ForEach(latest.count..<4, id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
-                    }
-                    .accessibilityHidden(true)
-                }
-            }
-            .padding(12)
-            .background { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(Ink.paper)) }
-            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(Ink.paperEdge), lineWidth: 0.75) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("bots.library")
     }
 }
 

@@ -7,7 +7,7 @@ import XCTest
 /// 4. 252：yiye://bot?id=&msg= 进掌眼的窗、滚到今天第一条（信故意倒着到）→ 图点开全屏、左滑下一张、长按存相册；深色看一眼
 /// 5. 258：只剩 👎，设计图点了出「不留了 · 撤回」、几秒淡掉、灵感库里没了 → 资料页定时活开关、左滑删
 /// 6. 256：新建页不往上推就点得到「建好」；缺名字、缺人设、重名、太长当场说；回信带 error 字还在；返回先问
-/// 7. 258：名单最上面的灵感库卡 → 照片墙、种类、搜索 → 全屏（卡片字、左右滑、长按存、原网址）→ 不留、撤回 → 深色
+/// 7. 258、261：名单页没有灵感库，进寄图机器人的窗、点右上 → 照片墙、种类、搜索 → 全屏（卡片字、左右滑、长按存、原网址）→ 不留、撤回 → 深色
 final class BotsTests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -304,13 +304,21 @@ final class BotsTests: XCTestCase {
 
     // ---------------------------------------------------------------- 7. 258 灵感库
     func testLibrary() {
-        launch("bots", lang: "zh-Hans")
-        let card = any("bots.library")
-        check(card.waitForExistence(timeout: 10), "258-没有卡", "机器人名单最上面该有一张「灵感库」")
-        check(card.frame.minY < any("bots.row.shutong").frame.minY, "258-卡不在最上面", "")
+        launch("link-eye", lang: "zh-Hans")
+        check(any("bots.pic.zdemo1.0").waitForExistence(timeout: 12), "261-没进寄图的窗", "")
+        tap("bots.back", "261-回名单")
+        let row = any("bots.row.bdemoeye1")
+        check(row.waitForExistence(timeout: 8) && any("bots.row.shutong").exists, "261-名单没出来", "")
+        check(any("bots.library").waitForNonExistence(timeout: 4), "261-名单还有卡", "261 起名单页不放灵感库")
+        check(containing("灵感库").waitForNonExistence(timeout: 4), "261-名单还有灵感库", "名单页上不该找得到「灵感库」")
         sleep(1)
-        shot("258-名单")
-        card.tap()
+        shot("261-名单")
+        row.tap()
+        let door = any("bots.header.library")
+        check(door.waitForExistence(timeout: 8) && hittable(door), "261-窗右上没有灵感库", "")
+        sleep(1)
+        shot("261-窗右上")
+        door.tap()
         let wire = any("lib.tile.zdemo1")
         let type4 = any("lib.tile.zlib4")
         check(wire.waitForExistence(timeout: 8) && type4.waitForExistence(timeout: 4), "258-墙没出来", "")
@@ -356,12 +364,13 @@ final class BotsTests: XCTestCase {
         wire.tap()
         tap("lib.viewer.drop", "258-再点 👎")
         check(wire.waitForNonExistence(timeout: 8), "258-第二回没拿掉", "")
-        tap("bots.back", "258-回名单")
-        check(card.waitForExistence(timeout: 6) && card.label.contains("4"), "258-卡上数不对", "实际 \(card.label)")
+        tap("bots.back", "258-回聊天窗")
+        check(door.waitForExistence(timeout: 6), "261-没回聊天窗", "")
 
         app.terminate()
-        launch("bots", lang: "zh-Hans", appearance: "dark")
-        tap("bots.library", "258-深色没有卡")
+        launch("link-eye", lang: "zh-Hans", appearance: "dark")
+        check(any("bots.pic.zdemo1.0").waitForExistence(timeout: 12), "261-深色没进窗", "")
+        tap("bots.header.library", "261-深色窗右上没有灵感库")
         check(any("lib.tile.zdemo1").waitForExistence(timeout: 12), "258-深色墙没出来", "")
         sleep(1)
         shot("258-灵感库-深色")

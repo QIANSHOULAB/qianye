@@ -184,7 +184,6 @@ import.done	搬回来 %lld 条，更新 %lld 条。
 import.pending	还有 %lld 条在 iCloud 里磨蹭，过会儿再搬一次。
 lang.system	跟系统
 lib.all	全部
-lib.cardEmpty	寄来的设计图都在这儿
 lib.deliberate	故意破的
 lib.difference	差别
 lib.drop	不留

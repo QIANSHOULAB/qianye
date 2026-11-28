@@ -179,8 +179,6 @@ private struct BotListView: View {
                         hint(e)
                         Button(t.t("shutong.retry")) { m.refresh() }.buttonStyle(PlainTextButtonStyle()).padding(.bottom, 8)
                     }
-                    GalleryCard { m.path.append(.library) }                   // 258
-                        .padding(.bottom, 8)
                     ForEach(m.roster) { b in
                         row(b.id, name: m.name(b.id), line: m.desc(b)) { m.openWindow(b.id) }
                     }

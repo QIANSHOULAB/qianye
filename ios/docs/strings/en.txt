@@ -184,7 +184,6 @@ import.done	Imported %lld, updated %lld.
 import.pending	%lld still dawdling in iCloud. Try again in a bit.
 lang.system	System
 lib.all	All
-lib.cardEmpty	Every design sent your way
 lib.deliberate	Broken on purpose
 lib.difference	What’s different
 lib.drop	Drop

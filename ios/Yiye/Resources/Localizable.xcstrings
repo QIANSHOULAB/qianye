@@ -3061,23 +3061,6 @@
         }
       }
     },
-    "lib.cardEmpty": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every design sent your way"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "寄来的设计图都在这儿"
-          }
-        }
-      }
-    },
     "lib.deliberate": {
       "extractionState": "manual",
       "localizations": {

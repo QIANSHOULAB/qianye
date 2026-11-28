@@ -464,7 +464,6 @@ S = {
     "bots.gone": ("找不到了", "Gone"),
     "bots.back": ("返回", "Back"),
  "lib.title": ("灵感库", "Inspiration"),
- "lib.cardEmpty": ("寄来的设计图都在这儿", "Every design sent your way"),
  "lib.all": ("全部", "All"),
  "lib.search": ("搜刺点、招式、站名", "Sting, move or site"),
  "lib.empty": ("墙还白着。像素走私犯寄一张，这儿挂一张。", "Bare wall. Every design your partner sends gets hung here."),
