@@ -23,6 +23,8 @@ struct BotRow: Codable, Identifiable, Equatable {
 /// 资料页：人设和它记得的（大管家那边为准，打开时拉）
 struct BotProfile: Equatable {
     var persona: String
+    /// 259 文案风格
+    var style: String = ""
     var memory: [BotMemo]
 }
 
@@ -274,11 +276,18 @@ final class BotsModel {
         let d = newBot
         guard !busy.contains("new"), d.ready(taken: roster.map(\.name)) else { return }
         newError[.newBot] = nil
-        send(BotAsk("new", name: BotNew.cleanName(d.name), desc: d.sentDesc, persona: d.sentPersona), window: "new", made: .bot(d))
+        send(BotAsk("new", name: BotNew.cleanName(d.name), desc: d.sentDesc, persona: d.sentPersona, style: d.sentStyle),
+             window: "new", made: .bot(d))
     }
 
-    func edit(_ id: String, name: String, desc: String, persona: String) {
-        send(BotAsk("edit", id: id, name: name, desc: desc, persona: persona), window: id)
+    /// 259：style 只在他改过时带（nil = 不动大管家那边的）
+    func edit(_ id: String, name: String, desc: String, persona: String, style: String?) {
+        send(BotAsk("edit", id: id, name: name, desc: desc, persona: persona, style: style.map { BotNew.cleanStyle($0) }), window: id)
+    }
+
+    /// 259：小书童只能改文案风格
+    func editStyle(_ id: String, style: String) {
+        send(BotAsk("edit", id: id, style: BotNew.cleanStyle(style)), window: id)
     }
 
     func delete(_ id: String) {
@@ -501,7 +510,7 @@ final class BotsModel {
         if let b = r.bot?.bots ?? r.group?.bots { bots = b }
         if let g = r.bot?.groups ?? r.group?.groups { groups = g }
         if let id = r.bot?.id, let b = r.bot?.bot {
-            profiles[id] = BotProfile(persona: b.persona ?? "", memory: r.bot?.memory ?? [])
+            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [])
         }
         newError[made.page] = nil
         switch made {
@@ -636,7 +645,7 @@ final class BotsModel {
         if let bots { self.bots = bots }
         if let groups { self.groups = groups }
         if let id = r.bot?.id, let b = r.bot?.bot {
-            profiles[id] = BotProfile(persona: b.persona ?? "", memory: r.bot?.memory ?? [])
+            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [])
         }
         switch w.action {
         case "delete":
@@ -854,19 +863,21 @@ final class BotsModel {
             fakeReply(rid, stage: "bot", bot: BotReply("list", bots: bots, groups: groups))
         case "new":
             if a.name == "Nope" {                                       // 256 UI 测试：大管家回 error
-                fakeReply(rid, stage: "bot", ok: false, error: z ? "机器人到 12 个了，先删一个" : "12 bots already. Delete one first.")
+                fakeReply(rid, stage: "bot", ok: false, error: z ? "合伙人满 12 个了，先开掉一个" : "12 partners already. Fire one first.")
                 return
             }
             let nid = "bdemo\(1000 + bots.count)"
-            let b = BotCard(id: nid, name: a.name ?? "", desc: a.desc ?? "", gear: "Sonnet 中", persona: a.persona ?? "")
+            let b = BotCard(id: nid, name: a.name ?? "", desc: a.desc ?? "", gear: "Sonnet 中", persona: a.persona ?? "",
+                            style: a.style ?? "")
             demoMemory[nid] = [BotMemo(date: "2026-11-28", text: z ? "他爱喝茶" : "He likes tea"),
                                BotMemo(date: "2026-11-28", text: z ? "周日他值班" : "On shift Sunday")]
             fakeReply(rid, stage: "bot", bot: BotReply("new", id: nid, bot: b, memory: demoMemory[nid], bots: bots + [b], groups: groups))
         case "edit", "forget", "memory":
             guard var b = card(id) else { fakeReply(rid, stage: "bot", ok: false, error: "?"); return }
-            if a.action == "edit" { b.name = a.name ?? b.name; b.desc = a.desc ?? b.desc; b.persona = a.persona }
+            if a.action == "edit" { b.name = a.name ?? b.name; b.desc = a.desc ?? b.desc; b.persona = a.persona; b.style = a.style }
             if a.action == "forget" { demoMemory[id]?.removeAll { $0.text == a.text } }
-            b.persona = b.persona ?? profiles[id]?.persona ?? (z ? "嘴碎，热心。" : "Chatty and kind.")
+            b.persona = b.persona ?? profiles[id]?.persona ?? (id == BotID.shutong ? "" : z ? "嘴碎，热心。" : "Chatty and kind.")
+            b.style = b.style ?? profiles[id]?.style ?? ""
             let list = bots.map { $0.id == id ? b : $0 }
             fakeReply(rid, stage: "bot", bot: BotReply(a.action, id: id, bot: b, memory: demoMemory[id] ?? [], bots: list, groups: groups))
         case "delete":

@@ -262,7 +262,7 @@ final class LibraryModel {
                         site: site, url: "https://\(site)/", difference: difference)
         }
         let web = z ? "网页" : "Web", product = z ? "产品" : "Product", type = z ? "字体" : "Type", poster = z ? "海报" : "Poster"
-        return [
+        var all = [
             c("zdemo1", web, z ? "整屏只有一根烧红的铁丝" : "A single red-hot wire on the whole screen",
               z ? "同类堆卡片，它只留一根线" : "Others stack cards; this keeps one line",
               z ? "一个主角，别的全退后" : "One hero, everything else steps back", "ritual.engineer"),
@@ -276,6 +276,13 @@ final class LibraryModel {
             c("zlib5", poster, z ? "写满字的彩管缠成一堆" : "Lettered tubes in a tangle",
               z ? "字长在物体上" : "Type grows on objects", z ? "把字印在会拐弯的东西上" : "Print on things that bend", "posterhouse.org"),
         ]
+        // 第一条七项都填上，判词是「差别」那句
+        all[0].idea = z ? "一根线当招牌" : "One line as the sign"
+        all[0].gates = z ? ["眯眼", "没见过"] : ["Squint", "Unseen"]
+        all[0].deliberate = z ? "标题缩到指甲盖" : "A fingernail-sized headline"
+        all[0].good = z ? "黑底托着红" : "Black carries the red"
+        all[0].verdict = all[0].difference
+        return all
     }
 
     private func fake(_ req: ButlerRequest) {
@@ -291,13 +298,11 @@ final class LibraryModel {
             case "list":
                 var items: [LibraryCard] = []
                 if (a.since ?? 0) < cards.count {
-                    for (n, card) in cards.enumerated() where !self.demoOut.contains(card.id) {
-                        var c = card
+                    for (n, c) in cards.enumerated() where !self.demoOut.contains(c.id) {
                         let path = "附件/\(c.id)-t.jpg"
                         files[path] = pictures[n % pictures.count].thumb
-                        c.thumb = path
-                        c.difference = ""
-                        items.append(c)
+                        items.append(LibraryCard(id: c.id, bot: c.bot, kind: c.kind, date: c.date, label: c.label, punctum: c.punctum,
+                                                 move: c.move, site: c.site, url: c.url, thumb: path))
                     }
                 }
                 var kinds: [String] = []

@@ -43,10 +43,10 @@ board.note	Written by your butler. Edits get overwritten.
 bots.back	Back
 bots.builtin	The scribe’s persona lives with the butler. Read-only.
 bots.chief	Lead
-bots.clear	Clear bot chats
+bots.clear	Clear chat
 bots.cleared	Cleared.
 bots.create	Create
-bots.delete	Delete bot
+bots.delete	Fire this partner
 bots.deleteAsk	Delete “%@”?
 bots.deleteGroup	Delete group
 bots.deleteYes	Delete
@@ -58,6 +58,8 @@ bots.dropAsk	Drop it?
 bots.dropNo	Keep editing
 bots.dropYes	Drop it
 bots.empty	No chat yet. Say hi.
+bots.fireAsk	Fire “%@”?
+bots.fireYes	Fire
 bots.forget	Forget
 bots.gone	Gone
 bots.groupEmpty	Talk. @ someone to pick who answers.
@@ -74,15 +76,15 @@ bots.name	Name
 bots.nameAs	Will be saved as “%@” (no spaces or @).
 bots.nameLong	Name too long: %@ characters, 20 max.
 bots.nameNothing	Needs a real name; spaces and @ don’t count.
-bots.nameTaken	There’s already a bot called “%@”.
+bots.nameTaken	There’s already a partner called “%@”.
 bots.need	Still needed: %@
 bots.needGroupName	a group name
 bots.needMembers	members (%@ more)
 bots.needName	a name
 bots.needPersona	a persona
-bots.new	+ Bot
+bots.new	+ Hire one
 bots.newGroup	+ Group
-bots.newTitle	New bot
+bots.newTitle	Hire one
 bots.noAnswer	No answer.
 bots.noJobs	None yet. In chat, tell it “每天晚上 9 点给我……”, then answer “对” to save it.
 bots.noMemory	Nothing yet
@@ -93,9 +95,13 @@ bots.placeholder	Say something
 bots.save	Save
 bots.saved	Saved.
 bots.scribeDesc	Tidies notes; hands chores to the handheld
+bots.style	Writing style
+bots.styleHint	How it talks and writes. Paste the whole thing.
+bots.styleLong	Style too long: %@ characters, 8000 max.
+bots.styleNew	Writing style (optional)
 bots.thinking	%@ is thinking…
 bots.thinkingGroup	Thinking…
-bots.title	Bots
+bots.title	Unpaid Partners
 busy.album	Getting the photo…
 busy.import	Bringing your notes home…
 busy.ocr	Squinting at your handwriting…
@@ -179,11 +185,15 @@ import.pending	%lld still dawdling in iCloud. Try again in a bit.
 lang.system	System
 lib.all	All
 lib.cardEmpty	Every design sent your way
+lib.deliberate	Broken on purpose
 lib.difference	What’s different
 lib.drop	Drop
 lib.dropped	Dropped
-lib.empty	Bare wall. Every design your bot sends gets hung here.
+lib.empty	Bare wall. Every design your partner sends gets hung here.
 lib.fetching	Fetching the full picture…
+lib.gates	Passed
+lib.good	Why it works
+lib.idea	The idea
 lib.move	Steal this
 lib.noHit	No matches
 lib.offline	The butler’s away. Showing what’s saved.
@@ -193,6 +203,7 @@ lib.search	Sting, move or site
 lib.syncing	Fetching new ones…
 lib.title	Inspiration
 lib.undo	Undo
+lib.verdict	The call
 link.copy	Copy Link
 link.open	Open
 link.share	Share…

@@ -645,6 +645,31 @@ private struct BotPictureViewer: View {
     }
 }
 
+// ================================================================ 259 文案风格
+/// 大文本框：整段粘进来，换行、缩进照留
+private struct StyleBox: View {
+    @Binding var text: String
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if text.isEmpty {
+                Text(app.lang.t("bots.styleHint"))
+                    .foregroundStyle(Color(Ink.text3))
+                    .padding(.top, 8)
+                    .padding(.leading, 5)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            TextEditor(text: $text)
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: 150, maxHeight: 320)
+                .accessibilityIdentifier("bots.style")
+        }
+        .font(.system(size: 16))
+    }
+}
+
 // ================================================================ 建机器人
 /// 256：新建页顶上那一句：缺什么、哪里不对、大管家回的原话
 private struct NewNote: View {
@@ -703,6 +728,7 @@ private struct NewBotView: View {
                         .lineLimit(4...12)
                         .accessibilityIdentifier("bots.persona")
                 }
+                Section(t.t("bots.styleNew")) { StyleBox(text: $m.newBot.style) }
                 Section(t.t("bots.desc")) {
                     TextField(t.t("bots.descNew"), text: $m.newBot.desc).accessibilityIdentifier("bots.desc")
                 }
@@ -730,6 +756,7 @@ private struct NewBotView: View {
         case .nameTaken(let name)?: return (t.f("bots.nameTaken", name), true)
         case .none: break
         }
+        if let n = BotNew.styleTooLong(d.style) { return (t.f("bots.styleLong", String(n)), true) }
         if let error { return (error, true) }
         let missing = d.missing.map { t.t($0 == .name ? "bots.needName" : "bots.needPersona") }
         if !missing.isEmpty { return (t.f("bots.need", missing.joined(separator: t.isZh ? "、" : ", ")), false) }
@@ -745,8 +772,10 @@ private struct BotProfileView: View {
     @State private var name = ""
     @State private var desc = ""
     @State private var persona = ""
-    /// 上回照着填的人设：他没动过才让晚到的资料盖上去
+    @State private var style = ""
+    /// 上回照着填的人设、文案风格：他没动过才让晚到的资料盖上去
     @State private var filled = ""
+    @State private var filledStyle = ""
     @State private var asking = false
 
     private var t: Lang { app.lang }
@@ -756,12 +785,20 @@ private struct BotProfileView: View {
     var body: some View {
         let card = m.card(id)
         let profile = m.profiles[id]
-        let changed = name != (card?.name ?? "") || desc != (card?.desc ?? "") || persona != (profile?.persona ?? "")
+        let styled = BotNew.cleanStyle(style) != BotNew.cleanStyle(profile?.style ?? "")
+        let changed = name != (card?.name ?? "") || desc != (card?.desc ?? "") || persona != (profile?.persona ?? "") || styled
+        let long = BotNew.styleTooLong(style)
         VStack(spacing: 0) {
             BotHeader(title: m.name(id))
             List {
                 if scribe {
                     Section { Text(t.t("bots.builtin")).font(.system(size: 14)).foregroundStyle(Color(Ink.text2)) }
+                    styleSection(long)
+                    Section {
+                        Button(t.t("bots.save")) { m.editStyle(id, style: style) }
+                            .disabled(!styled || long != nil || profile == nil || m.busy.contains(id))
+                            .accessibilityIdentifier("bots.save")
+                    }
                 } else {
                     Section(t.t("bots.name")) { TextField("", text: $name).accessibilityIdentifier("bots.name") }
                     Section(t.t("bots.desc")) { TextField(t.t("bots.descHint"), text: $desc).accessibilityIdentifier("bots.desc") }
@@ -770,9 +807,10 @@ private struct BotProfileView: View {
                             .lineLimit(3...12)
                             .accessibilityIdentifier("bots.persona")
                     }
+                    styleSection(long)
                     Section {
-                        Button(t.t("bots.save")) { m.edit(id, name: name, desc: desc, persona: persona) }
-                            .disabled(!changed || profile == nil || m.busy.contains(id) || name.isEmpty || desc.isEmpty)
+                        Button(t.t("bots.save")) { m.edit(id, name: name, desc: desc, persona: persona, style: styled ? style : nil) }
+                            .disabled(!changed || long != nil || profile == nil || m.busy.contains(id) || name.isEmpty || desc.isEmpty)
                             .accessibilityIdentifier("bots.save")
                     }
                 }
@@ -799,12 +837,23 @@ private struct BotProfileView: View {
             }
             .scrollContentBackground(.hidden)
         }
-        .confirmationDialog(t.f("bots.deleteAsk", m.name(id)), isPresented: $asking, titleVisibility: .visible) {
-            Button(t.t("bots.deleteYes"), role: .destructive) { m.delete(id) }
+        .confirmationDialog(t.f("bots.fireAsk", m.name(id)), isPresented: $asking, titleVisibility: .visible) {
+            Button(t.t("bots.fireYes"), role: .destructive) { m.delete(id) }
             Button(t.t("common.cancel"), role: .cancel) {}
         }
         .onAppear { fill() }
         .onChange(of: m.profiles[id]) { _, _ in if !changedByHim { fill() } }
+    }
+
+    /// 259：人设下面一栏文案风格；太长了底下说一句
+    @ViewBuilder private func styleSection(_ long: Int?) -> some View {
+        Section {
+            StyleBox(text: $style)
+        } header: {
+            Text(t.t("bots.style"))
+        } footer: {
+            if let long { Text(t.f("bots.styleLong", String(long))).foregroundStyle(Color(Ink.danger)) }
+        }
     }
 
     /// 252：定时活，一条一行：什么时候、干什么，右边开关；左滑删。新增在聊天里跟它说
@@ -834,7 +883,7 @@ private struct BotProfileView: View {
     /// 他改过名字、说明、人设以后，晚到的资料不盖掉
     private var changedByHim: Bool {
         guard let c = m.card(id) else { return false }
-        return (!name.isEmpty && name != c.name) || (!desc.isEmpty && desc != c.desc) || persona != filled
+        return (!name.isEmpty && name != c.name) || (!desc.isEmpty && desc != c.desc) || persona != filled || style != filledStyle
     }
 
     private func fill() {
@@ -842,7 +891,9 @@ private struct BotProfileView: View {
         name = card?.name ?? ""
         desc = card?.desc ?? ""
         persona = m.profiles[id]?.persona ?? ""
+        style = m.profiles[id]?.style ?? ""
         filled = persona
+        filledStyle = style
     }
 }
 

@@ -6,6 +6,8 @@ import Foundation
 public enum BotNew {
     public static let nameMax = 20
     public static let descMax = 200
+    /// 259 文案风格（大管家按码位数）
+    public static let styleMax = 8000
     /// 大管家建的时候会去掉的：空白、@ 和它文件里用的记号
     private static let dropped = "@＠#<>：:，,、"
 
@@ -55,6 +57,20 @@ public enum BotNew {
     }
 
     static func trim(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// 259 寄出去的文案风格：中间的换行、缩进原样；只换掉 CRLF、去掉开头的空行和末尾的空白（跟大管家一样）
+    public static func cleanStyle(_ s: String) -> String {
+        var t = Substring(s.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n"))
+        while t.first == "\n" { t = t.dropFirst() }
+        while t.last?.isWhitespace == true { t = t.dropLast() }
+        return String(t)
+    }
+
+    /// 太长了回现在几个字
+    public static func styleTooLong(_ s: String) -> Int? {
+        let n = cleanStyle(s).unicodeScalars.count
+        return n > styleMax ? n : nil
+    }
 }
 
 /// 新机器人页填的
@@ -62,15 +78,17 @@ public struct BotDraft: Equatable, Sendable {
     public var name: String
     public var desc: String
     public var persona: String
+    /// 259 文案风格：选填
+    public var style: String
 
-    public init(name: String = "", desc: String = "", persona: String = "") {
-        self.name = name; self.desc = desc; self.persona = persona
+    public init(name: String = "", desc: String = "", persona: String = "", style: String = "") {
+        self.name = name; self.desc = desc; self.persona = persona; self.style = style
     }
 
     public enum Missing: Equatable, Sendable { case name, persona }
 
     /// 填了字没有（返回时要不要问一句）
-    public var dirty: Bool { !BotNew.trim(name + desc + persona).isEmpty }
+    public var dirty: Bool { !BotNew.trim(name + desc + persona + style).isEmpty }
 
     public var missing: [Missing] {
         var m: [Missing] = []
@@ -79,7 +97,9 @@ public struct BotDraft: Equatable, Sendable {
         return m
     }
 
-    public func ready(taken: [String]) -> Bool { missing.isEmpty && BotNew.nameProblem(name, taken: taken) == nil }
+    public func ready(taken: [String]) -> Bool {
+        missing.isEmpty && BotNew.nameProblem(name, taken: taken) == nil && BotNew.styleTooLong(style) == nil
+    }
 
     /// 寄出去的说明：他写了用他的，没写拿人设第一句
     public var sentDesc: String {
@@ -88,6 +108,12 @@ public struct BotDraft: Equatable, Sendable {
     }
 
     public var sentPersona: String { BotNew.trim(persona) }
+
+    /// 没填 = 不带
+    public var sentStyle: String? {
+        let s = BotNew.cleanStyle(style)
+        return s.isEmpty ? nil : s
+    }
 }
 
 /// 拉群页填的

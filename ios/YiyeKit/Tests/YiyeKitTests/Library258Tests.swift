@@ -193,6 +193,28 @@ final class Library258Tests: XCTestCase {
         XCTAssertEqual(back, b)
     }
 
+    /// 259：七项的顺序、判词标在哪一项、以前的卡
+    func testPartsMarkTheVerdict() throws {
+        var c = LibraryCard(id: "a", punctum: "刺", move: "招", difference: "差一句。", idea: "主意。", good: "好。",
+                            deliberate: "破。", gates: ["眯眼", "遮字"], verdict: "主意。")
+        XCTAssertEqual(c.parts.map { $0.kind }, [.punctum, .difference, .idea, .gates, .deliberate, .good, .move])
+        XCTAssertEqual(c.parts.filter { $0.judged }.map { $0.kind }, [.idea])
+        XCTAssertEqual(c.parts[3].text, "眯眼 · 遮字")
+        c.verdict = "哪项里都没有的一句"
+        XCTAssertEqual(c.parts.map { $0.kind }.prefix(2), [.punctum, .verdict])
+        c.verdict = ""
+        XCTAssertTrue(c.parts.allSatisfy { !$0.judged })
+        c.idea = ""; c.gates = []
+        XCTAssertEqual(c.parts.map { $0.kind }, [.punctum, .difference, .deliberate, .good, .move])
+        let r = try result(#"{"v":1,"id":"G","note":"","ok":true,"stage":"library","library":{"do":"get","id":"a","item":{"id":"a","verdict":"判"}}}"#)
+        XCTAssertEqual(r.library?.item?.verdict, "判")
+        var b = LibraryBook()
+        b.apply(list([card("a")], cursor: 1), saved: [:])
+        b.fill("a", card: r.library?.item, shots: [])
+        b.apply(list([card("a")], cursor: 2), saved: [:])
+        XCTAssertEqual(b.entry("a")?.card.verdict, "判")                            // list 的卡不带它：取过的留着
+    }
+
     func testColumns() {
         XCTAssertEqual(LibraryBook.columns([], count: 2), [[], []])
         XCTAssertEqual(LibraryBook.columns([1, 1, 1, 1], count: 2), [[0, 2], [1, 3]])

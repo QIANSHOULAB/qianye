@@ -67,4 +67,31 @@ final class Bots256Tests: XCTestCase {
         XCTAssertEqual(g.nameTooLong, 21)
         XCTAssertFalse(g.ready)
     }
+
+    /// 259 文案风格：选填、换行照留、8000 字、请求和回信里的样子
+    func testStyle() throws {
+        XCTAssertEqual(BotNew.cleanStyle("\r\n\r\n第一行\r\n  缩进的第二行\r\n\r\n  "), "第一行\n  缩进的第二行")
+        XCTAssertNil(BotNew.styleTooLong(String(repeating: "风", count: 8000)))
+        XCTAssertEqual(BotNew.styleTooLong(String(repeating: "风", count: 8001)), 8001)
+        var d = BotDraft(name: "侠", persona: "豪爽")
+        XCTAssertNil(d.sentStyle)
+        XCTAssertTrue(d.ready(taken: []))
+        d.style = "武侠腔\n"
+        XCTAssertEqual(d.sentStyle, "武侠腔")
+        d.style = String(repeating: "风", count: 8001)
+        XCTAssertFalse(d.ready(taken: []))
+        XCTAssertTrue(BotDraft(style: "只填了这个").dirty)
+        func bot(_ r: ButlerRequest) throws -> [String: Any] {
+            let j = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(r)) as? [String: Any])
+            return try XCTUnwrap(j["bot"] as? [String: Any])
+        }
+        let a = try bot(.bot(id: "R", ask: BotAsk("edit", id: "shutong", style: ""), at: "t", app: "0.7.49"))
+        XCTAssertEqual(a["style"] as? String, "")                                   // 空串 = 清掉，得寄出去
+        XCTAssertNil(a["persona"])
+        XCTAssertNil(a["name"])
+        XCTAssertNil(try bot(.bot(id: "R", ask: BotAsk("edit", id: "b1", name: "n"), at: "t", app: "0.7.49"))["style"])
+        let card = try JSONDecoder().decode(BotCard.self, from: Data(#"{"id":"b1","name":"n","persona":"p","style":"短\n再短"}"#.utf8))
+        XCTAssertEqual(card.style, "短\n再短")
+        XCTAssertNil(try JSONDecoder().decode(BotCard.self, from: Data(#"{"id":"b1","name":"n"}"#.utf8)).style)
+    }
 }

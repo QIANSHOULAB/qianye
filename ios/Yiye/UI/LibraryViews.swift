@@ -234,6 +234,7 @@ private struct GalleryViewer: View {
         }
         .background(Color.black.ignoresSafeArea())
         .overlay(alignment: .bottom) { ToastView() }
+        .statusBarHidden()                                  // 黑底上状态栏的深字看不见
         .onAppear { m.open(id) }
     }
 
@@ -296,9 +297,7 @@ private struct GalleryViewer: View {
                 Text([c.kind, c.date, c.label].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.5))
-                field(t.t("lib.punctum"), c.punctum, size: 18, id: "lib.punctum")
-                field(t.t("lib.difference"), c.difference, size: 15, id: "lib.difference")
-                field(t.t("lib.move"), c.move, size: 15, id: "lib.move")
+                ForEach(c.parts) { field($0) }                // 259：七项全放，判词那项标出来
                 if let url = URL(string: c.url), url.scheme?.hasPrefix("http") == true {
                     Button { browse(url) } label: {
                         HStack(spacing: 6) {
@@ -306,7 +305,7 @@ private struct GalleryViewer: View {
                             Text(c.url).lineLimit(1).truncationMode(.middle)
                         }
                         .font(.system(size: 14))
-                        .foregroundStyle(Color(red: 1.0, green: 0.70, blue: 0.48))
+                        .foregroundStyle(GalleryViewer.accent)
                         .frame(minHeight: 36)
                         .contentShape(Rectangle())
                     }
@@ -318,20 +317,26 @@ private struct GalleryViewer: View {
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
         }
-        .frame(maxHeight: 260)
+        .frame(maxHeight: 300)
     }
 
-    @ViewBuilder private func field(_ title: String, _ text: String, size: CGFloat, id: String) -> some View {
-        if !text.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.45))
-                Text(text)
-                    .font(.system(size: size, weight: size > 16 ? .semibold : .regular))
-                    .foregroundStyle(.white.opacity(0.94))
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier(id)
-            }
+    private static let accent = Color(red: 1.0, green: 0.70, blue: 0.48)
+
+    private func field(_ p: LibraryPart) -> some View {
+        let title = t.t("lib.\(p.kind.rawValue)")
+        let head = p.judged && p.kind != .verdict ? title + " · " + t.t("lib.verdict") : title
+        let big = p.kind == .punctum
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(head)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(p.judged ? GalleryViewer.accent : Color.white.opacity(0.45))
+                .accessibilityIdentifier(p.judged ? "lib.judged" : "lib.head.\(p.kind.rawValue)")
+            Text(p.text)
+                .font(.system(size: big ? 18 : 15, weight: big || p.judged ? .semibold : .regular))
+                .foregroundStyle(p.judged ? GalleryViewer.accent : Color.white.opacity(0.94))
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("lib.\(p.kind.rawValue)")
         }
     }
 

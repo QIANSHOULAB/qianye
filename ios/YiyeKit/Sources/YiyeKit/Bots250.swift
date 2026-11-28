@@ -17,12 +17,16 @@ public struct BotCard: Codable, Equatable, Sendable, Identifiable {
     public var builtin: Bool
     /// 只有看资料页（memory）、新建、改完的回信带
     public var persona: String?
+    /// 259（v3.30）文案风格：跟人设分开的一栏；老大管家不带
+    public var style: String?
 
-    public init(id: String, name: String, desc: String, gear: String? = nil, builtin: Bool = false, persona: String? = nil) {
+    public init(id: String, name: String, desc: String, gear: String? = nil, builtin: Bool = false, persona: String? = nil,
+                style: String? = nil) {
         self.id = id; self.name = name; self.desc = desc; self.gear = gear; self.builtin = builtin; self.persona = persona
+        self.style = style
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, desc, gear, builtin, persona }
+    private enum CodingKeys: String, CodingKey { case id, name, desc, gear, builtin, persona, style }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -32,6 +36,7 @@ public struct BotCard: Codable, Equatable, Sendable, Identifiable {
         gear = try? c.decodeIfPresent(String.self, forKey: .gear)
         builtin = (try? c.decodeIfPresent(Bool.self, forKey: .builtin)) ?? false
         persona = try? c.decodeIfPresent(String.self, forKey: .persona)
+        style = try? c.decodeIfPresent(String.self, forKey: .style)
     }
 }
 
@@ -99,16 +104,18 @@ public struct BotAsk: Codable, Equatable, Sendable {
     public var react: String?
     /// 252 job-on / job-off / job-delete：哪条定时活
     public var job: String?
+    /// 259 new / edit：文案风格（不带 = 不动，空串 = 清掉）
+    public var style: String?
 
     public init(_ action: String, id: String? = nil, name: String? = nil, desc: String? = nil, persona: String? = nil, gear: String? = nil,
                 text: String? = nil, history: [BotTalk]? = nil, members: [String]? = nil, chief: String? = nil, to: String? = nil,
-                msg: String? = nil, react: String? = nil, job: String? = nil) {
+                msg: String? = nil, react: String? = nil, job: String? = nil, style: String? = nil) {
         self.action = action; self.id = id; self.name = name; self.desc = desc; self.persona = persona; self.gear = gear
         self.text = text; self.history = (history?.isEmpty ?? true) ? nil : history; self.members = members; self.chief = chief; self.to = to
-        self.msg = msg; self.react = react; self.job = job
+        self.msg = msg; self.react = react; self.job = job; self.style = style
     }
 
-    private enum CodingKeys: String, CodingKey { case action = "do", id, name, desc, persona, gear, text, history, members, chief, to, msg, react, job }
+    private enum CodingKeys: String, CodingKey { case action = "do", id, name, desc, persona, gear, text, history, members, chief, to, msg, react, job, style }
 }
 
 /// 回信里 `bot` 那一块（stage = bot）

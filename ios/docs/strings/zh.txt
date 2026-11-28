@@ -43,10 +43,10 @@ board.note	大管家代笔，改了下回照样盖掉
 bots.back	返回
 bots.builtin	小书童的人设在大管家那里，只看不改
 bots.chief	总管
-bots.clear	清空机器人聊天记录
+bots.clear	清空聊天记录
 bots.cleared	清掉了
 bots.create	建好
-bots.delete	删掉这个机器人
+bots.delete	开掉这个合伙人
 bots.deleteAsk	删掉「%@」？
 bots.deleteGroup	解散这个群
 bots.deleteYes	删掉
@@ -58,6 +58,8 @@ bots.dropAsk	不建了？
 bots.dropNo	接着填
 bots.dropYes	不建了
 bots.empty	还没聊过，打个招呼
+bots.fireAsk	开掉「%@」？
+bots.fireYes	开掉
 bots.forget	忘掉
 bots.gone	找不到了
 bots.groupEmpty	开口吧。@ 谁谁回
@@ -80,9 +82,9 @@ bots.needGroupName	群名
 bots.needMembers	%@ 个成员
 bots.needName	名字
 bots.needPersona	人设
-bots.new	+ 机器人
+bots.new	+ 招白工
 bots.newGroup	+ 拉个群
-bots.newTitle	新机器人
+bots.newTitle	招白工
 bots.noAnswer	没等到回话
 bots.noJobs	还没有。聊天里跟它说「每天晚上 9 点给我……」，它复述一遍，你回「对」。
 bots.noMemory	还没记什么
@@ -93,9 +95,13 @@ bots.placeholder	说点什么
 bots.save	保存
 bots.saved	改好了
 bots.scribeDesc	收拾便签，掌机的活交给掌机
+bots.style	文案风格
+bots.styleHint	它怎么说话、怎么写字。整段贴进来就行
+bots.styleLong	文案风格太长了：%@ 字，最多 8000
+bots.styleNew	文案风格（选填）
 bots.thinking	%@在想…
 bots.thinkingGroup	群里在想…
-bots.title	机器人
+bots.title	零薪合伙人
 busy.album	从相册取图…
 busy.import	从文件夹往回搬…
 busy.ocr	认字中，你去摸会儿鱼…
@@ -179,11 +185,15 @@ import.pending	还有 %lld 条在 iCloud 里磨蹭，过会儿再搬一次。
 lang.system	跟系统
 lib.all	全部
 lib.cardEmpty	寄来的设计图都在这儿
+lib.deliberate	故意破的
 lib.difference	差别
 lib.drop	不留
 lib.dropped	不留了
 lib.empty	墙还白着。像素走私犯寄一张，这儿挂一张。
 lib.fetching	取原图…
+lib.gates	过了
+lib.good	好在哪
+lib.idea	主意
 lib.move	能偷的招
 lib.noHit	没搜到
 lib.offline	大管家不在线，先翻存下的
@@ -193,6 +203,7 @@ lib.search	搜刺点、招式、站名
 lib.syncing	取新的…
 lib.title	灵感库
 lib.undo	撤回
+lib.verdict	判词
 link.copy	拷贝链接
 link.open	打开
 link.share	分享…

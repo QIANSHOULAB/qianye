@@ -670,13 +670,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear bot chats"
+            "value": "Clear chat"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "清空机器人聊天记录"
+            "value": "清空聊天记录"
           }
         }
       }
@@ -721,13 +721,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete bot"
+            "value": "Fire this partner"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "删掉这个机器人"
+            "value": "开掉这个合伙人"
           }
         }
       }
@@ -915,6 +915,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没聊过，打个招呼"
+          }
+        }
+      }
+    },
+    "bots.fireAsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire “%@”?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开掉「%@」？"
+          }
+        }
+      }
+    },
+    "bots.fireYes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开掉"
           }
         }
       }
@@ -1197,7 +1231,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "There’s already a bot called “%@”."
+            "value": "There’s already a partner called “%@”."
           }
         },
         "zh-Hans": {
@@ -1299,13 +1333,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "+ Bot"
+            "value": "+ Hire one"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "+ 机器人"
+            "value": "+ 招白工"
           }
         }
       }
@@ -1333,13 +1367,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New bot"
+            "value": "Hire one"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新机器人"
+            "value": "招白工"
           }
         }
       }
@@ -1514,6 +1548,74 @@
         }
       }
     },
+    "bots.style": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing style"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文案风格"
+          }
+        }
+      }
+    },
+    "bots.styleHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it talks and writes. Paste the whole thing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它怎么说话、怎么写字。整段贴进来就行"
+          }
+        }
+      }
+    },
+    "bots.styleLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style too long: %@ characters, 8000 max."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文案风格太长了：%@ 字，最多 8000"
+          }
+        }
+      }
+    },
+    "bots.styleNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing style (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文案风格（选填）"
+          }
+        }
+      }
+    },
     "bots.thinking": {
       "extractionState": "manual",
       "localizations": {
@@ -1554,13 +1656,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bots"
+            "value": "Unpaid Partners"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "机器人"
+            "value": "零薪合伙人"
           }
         }
       }
@@ -2976,6 +3078,23 @@
         }
       }
     },
+    "lib.deliberate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Broken on purpose"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "故意破的"
+          }
+        }
+      }
+    },
     "lib.difference": {
       "extractionState": "manual",
       "localizations": {
@@ -3033,7 +3152,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bare wall. Every design your bot sends gets hung here."
+            "value": "Bare wall. Every design your partner sends gets hung here."
           }
         },
         "zh-Hans": {
@@ -3057,6 +3176,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "取原图…"
+          }
+        }
+      }
+    },
+    "lib.gates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过了"
+          }
+        }
+      }
+    },
+    "lib.good": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why it works"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好在哪"
+          }
+        }
+      }
+    },
+    "lib.idea": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The idea"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主意"
           }
         }
       }
@@ -3210,6 +3380,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤回"
+          }
+        }
+      }
+    },
+    "lib.verdict": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The call"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "判词"
           }
         }
       }

@@ -42,19 +42,21 @@ public struct LibraryCard: Codable, Equatable, Sendable, Identifiable {
     public var minorityNote: String
     public var stretchNote: String
     public var gates: [String]
+    /// 259（v3.30）判词：差别 / 主意 / 故意破的 / 好在哪里原样搬来的一句
+    public var verdict: String
 
     public init(id: String, bot: String = "", kind: String = "", date: String = "", label: String = "", punctum: String = "",
                 move: String = "", site: String = "", url: String = "", tags: [String] = [], colors: [String] = [], thumb: String? = nil,
                 difference: String = "", idea: String = "", good: String = "", deliberate: String = "", minorityNote: String = "",
-                stretchNote: String = "", gates: [String] = []) {
+                stretchNote: String = "", gates: [String] = [], verdict: String = "") {
         self.id = id; self.bot = bot; self.kind = kind; self.date = date; self.label = label; self.punctum = punctum; self.move = move
         self.site = site; self.url = url; self.tags = tags; self.colors = colors; self.thumb = thumb; self.difference = difference
         self.idea = idea; self.good = good; self.deliberate = deliberate; self.minorityNote = minorityNote; self.stretchNote = stretchNote
-        self.gates = gates
+        self.gates = gates; self.verdict = verdict
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, bot, kind, date, label, punctum, move, site, url, tags, colors, thumb, difference, idea, good, deliberate, gates
+        case id, bot, kind, date, label, punctum, move, site, url, tags, colors, thumb, difference, idea, good, deliberate, gates, verdict
         case minorityNote = "minority_note", stretchNote = "stretch_note"
     }
 
@@ -69,7 +71,39 @@ public struct LibraryCard: Codable, Equatable, Sendable, Identifiable {
         let t = s(.thumb)
         thumb = t.isEmpty ? nil : t
         difference = s(.difference); idea = s(.idea); good = s(.good); deliberate = s(.deliberate)
-        minorityNote = s(.minorityNote); stretchNote = s(.stretchNote); gates = a(.gates)
+        minorityNote = s(.minorityNote); stretchNote = s(.stretchNote); gates = a(.gates); verdict = s(.verdict)
+    }
+
+    /// 259 卡片上的七项：刺点、差别、主意、过了、故意破的、好在哪、能偷的招（空的不放）。判词那句在哪一项里就标哪一项；
+    /// 哪项里都找不着，单放一项「判词」
+    public var parts: [LibraryPart] {
+        let all: [(LibraryPart.Kind, String)] = [(.punctum, punctum), (.difference, difference), (.idea, idea),
+                                                 (.gates, gates.joined(separator: " · ")), (.deliberate, deliberate),
+                                                 (.good, good), (.move, move)]
+        var out = all.filter { !$0.1.isEmpty }.map { LibraryPart(kind: $0.0, text: $0.1) }
+        guard !verdict.isEmpty else { return out }
+        let from: Set<LibraryPart.Kind> = [.difference, .idea, .deliberate, .good]
+        if let i = out.firstIndex(where: { from.contains($0.kind) && $0.text.contains(verdict) }) {
+            out[i].judged = true
+        } else {
+            let at = out.first?.kind == .punctum ? 1 : 0
+            out.insert(LibraryPart(kind: .verdict, text: verdict, judged: true), at: at)
+        }
+        return out
+    }
+}
+
+/// 卡片上的一项
+public struct LibraryPart: Equatable, Sendable, Identifiable {
+    public enum Kind: String, Sendable { case punctum, difference, idea, gates, deliberate, good, move, verdict }
+    public var kind: Kind
+    public var text: String
+    /// 判词就在这一项里
+    public var judged: Bool
+    public var id: String { kind.rawValue }
+
+    public init(kind: Kind, text: String, judged: Bool = false) {
+        self.kind = kind; self.text = text; self.judged = judged
     }
 }
 
@@ -229,6 +263,7 @@ public struct LibraryBook: Codable, Equatable, Sendable {
                 if c.minorityNote.isEmpty { c.minorityNote = w.minorityNote }
                 if c.stretchNote.isEmpty { c.stretchNote = w.stretchNote }
                 if c.gates.isEmpty { c.gates = w.gates }
+                if c.verdict.isEmpty { c.verdict = w.verdict }
             }
             var seq = was?.seq ?? 0
             if seq == 0 { seq = nextSeq; nextSeq += 1 }

@@ -102,8 +102,8 @@ final class BotsTests: XCTestCase {
         check(memo.waitForNonExistence(timeout: 6), "B1-没删掉", "删掉的记忆还在")
 
         tap("bots.delete", "B1-删机器人")
-        let yes = app.buttons["Delete"].firstMatch
-        check(yes.waitForExistence(timeout: 4), "B1-没有确认", "删机器人该问一下")
+        let yes = app.buttons["Fire"].firstMatch
+        check(yes.waitForExistence(timeout: 4), "B1-没有确认", "开掉之前该问一下")
         yes.tap()
         check(any("bots.new").waitForExistence(timeout: 8), "B1-没回名单", "删完该回名单")
         check(!containing("Cheerful").exists, "B1-还在名单里", "删掉的机器人还在名单里")
@@ -149,7 +149,7 @@ final class BotsTests: XCTestCase {
         check(containing("a name, a persona").waitForExistence(timeout: 4), "256-没说缺什么", "")
 
         type("bots.name", "Chef", "256-名字框")
-        check(containing("already a bot called").waitForExistence(timeout: 4), "256-没说重名", "")
+        check(containing("already a partner called").waitForExistence(timeout: 4), "256-没说重名", "")
         let delete = XCUIKeyboardKey.delete.rawValue
         any("bots.name").typeText(String(repeating: delete, count: 4) + "Abcdefghijklmnopqrstu")
         check(containing("Name too long: 21").waitForExistence(timeout: 4), "256-没说太长", "")
@@ -161,7 +161,7 @@ final class BotsTests: XCTestCase {
         shot("256-新建页")
 
         make.tap()                                                   // 假大管家对「Nope」回 error
-        check(containing("12 bots already").waitForExistence(timeout: 8), "256-没亮出错那句", "回信带 error 该原样写在页上")
+        check(containing("12 partners already").waitForExistence(timeout: 8), "256-没亮出错那句", "回信带 error 该原样写在页上")
         check(any("bots.name").value as? String == "Nope", "256-字丢了", "实际 \(String(describing: any("bots.name").value))")
         check(make.waitForExistence(timeout: 4) && make.isEnabled, "256-不能再点", "")
         shot("256-回信带错")
@@ -257,6 +257,51 @@ final class BotsTests: XCTestCase {
         check(second.waitForNonExistence(timeout: 6), "252-删不掉定时活", "")
     }
 
+    // ---------------------------------------------------------------- 8. 259 改名、文案风格
+    func testStyleAndNewNames() {
+        launch("bots", lang: "zh-Hans")
+        check(containing("零薪合伙人").waitForExistence(timeout: 10), "259-名单没改名", "")
+        check(containing("+ 招白工").exists, "259-按钮没改名", "")
+        sleep(1)
+        shot("259-名单")
+        tap("bots.new", "259-招白工")
+        type("bots.name", "说书人", "259-名字框")
+        type("bots.persona", "爱讲故事", "259-人设框")
+        type("bots.style", "每句话都用武侠腔。\n结尾喊一声好。", "259-风格框")
+        let style = any("bots.style")
+        check((style.value as? String)?.contains("武侠腔。\n结尾") == true, "259-换行丢了", "实际 \(String(describing: style.value))")
+        shot("259-招白工")
+        tap("bots.create", "259-建好")
+        check(any("bots.input").waitForExistence(timeout: 8), "259-没进聊天窗", "")
+        tap("bots.title", "259-点名字")
+        check(reach(style) && valueHas(style, "武侠腔"), "259-资料页没带风格", "实际 \(String(describing: style.value))")
+        let save = any("bots.save")
+        check(reach(save) && !save.isEnabled, "259-没改就能存", "")
+        tap("bots.style", "259-改风格")
+        style.typeText("！")
+        tap("bots.save", "259-保存")
+        check(containing("改好了").waitForExistence(timeout: 8), "259-没存上", "")
+        shot("259-资料页")
+        tap("bots.delete", "259-开掉")
+        check(app.buttons["开掉"].firstMatch.waitForExistence(timeout: 4), "259-确认框没改字", "")
+        app.buttons["开掉"].firstMatch.tap()
+
+        tap("bots.row.shutong", "259-回名单点小书童")                       // 小书童也有这一栏，别的照旧只看
+        check(any("shutong.input").waitForExistence(timeout: 8), "259-没进小书童", "")
+        tap("shutong.title", "259-点小书童名字")
+        check(any("bots.style").waitForExistence(timeout: 8), "259-小书童没有风格栏", "")
+        check(!any("bots.persona").exists && !any("bots.name").exists, "259-小书童的人设能改了", "")
+        type("bots.style", "像说书的。", "259-小书童风格")
+        tap("bots.save", "259-小书童保存")
+        check(containing("改好了").waitForExistence(timeout: 8), "259-小书童没存上", "")
+        shot("259-小书童")
+    }
+
+    private func valueHas(_ e: XCUIElement, _ part: String) -> Bool {
+        for _ in 0..<12 { if (e.value as? String)?.contains(part) == true { return true }; usleep(500_000) }
+        return false
+    }
+
     // ---------------------------------------------------------------- 7. 258 灵感库
     func testLibrary() {
         launch("bots", lang: "zh-Hans")
@@ -286,7 +331,12 @@ final class BotsTests: XCTestCase {
         let full0 = any("lib.viewer.image.0")
         check(full0.waitForExistence(timeout: 8), "258-原图没取来", "点一张该全屏、取原图")
         check(containing("同类堆卡片").waitForExistence(timeout: 4), "258-没有差别", "")
-        check(containing("一个主角，别的全退后").exists, "258-没有招", "")
+        for part in ["lib.idea", "lib.gates", "lib.deliberate", "lib.good", "lib.move"] {          // 259：七项
+            check(any(part).exists, "259-卡片少一项", part)
+        }
+        let judged = any("lib.judged")
+        check(judged.exists && judged.label.contains("判词") && judged.label.contains("差别"), "259-判词没标",
+              "实际「\(judged.exists ? judged.label : "没有")」")
         sleep(1)
         shot("258-全屏")
         full0.swipeLeft()
