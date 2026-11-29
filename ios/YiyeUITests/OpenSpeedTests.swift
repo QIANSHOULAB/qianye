@@ -5,7 +5,7 @@ import XCTest
 /// App 自己掐表（OpenClock，一行一行写进 YIYE_CLOCK265 那个文件）：点名字 → 最新那条看得见、推进 / 升起的动画收完。
 /// 1. 冷启动 5 回：先点一个空窗（老厨子，没聊过）当对照，再依次点像素走私犯、群、小书童，取中位，写进 uitest/265-打开时间.txt；
 ///    另起一回往上翻到顶：最长一帧、往前补时正看着的那块挪没挪
-/// 2. 另起一回连拍三张：点下去、推进一半、停稳（App 自己画，存进 uitest/）
+/// 2. 往上翻那一回顺手连拍三张：点下去、推进一半、停稳（App 自己画，存进 uitest/）
 /// 3. 提醒指着老的一条（第 20 条，在最后几十条外面）：点进来就落在它上
 final class OpenSpeedTests: XCTestCase {
     private var app: XCUIApplication!
@@ -80,7 +80,7 @@ final class OpenSpeedTests: XCTestCase {
     private func open(_ w: String) -> [String: Double] {
         let row = any("bots.row.\(w)")
         XCTAssertTrue(row.waitForExistence(timeout: 40), "265-名单里没有 \(w)")
-        sleep(1)                                                     // 名单那张半屏升完、图存完再点
+        usleep(600_000)                                              // 名单那张半屏升完再点
         let skip = lines().count
         print("265 \(Date()) 点 \(w)")
         row.tap()
@@ -110,14 +110,7 @@ final class OpenSpeedTests: XCTestCase {
     func testHeavyWindowsOpenFast() {
         var table: [String: [[String: Double]]] = [empty: [], bot: [], group: [], "shutong": []]
         var raw: [String] = []
-
-        // 连拍那一回：App 画图要时间，这回的数不算
-        launch(photos: true)
-        _ = open(empty)
-        backToList()
-        _ = open(bot)
-        sleep(1)
-        app.terminate()
+        executionTimeAllowance = 480                                 // 冷启动 6 回，一回 50 秒上下（shots.sh 给单条最多 480 秒）
 
         for _ in 1...5 {
             launch()
@@ -132,8 +125,8 @@ final class OpenSpeedTests: XCTestCase {
             app.terminate()
         }
 
-        // 往上翻到顶：掉帧、补的时候跳没跳（单起一回：翻到顶再往下拽会把半屏拽下去）
-        launch()
+        // 往上翻到顶：掉帧、补的时候跳没跳（单起一回：翻到顶再往下拽会把半屏拽下去）；这回顺手连拍三张（App 画图要时间，这回的数不算）
+        launch(photos: true)
         _ = open(empty)
         backToList()
         _ = open(bot)

@@ -22,7 +22,7 @@ BEAUTY=cat; command -v xcbeautify >/dev/null && BEAUTY="xcbeautify --renderer gi
 TEST_RUNNER_YIYE_UITEST_SHOTS="$UIT_ABS" xcodebuild test -project "$ROOT/Yiye.xcodeproj" -scheme Yiye \
   -destination "id=$SIM" -derivedDataPath "$DD" -resultBundlePath "$DD/uitest.xcresult" \
   -only-testing:YiyeUITests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 180 2>&1 | tee "$DD/uitest.log" | $BEAUTY
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 480 2>&1 | tee "$DD/uitest.log" | $BEAUTY
 urc=${PIPESTATUS[0]}
 # 测试自己没存下图：从结果包里把挂的截图倒出来
 if ! ls "$UIT"/*.png >/dev/null 2>&1; then
@@ -80,7 +80,7 @@ for lang in zh-Hans en; do
       xcrun simctl terminate "$SIM" "$BID" >/dev/null 2>&1 || true
       SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$s" -YiyeLang "$lang" -YiyeAppearance "$ap" \
         -AppleLanguages "($lang)" -AppleLocale "$locale" >/dev/null
-      if [ "$s" = ocr ]; then sleep 14; else sleep 5; fi
+      if [ "$s" = ocr ]; then sleep 14; else sleep 4; fi             # 265：5 → 4 秒，整轮压在 75 分钟里
       png="$dir/$(printf %02d $i)-$s.png"
       if xcrun simctl io "$SIM" screenshot --type=png "$png" >/dev/null 2>&1; then
         sips --resampleWidth 804 -s format jpeg -s formatOptions 84 "$png" --out "${png%.png}.jpg" >/dev/null && rm "$png"
