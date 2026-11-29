@@ -11,12 +11,18 @@ struct ShutongSheet: View {
     @State private var fakeSay = ""
     /// 265：只画最后一截，从这一行画起（往上翻到顶再往前补）
     @State private var firstID: UUID?
+    /// 265：从提醒点进来（指着某一句）：那截从顶上排起，不从底下大老远滚上去
+    @State private var toLine: Bool
+    /// 打开时停在底下还是从顶上排（打开那一下定了就不变）
+    @State private var startBottom: Bool
     @FocusState private var typing: Bool
 
     init() {
         let lines = ShutongModel.shared.lines
         let f = BarkModel.shared.focus.flatMap { want in lines.lastIndex { $0.rid == want } }
         _firstID = State(initialValue: ChatSpan.opening(lines, focus: f))
+        _toLine = State(initialValue: f != nil)
+        _startBottom = State(initialValue: f == nil)
     }
 
     private var t: Lang { app.lang }
@@ -79,7 +85,7 @@ struct ShutongSheet: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 // 265：一打开就停在最底下（第一帧就是最新那几条）；往前补、底下多了字，看着的那块不动
-                .chatSpan(more: from > 0) { if let id = ChatSpan.older(ShutongModel.shared.lines, from: from) { firstID = id } }   // 265
+                .chatSpan(bottom: startBottom, more: from > 0 && !toLine) { if let id = ChatSpan.older(ShutongModel.shared.lines, from: from) { firstID = id } }   // 265
                 .openClock(BotID.shutong, rows: m.lines.count - from)                      // 265：截图、UI 测试里掐表
                 .onAppear {
                     if firstID == nil { firstID = ChatSpan.opening(ShutongModel.shared.lines, focus: nil) }
@@ -112,6 +118,8 @@ struct ShutongSheet: View {
             try? await Task.sleep(nanoseconds: 450_000_000)
             withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(line.id, anchor: .center) }
             if BarkModel.shared.focus == want { BarkModel.shared.focus = nil }
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            toLine = false                                       // 265：滚到了，再往上翻才往前补
         }
         return true
     }

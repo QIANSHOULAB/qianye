@@ -35,31 +35,43 @@ enum ChatSpan {
 
 import SwiftUI
 
-/// 265：翻到离顶 400 点以内就往前补一截；补完按多出来的高度把位置往下挪同样多，正看着的那条一动不动
+/// 265：翻到离顶 400 点以内就往前补一截；补完 0.6 秒里总高每变一回，就把位置往下挪同样多，正看着的那条一动不动
+/// （懒造的那截先按估的高排，真造出来再改，高度会变好几回）
 struct ChatOlder: ViewModifier {
     /// 前面还有没画的
     let more: Bool
     /// 往前补（把起点往前挪）
     let add: () -> Void
     @State private var place = ScrollPosition()
-    /// 补之前那一刻：滚到哪（y）、总高（h）
-    @State private var before: (y: CGFloat, h: CGFloat)?
+    /// 补完以后跟到几点；上一回的总高；已经叫它挪去的位置（还没挪到）
+    @State private var until: Date?
+    @State private var lastH: CGFloat = 0
+    @State private var target: CGFloat?
 
     func body(content: Content) -> some View {
         content
             .scrollPosition($place)
             .onScrollGeometryChange(for: [CGFloat].self) { g in
-                [g.contentOffset.y, g.contentSize.height, g.contentInsets.top]
+                [g.contentOffset.y + g.contentInsets.top, g.contentSize.height]
             } action: { _, now in
-                if let b = before {
-                    if abs(now[1] - b.h) > 1 {
-                        before = nil
-                        place.scrollTo(y: b.y + (now[1] - b.h) + now[2])
+                let (y, h) = (now[0], now[1])
+                if let t = target, abs(y - t) < 2 { target = nil }
+                if let u = until {
+                    if Date() < u {
+                        if abs(h - lastH) > 1 {
+                            let to = (target ?? y) + (h - lastH)
+                            target = to
+                            place.scrollTo(y: to)
+                        }
+                        lastH = h
+                        return
                     }
-                    return
+                    until = nil
+                    target = nil
                 }
-                guard more, now[0] + now[2] < 400, now[1] > 0 else { return }
-                before = (now[0], now[1])
+                lastH = h
+                guard more, y < 400, h > 0 else { return }
+                until = Date().addingTimeInterval(0.6)
                 OpenClock.shared.olderAdded()
                 add()
             }
@@ -67,9 +79,9 @@ struct ChatOlder: ViewModifier {
 }
 
 extension View {
-    /// 265：一打开停在最底下（第一帧就是最新那几条，不靠 onAppear 里再滚）；翻到顶往前补
-    func chatSpan(more: Bool, add: @escaping () -> Void) -> some View {
-        defaultScrollAnchor(.bottom, for: .initialOffset)
+    /// 265：一打开停在最底下（第一帧就是最新那几条，不靠 onAppear 里再滚）；从提醒点进来的从那截顶上排起，再滚到那一句；翻到顶往前补
+    func chatSpan(bottom: Bool, more: Bool, add: @escaping () -> Void) -> some View {
+        defaultScrollAnchor(bottom ? .bottom : .top, for: .initialOffset)
             .modifier(ChatOlder(more: more, add: add))
     }
 }

@@ -95,7 +95,7 @@ final class OpenClock: NSObject {
             let moved = Int(abs((content - o.size) - (offset - o.offset)).rounded())   // 补完、挪回去以后还差多少（取接下来几次里最小的）
             settle = min(settle ?? moved, moved)
             settleLeft -= 1
-            if settleLeft <= 0 || moved <= 2 { jumps.append(settle ?? moved); older = nil; settle = nil }
+            if settleLeft <= 0 { jumps.append(settle ?? moved); older = nil; settle = nil }
         }
         geo = (offset, content)
         if content > 0, gap <= 24 {
@@ -110,7 +110,7 @@ final class OpenClock: NSObject {
         guard OpenClock.on, let g = geo else { return }
         older = g
         settle = nil
-        settleLeft = 6
+        settleLeft = 12
     }
 
     @objc private func tick(_ l: CADisplayLink) {

@@ -250,6 +250,10 @@ private struct BotChatView: View {
     @State private var viewing: BotShown?
     /// 265：只画最后一截，从这一行画起（往上翻到顶再往前补）
     @State private var firstID: UUID?
+    /// 265：从提醒点进来（指着某一句）：那截从顶上排起，不从底下大老远滚上去
+    @State private var toLine: Bool
+    /// 打开时停在底下还是从顶上排（打开那一下定了就不变）
+    @State private var startBottom: Bool
     @FocusState private var typing: Bool
 
     init(window: String) {
@@ -258,6 +262,8 @@ private struct BotChatView: View {
         let rows = m.chats[window] ?? []
         let f = m.focus.flatMap { f in f.window == window ? rows.firstIndex { $0.line.msg == f.msg } : nil }
         _firstID = State(initialValue: ChatSpan.opening(rows, focus: f))
+        _toLine = State(initialValue: f != nil)
+        _startBottom = State(initialValue: f == nil)
     }
 
     private var t: Lang { app.lang }
@@ -299,7 +305,7 @@ private struct BotChatView: View {
                     .padding(.vertical, 8)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .chatSpan(more: from > 0) { if let id = ChatSpan.older(rows, from: from) { firstID = id } }   // 265
+                .chatSpan(bottom: startBottom, more: from > 0 && !toLine) { if let id = ChatSpan.older(rows, from: from) { firstID = id } }   // 265
                 .openClock(window, rows: rows.count - from)                                // 265：截图、UI 测试里掐表
                 .onAppear {
                     if firstID == nil { firstID = ChatSpan.opening(rows, focus: nil) }
@@ -328,6 +334,8 @@ private struct BotChatView: View {
             try? await Task.sleep(nanoseconds: 450_000_000)
             withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(row.id, anchor: .top) }
             if m.focus == f { m.focus = nil }
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            toLine = false                                       // 265：滚到了，再往上翻才往前补
         }
         return true
     }

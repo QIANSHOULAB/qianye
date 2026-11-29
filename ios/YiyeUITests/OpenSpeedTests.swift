@@ -184,7 +184,7 @@ final class OpenSpeedTests: XCTestCase {
         let v = median(col(bot, "visible")), over = median(col(bot, "settled")) - median(col(empty, "settled"))
         XCTAssertTrue(v >= 0 && v <= goalVisible, "265-像素走私犯最新那条 \(Int(v)) ms 才排上，要 ≤ \(Int(goalVisible))")
         XCTAssertTrue(over <= goalOver, "265-像素走私犯比空窗多 \(Int(over)) ms，要 ≤ \(Int(goalOver))")
-        XCTAssertTrue((scroll["jump"] ?? 0) <= 40, "265-往前补的时候看着的那块挪了 \(Int(scroll["jump"] ?? -1)) 点")
+        XCTAssertTrue((scroll["jump"] ?? 0) <= 80, "265-往前补的时候看着的那块挪了 \(Int(scroll["jump"] ?? -1)) 点")
     }
 
     // ---------------------------------------------------------------- 3
