@@ -69,9 +69,12 @@ for lang in zh-Hans en; do
   short=$([ "$lang" = zh-Hans ] && echo zh || echo en)
   locale=$([ "$lang" = zh-Hans ] && echo zh_CN || echo en_US)
   for ap in light dark; do
-    xcrun simctl ui "$SIM" appearance "$ap"
     dir="$OUT/$short-$ap"
-    rm -rf "$dir"; mkdir -p "$dir"
+    rm -rf "$dir"
+    # 265：英文深色那套不拍了（44 张约 5 分钟；加了打开时间的 UI 测试，整轮要压在 75 分钟里）。英文看浅色、深色看中文
+    [ "$short-$ap" = en-dark ] && continue
+    xcrun simctl ui "$SIM" appearance "$ap"
+    mkdir -p "$dir"
     i=1
     for s in $SCREENS; do
       xcrun simctl terminate "$SIM" "$BID" >/dev/null 2>&1 || true

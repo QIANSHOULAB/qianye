@@ -164,6 +164,8 @@ struct LinkText: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var shown = ""
+        /// 265：同一段字、同一个宽，量过就记着（排版一遍要问好几回，聊天窗往上翻还会再问）
+        var sizes: [CGFloat: CGSize] = [:]
 
         /// 点链接：交给 LinkOpener（真机开默认浏览器）
         func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
@@ -183,6 +185,10 @@ struct LinkText: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UITextView {
+        OpenClock.shared.measure("tv") { make(context) }
+    }
+
+    private func make(_ context: Context) -> UITextView {
         LinkOpener.watchPasteboardInDemo()
         let v = BubbleTextView()
         v.listenForHeldLinks()
@@ -209,6 +215,7 @@ struct LinkText: UIViewRepresentable {
         let key = "\(size)|\(color.resolvedColor(with: v.traitCollection))|\(Ink.accent.resolvedColor(with: v.traitCollection))|\(text)"
         guard key != c.shown else { return }
         c.shown = key
+        c.sizes = [:]
         v.linkTextAttributes = [.foregroundColor: Ink.accent, .underlineStyle: NSUnderlineStyle.single.rawValue]
         v.attributedText = attributed()
         v.invalidateIntrinsicContentSize()
@@ -225,13 +232,20 @@ struct LinkText: UIViewRepresentable {
 
     /// 多宽多高自己量：宽按字实际占的（气泡贴着字），高按这个宽排完的，长网址折行、不撑破、不截
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        OpenClock.shared.measure("fit") { fit(proposal, uiView, context) }
+    }
+
+    private func fit(_ proposal: ProposedViewSize, _ uiView: UITextView, _ context: Context) -> CGSize {
         var room = proposal.width ?? 10_000
         if !room.isFinite { room = 10_000 }
         room = max(room, 40)
+        if let s = context.coordinator.sizes[room] { return s }
         let natural = uiView.attributedText.boundingRect(with: CGSize(width: room, height: .greatestFiniteMagnitude),
                                                          options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
         let width = min(room, ceil(natural.width) + 2)
         let height = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
-        return CGSize(width: width, height: ceil(height))
+        let s = CGSize(width: width, height: ceil(height))
+        context.coordinator.sizes[room] = s
+        return s
     }
 }

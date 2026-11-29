@@ -248,7 +248,17 @@ private struct BotChatView: View {
     @State private var pinned: String?
     /// 252：点开全屏看的那一组图
     @State private var viewing: BotShown?
+    /// 265：只画最后一截，从这一行画起（往上翻到顶再往前补）
+    @State private var firstID: UUID?
     @FocusState private var typing: Bool
+
+    init(window: String) {
+        self.window = window
+        let m = BotsModel.shared
+        let rows = m.chats[window] ?? []
+        let f = m.focus.flatMap { f in f.window == window ? rows.firstIndex { $0.line.msg == f.msg } : nil }
+        _firstID = State(initialValue: ChatSpan.opening(rows, focus: f))
+    }
 
     private var t: Lang { app.lang }
     private var m: BotsModel { BotsModel.shared }
@@ -257,6 +267,7 @@ private struct BotChatView: View {
 
     var body: some View {
         let rows = m.chats[window] ?? []
+        let from = ChatSpan.start(rows, from: firstID)
         let gallery = !isGroup && (LibraryModel.shared.book.owners.contains(window) || rows.contains { !($0.line.item ?? "").isEmpty })
         let toGallery: (() -> Void)? = gallery ? { typing = false; m.path.append(.library) } : nil
         VStack(spacing: 0) {
@@ -270,7 +281,7 @@ private struct BotChatView: View {
                                 .foregroundStyle(Color(Ink.text2))
                                 .padding(.top, 8)
                         }
-                        ForEach(rows) { r in
+                        ForEach(rows[from...]) { r in
                             BotBubble(window: window, row: r) { names, i in
                                 typing = false
                                 viewing = BotShown(names: names, index: i)
@@ -288,7 +299,12 @@ private struct BotChatView: View {
                     .padding(.vertical, 8)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .onAppear { if !jump(proxy) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                .chatSpan(more: from > 0) { if let id = ChatSpan.older(rows, from: from) { firstID = id } }   // 265
+                .openClock(window, rows: rows.count - from)                                // 265：截图、UI 测试里掐表
+                .onAppear {
+                    if firstID == nil { firstID = ChatSpan.opening(rows, focus: nil) }
+                    _ = jump(proxy)
+                }
                 .onChange(of: rows.count) { _, _ in follow(proxy) }
                 .onChange(of: m.focus) { _, _ in _ = jump(proxy) }                          // 窗开着时又点了一条提醒
                 .onChange(of: m.thinking(window)) { _, _ in withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) } }
@@ -303,7 +319,10 @@ private struct BotChatView: View {
 
     /// 252：提醒指的那一句到了就滚到它（在顶上），返回 true
     private func jump(_ proxy: ScrollViewProxy) -> Bool {
-        guard let f = m.focus, f.window == window, let row = m.chats[window]?.first(where: { $0.line.msg == f.msg }) else { return false }
+        let rows = m.chats[window] ?? []
+        guard let f = m.focus, f.window == window, let i = rows.firstIndex(where: { $0.line.msg == f.msg }) else { return false }
+        let row = rows[i]
+        if let id = ChatSpan.reach(rows, i, from: ChatSpan.start(rows, from: firstID)) { firstID = id }   // 265：在画的那截外面，先补出来
         pinned = row.line.run
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 450_000_000)
@@ -566,32 +585,44 @@ struct BotShown: Identifiable {
 }
 
 /// 聊天窗里的一张：第一张（裁出来的那块）铺满，后面的（整屏小图）小一号；四角跟聊天气泡一样圆；点开全屏，长按存相册
+/// 265：宽高只读文件头，先按比例占好位置（排版不等图）；气泡里放按显示大小缩过的小图，后台解码；原图只在全屏看时读
 private struct BotPicture: View {
     let name: String
     let first: Bool
     let id: String
     let open: () -> Void
     @Environment(AppModel.self) private var app
+    @Environment(\.displayScale) private var scale
+    @State private var thumb: UIImage?
 
     var body: some View {
-        if let img = BotPictures.image(name), img.size.height > 0 {
-            let ratio = img.size.width / img.size.height
+        if let size = OpenClock.shared.measure("pic", { BotPictures.size(name) }), size.height > 0 {
+            let ratio = size.width / size.height
             let tall: CGFloat = first ? 340 : 220                    // 竖长的图别把一屏占满
             let wide: CGFloat = first ? 600 : 240
-            Image(uiImage: img)
-                .resizable()
-                .aspectRatio(ratio, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .frame(maxWidth: min(wide, tall * ratio), alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: open)
-                .onLongPressGesture { BotPictures.keep(name, app: app) }
-                .accessibilityElement()
-                .accessibilityAddTraits([.isImage, .isButton])
-                .accessibilityLabel(app.lang.t("bots.picture"))
-                .accessibilityAction { open() }
-                .accessibilityAction(named: Text(app.lang.t("share.save"))) { BotPictures.keep(name, app: app) }
-                .accessibilityIdentifier("bots.pic.\(id)")
+            let w = min(wide, tall * ratio)
+            let px = Int((max(w, w / ratio) * max(scale, 1)).rounded(.up))
+            let img = thumb ?? BotPictures.cachedThumb(name, px: px)
+            ZStack {
+                if let img {
+                    Image(uiImage: img).resizable()
+                } else {
+                    Color(Ink.paperEdge).opacity(0.35)
+                }
+            }
+            .task(id: name) { if img == nil { thumb = await BotPictures.thumb(name, px: px) } }
+            .aspectRatio(ratio, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(maxWidth: min(wide, tall * ratio), alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: open)
+            .onLongPressGesture { BotPictures.keep(name, app: app) }
+            .accessibilityElement()
+            .accessibilityAddTraits([.isImage, .isButton])
+            .accessibilityLabel(app.lang.t("bots.picture"))
+            .accessibilityAction { open() }
+            .accessibilityAction(named: Text(app.lang.t("share.save"))) { BotPictures.keep(name, app: app) }
+            .accessibilityIdentifier("bots.pic.\(id)")
         }
     }
 }

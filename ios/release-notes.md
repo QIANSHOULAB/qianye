@@ -1,3 +1,4 @@
+0.7.51：机器人窗口一点开就有字。攒了两百条、一百多张长图的窗口也一样：一进去就停在最新那条，不先在顶上愣一下再跳下来；图先占好位置，在后台缩好再贴上；往上翻到顶自己往前补，看着的那条不跳。Bot chats now open straight onto the latest message, however long the history.
 0.7.50：灵感库不在名单页了，在像素走私犯窗口右上。The Inspiration wall has left the partner list: open it from the top right of the design partner’s chat.
 0.7.49：名单改叫零薪合伙人，「+ 招白工」建新的。每位除了人设多一栏「文案风格」：说话写字照它，整段粘进去、换行照留，小书童也能写。灵感库点开一张，七项全摊开，判词那句标出来。Bots are now Unpaid Partners, each with a separate writing-style box; library cards show all seven notes with the verdict marked.
 0.7.48：灵感库上墙了。机器人名单最上面一张卡，像素走私犯顺回来的设计图全挂在里面：按种类挑，按刺点、招式、站名搜，点一张全屏看裁图、整屏、手机图，长按进相册，原网址点了就去现场。没网也能翻存下的。消息底下只剩一个很淡的 👎：点了就是不留，手滑了点「撤回」；不点就是留。An Inspiration wall for every design your bot brings home: filter, search, zoom, save. Messages keep one thumbs-down; on a design it means “drop it”, with Undo.

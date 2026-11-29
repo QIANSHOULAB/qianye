@@ -233,10 +233,12 @@ final class BotsModel {
     /// 名单里点了一个：小书童开它自己的窗，别的在这张里往里走
     func openWindow(_ id: String) {
         load()
+        OpenClock.shared.start(id)                                           // 265：截图、UI 测试里掐表
         if id == BotID.shutong {
             open = false
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 600_000_000)
+                OpenClock.shared.handedOff()
                 ShutongModel.shared.open = true
             }
         } else {
@@ -833,6 +835,42 @@ final class BotsModel {
             if let j = try? JSONSerialization.data(withJSONObject: data), let d = try? JSONDecoder().decode(ButlerDelivery.self, from: j) {
                 post(d, files: files)
             }
+        }
+    }
+
+    /// 265：跟真的一样重的窗口：像素走私犯 200 条（一百多张 1100 宽的长图、每条一段长话加网址）、群 200 条、小书童 200 条
+    func demoHeavy() {
+        guard app?.demo != nil else { return }
+        loaded = true
+        BotPictures.demo = true
+        let z = zh
+        let px = BotCard(id: HeavyDemo.bot, name: z ? "像素走私犯" : "Pixel smuggler", desc: z ? "每天寄几条好设计" : "A few good designs a day", gear: "Sonnet 中")
+        let cook = BotCard(id: "bdemo0001", name: z ? "老厨子" : "Chef", desc: z ? "管做饭，问吃什么找他" : "Food: what to eat and how", gear: "Sonnet 中")
+        bots = [BotCard(id: BotID.shutong, name: BotsModel.scribeName, desc: "", builtin: true), px, cook]
+        groups = [BotGroup(id: HeavyDemo.group, name: z ? "设计群" : "Design club", members: [px.id, cook.id])]
+        let pics = HeavyDemo.pictures()
+        var n = 0
+        func put(_ k: Int) -> [String]? {
+            guard k > 0 else { return nil }
+            return (0..<k).map { _ in
+                n += 1
+                let name = "heavy-\(n).jpg"
+                BotPictures.save(pics[n % pics.count], name: name)
+                return name
+            }
+        }
+        let base = Date().addingTimeInterval(-86_400 * 20)
+        chats[px.id] = (0..<200).map { i in
+            let at = base.addingTimeInterval(Double(i) * 3600)
+            if i % 10 == 9 { return BotRow(line: BotLine(who: "he", text: HeavyDemo.ask(i - 1, z), at: at, state: "answered")) }
+            let k = i % 7 == 0 ? 3 : (i % 3 == 0 ? 0 : 1)
+            return BotRow(line: BotLine(who: px.id, text: HeavyDemo.paragraph(i, z), at: at, msg: "zh\(i)", images: put(k), canReact: true))
+        }
+        chats[HeavyDemo.group] = (0..<200).map { i in
+            let at = base.addingTimeInterval(Double(i) * 1800)
+            let who = i % 3 == 0 ? "he" : (i % 3 == 1 ? px.id : cook.id)
+            return BotRow(line: BotLine(who: who, text: HeavyDemo.paragraph(i, z), at: at, state: who == "he" ? "answered" : "",
+                                        msg: who == "he" ? nil : "zg\(i)", images: who == px.id && i % 8 == 1 ? put(1) : nil))
         }
     }
 

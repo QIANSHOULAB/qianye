@@ -9,13 +9,22 @@ struct ShutongSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var holding = false
     @State private var fakeSay = ""
+    /// 265：只画最后一截，从这一行画起（往上翻到顶再往前补）
+    @State private var firstID: UUID?
     @FocusState private var typing: Bool
+
+    init() {
+        let lines = ShutongModel.shared.lines
+        let f = BarkModel.shared.focus.flatMap { want in lines.lastIndex { $0.rid == want } }
+        _firstID = State(initialValue: ChatSpan.opening(lines, focus: f))
+    }
 
     private var t: Lang { app.lang }
 
     var body: some View {
         @Bindable var m = ShutongModel.shared
         @Bindable var remote = RemoteModel.shared
+        let from = ChatSpan.start(m.lines, from: firstID)
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "studentdesk")
@@ -54,7 +63,7 @@ struct ShutongSheet: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.top, 8)
                         }
-                        ForEach(m.lines) { line in
+                        ForEach(m.lines[from...]) { line in
                             ShutongBubble(line: line).id(line.id)
                         }
                         if m.thinking {
@@ -69,7 +78,13 @@ struct ShutongSheet: View {
                     .padding(.vertical, 8)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .onAppear { if !toFocus(proxy) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                // 265：一打开就停在最底下（第一帧就是最新那几条）；往前补、底下多了字，看着的那块不动
+                .chatSpan(more: from > 0) { if let id = ChatSpan.older(ShutongModel.shared.lines, from: from) { firstID = id } }   // 265
+                .openClock(BotID.shutong, rows: m.lines.count - from)                      // 265：截图、UI 测试里掐表
+                .onAppear {
+                    if firstID == nil { firstID = ChatSpan.opening(ShutongModel.shared.lines, focus: nil) }
+                    _ = toFocus(proxy)
+                }
                 .onChange(of: m.lines.count) { _, _ in
                     if !toFocus(proxy) { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) } }
                 }
@@ -89,7 +104,10 @@ struct ShutongSheet: View {
 
     /// 204：从提醒点进来要看的那条在不在：在就等版面排好滚过去，返回 true；还没到（信在路上）返回 false
     private func toFocus(_ proxy: ScrollViewProxy) -> Bool {
-        guard let want = BarkModel.shared.focus, let line = ShutongModel.shared.lines.last(where: { $0.rid == want }) else { return false }
+        let lines = ShutongModel.shared.lines
+        guard let want = BarkModel.shared.focus, let i = lines.lastIndex(where: { $0.rid == want }) else { return false }
+        let line = lines[i]
+        if let id = ChatSpan.reach(lines, i, from: ChatSpan.start(lines, from: firstID)) { firstID = id }   // 265：在画的那截外面，先补出来
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 450_000_000)
             withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(line.id, anchor: .center) }
