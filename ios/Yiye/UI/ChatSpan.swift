@@ -35,7 +35,7 @@ enum ChatSpan {
 
 import SwiftUI
 
-/// 265：翻到离顶 400 点以内就往前补一截；补完 0.6 秒里总高每变一回，就把位置往下挪同样多，正看着的那条一动不动
+/// 265：往上翻到离顶 400 点以内就往前补一截；补完 0.6 秒里总高每变一回，就把位置往下挪同样多，正看着的那条一动不动
 /// （懒造的那截先按估的高排，真造出来再改，高度会变好几回）
 struct ChatOlder: ViewModifier {
     /// 前面还有没画的
@@ -47,6 +47,8 @@ struct ChatOlder: ViewModifier {
     @State private var until: Date?
     @State private var lastH: CGFloat = 0
     @State private var target: CGFloat?
+    /// 上一回滚到哪：只有往上翻（越来越靠顶）时才补，停着不动、从提醒滚过来都不补
+    @State private var lastY: CGFloat = .greatestFiniteMagnitude
 
     func body(content: Content) -> some View {
         content
@@ -70,7 +72,9 @@ struct ChatOlder: ViewModifier {
                     target = nil
                 }
                 lastH = h
-                guard more, y < 400, h > 0 else { return }
+                let up = y < lastY - 0.5
+                lastY = y
+                guard more, up, y < 400, h > 0 else { return }
                 until = Date().addingTimeInterval(0.6)
                 OpenClock.shared.olderAdded()
                 add()
