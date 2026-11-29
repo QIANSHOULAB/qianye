@@ -33,6 +33,7 @@ final class OpenClock: NSObject {
     private var lastScrollReport: CFTimeInterval = 0
     private var scrollLine = ""
     private var midShot = false
+    private var moving: CFTimeInterval?
     private var geo: (offset: CGFloat, size: CGFloat)?
     private var older: (offset: CGFloat, size: CGFloat)?
     private var settle: Int?
@@ -67,7 +68,7 @@ final class OpenClock: NSObject {
         t0 = CACurrentMediaTime()
         handoffAt = nil; visibleAt = nil; pushedAt = nil; movedAt = 0
         firstGap = nil; lastGap = nil; openFrame = 0; scrollFrame = 0; jumps = []; rows = 0; atTop = false
-        reported = false; midShot = false; geo = nil; older = nil; scrollLine = ""; probe = nil; cost = [:]
+        reported = false; midShot = false; moving = nil; geo = nil; older = nil; scrollLine = ""; probe = nil; cost = [:]
         lastTick = 0
         if link == nil {
             let l = CADisplayLink(target: self, selector: #selector(tick(_:)))
@@ -122,7 +123,9 @@ final class OpenClock: NSObject {
         lastTick = l.timestamp
         guard t0 > 0 else { return }
         if pushedAt == nil, let p = probe, p.window != nil, p.owner?.transitionCoordinator == nil { pushedAt = now }
-        if !midShot, now - t0 >= 0.18 { midShot = true; photo("2-推进一半") }
+        // 推进一半：新窗进了窗口、动画走了 0.15 秒那一帧（没等到就 0.6 秒时拍）
+        if moving == nil, let p = probe, p.window != nil, p.owner?.transitionCoordinator != nil { moving = now }
+        if !midShot, (moving.map { now - $0 >= 0.15 } ?? false) || now - t0 >= 0.6 { midShot = true; photo("2-推进一半") }
         if !reported {
             let ready = visibleAt != nil && pushedAt != nil && now - max(movedAt, pushedAt ?? 0, visibleAt ?? 0) > 0.25
             if ready || now - t0 > 10 {
