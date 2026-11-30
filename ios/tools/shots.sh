@@ -19,6 +19,9 @@ UIT="$OUT/uitest"
 rm -rf "$UIT" "$DD/uitest.xcresult" "$DD/uitest-att"; mkdir -p "$UIT"
 UIT_ABS="$(cd "$UIT" && pwd)"
 BEAUTY=cat; command -v xcbeautify >/dev/null && BEAUTY="xcbeautify --renderer github-actions"
+# 279：相册里放 5 张现画的图（带 1–5 大数字），给多选的 UI 测试点
+mkdir -p "$DD/album279"
+swift "$ROOT/tools/make_album.swift" "$DD/album279" && xcrun simctl addmedia "$SIM" "$DD"/album279/p*.jpg || echo "::warning::相册的测试图没放进去"
 TEST_RUNNER_YIYE_UITEST_SHOTS="$UIT_ABS" xcodebuild test -project "$ROOT/Yiye.xcodeproj" -scheme Yiye \
   -destination "id=$SIM" -derivedDataPath "$DD" -resultBundlePath "$DD/uitest.xcresult" \
   -only-testing:YiyeUITests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
@@ -93,7 +96,10 @@ for lang in zh-Hans en; do
 done
 ls -R "$OUT" | head -60
 # 外观设置：系统深色 + 选「纸」、系统浅色 + 选「深色」（109）
-for lang in zh-Hans en; do
+# 279 起这一套和下面的小屏那套平时也不重拍（24 张约 5 分钟，加了相册的 UI 测试要压在 75 分钟里）：改了外观、顶栏，跑之前设 SHOTS_THEMES=1
+EXTRA=""
+[ -n "${SHOTS_THEMES:-}" ] && EXTRA="zh-Hans en"
+for lang in $EXTRA; do
   short=$([ "$lang" = zh-Hans ] && echo zh || echo en)
   locale=$([ "$lang" = zh-Hans ] && echo zh_CN || echo en_US)
   for combo in "dark paper" "light dark"; do
@@ -143,7 +149,7 @@ for tid in $THEMES; do
 done
 # 小屏（157）：Xcode 26 的模拟器里已经没有 375 点宽的（SE、mini 都没了）：同一台模拟器上整个画面限宽 375（-YiyeNarrow），
 # 顶栏照窄屏排（按钮左右留白收一点），看「全部便签 ▾」有没有被挤成省略号。列表、工具箱，中英 × 浅深
-for lang in zh-Hans en; do
+for lang in $EXTRA; do
   short=$([ "$lang" = zh-Hans ] && echo zh || echo en)
   locale=$([ "$lang" = zh-Hans ] && echo zh_CN || echo en_US)
   for ap in light dark; do

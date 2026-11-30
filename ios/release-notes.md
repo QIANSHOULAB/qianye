@@ -1,3 +1,4 @@
+0.7.54：相册能一次选好几张了。点图只打勾、角上标 1、2、3，点右上角 ✓ 才进，不再点一张就进。插图按点的先后一张一行；认字几张合成一条便签，原图左右滑着看；一次最多 30 张。写字页里认完字页面不刷新、一走字就没了的毛病也治了。Pick several photos at once: taps only tick them, nothing goes in until you hit ✓. Scanned pages join into one note, in tap order.
 0.7.53：深聊不再装死，想的时候有心跳。说完一句它听见是在问它，马上「嗯」一声；想的时候每 20 秒一声很轻的「嘀」，不盖游戏声；没回成就嘟嘟两声再说为什么：信箱不通、大脑额度用完、没听清、想太久没想出来。断了自己重连，连上说一声。Deep chat never goes silent now: a quick “mm” when it hears you, a soft tick every 20 seconds while it thinks, and two beeps plus the reason when something fails.
 0.7.52：挂不挂电话也听大脑的。说「挂掉」照寄给大管家，它点头手机才挂；够不着它（信箱不通、它不在、20 秒没动静），手机才按老办法自己认，先念一声。想回老办法：设置「陪玩」里关掉那个开关。Hanging up is now the butler’s call; your phone only decides when it can’t reach it.
 0.7.51：机器人窗口一点开就有字。攒了两百条、一百多张长图的窗口也一样：一进去就停在最新那条，不先在顶上愣一下再跳下来；图先占好位置，在后台缩好再贴上；往上翻到顶自己往前补，看着的那条不跳。Bot chats now open straight onto the latest message, however long the history.

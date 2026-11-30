@@ -16,15 +16,13 @@ struct EditorScreen: View {
     @State private var showPanel = false
     /// 原话（136 书童收拾之前那一版）从顶栏下面展开
     @State private var showSpoken = false
-    /// 相册里挑的：插进正文的图 / 要认字的图
-    @State private var insertItem: PhotosPickerItem?
-    @State private var ocrItem: PhotosPickerItem?
+    /// 相册里挑的：插进正文的图 / 要认字的图（279：能一次选好几张，按点的先后排）
+    @State private var insertItems: [PhotosPickerItem] = []
+    @State private var ocrItems: [PhotosPickerItem] = []
     /// 相册认字：菜单里放 PhotosPicker 点了没反应（Song 11-22），菜单里放普通按钮，再从这儿打开相册
     @State private var showOCRAlbum = false
     @State private var saveTask: Task<Void, Never>?
     @State private var loaded = false
-
-    enum PickerMode: Identifiable { case insert, ocr; var id: Int { self == .insert ? 0 : 1 } }
 
     private var t: Lang { app.lang }
 
@@ -107,7 +105,7 @@ struct EditorScreen: View {
             if let note, note.kind == "article" { ArticleBar(note: note) }
 
             MarkdownBar(focused: focused, apply: { controller.apply($0) },
-                        insertItem: $insertItem,
+                        insertItems: $insertItems,
                         gap: app.settings.imageGap,
                         toggleGap: toggleGap,
                         album: { flush(); showOCRAlbum = true },
@@ -116,6 +114,11 @@ struct EditorScreen: View {
                         done: { controller.endEditing() })
         }
         .background(PaperBackground(tint: note?.pinnedTint).lightIf(note?.pinnedTint?.keepsLight == true).ignoresSafeArea())
+        .overlay(alignment: .topLeading) {
+            if app.demo?.screen == "album" {                                                       // 279 UI 测试认顺序用，看不见
+                Text(demoImages).font(.system(size: 1)).opacity(0.01).allowsHitTesting(false).accessibilityIdentifier("demo.images")
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
         .animation(.easeOut(duration: 0.24), value: note?.butlerState.phase)
         .onAppear(perform: setUp)
@@ -125,17 +128,19 @@ struct EditorScreen: View {
             controller.load(markdown: note.markdown, unsure: note.unsureRanges)
         }
         .onChange(of: app.settings.fontSize) { _, v in controller.setMetrics(EditorMetrics.of(v)) }
-        .onChange(of: insertItem) { _, item in
-            guard let item else { return }
-            insertItem = nil
-            app.loadPicked(item) { img in handlePicked(img, mode: .insert) }
+        .onChange(of: insertItems) { _, items in
+            guard !items.isEmpty else { return }
+            insertItems = []
+            guard let note else { return }
+            app.insertPicked(items, note: note.id, insert)
         }
-        .photosPicker(isPresented: $showOCRAlbum, selection: $ocrItem, matching: .images)
-        .onChange(of: ocrItem) { _, item in
-            guard let item else { return }
-            ocrItem = nil
+        .photosPicker(isPresented: $showOCRAlbum, selection: $ocrItems, maxSelectionCount: PictureBatch.limit,
+                      selectionBehavior: .ordered, matching: .images)
+        .onChange(of: ocrItems) { _, items in
+            guard !items.isEmpty else { return }
+            ocrItems = []
             flush()
-            app.loadPicked(item) { img in handlePicked(img, mode: .ocr) }
+            if let note { app.recognizePicked(items, into: note, at: controller.caretInMarkdown()) }
         }
         .fullScreenCover(isPresented: $showShare) {
             if let note { ShareScreen(note: note, initialTheme: app.demo?.shareTheme ?? "note") }
@@ -285,18 +290,18 @@ struct EditorScreen: View {
         if !app.path.isEmpty { app.path.removeLast() }
     }
 
-    private func handlePicked(_ img: UIImage, mode: PickerMode) {
-        guard let note else { return }
-        switch mode {
-        case .insert:
-            guard let data = AttachmentStore.jpeg(Capture.upright(img)),
-                  let rel = try? app.attachments.save(data, name: AttachmentStore.newName(for: note.id)) else { return }
-            controller.insertImage(path: rel, gap: app.settings.imageGap)
-            flush()
-        case .ocr:
-            flush()
-            app.recognize(img, into: note, at: controller.caretInMarkdown())
-        }
+    /// 279：按点的先后一张一行插在光标处，插完光标停在最后一张后面
+    private func insert(_ paths: [String]) {
+        guard note != nil else { return }
+        for p in paths { controller.insertImage(path: p, gap: app.settings.imageGap) }
+        flush()
+    }
+
+    /// 279 UI 测试用（只在演示模式有）：正文里的图、原图，各是几像素宽，认得出谁排第几
+    private var demoImages: String {
+        guard let note else { return "" }
+        func widths(_ paths: [String]) -> String { paths.map { String(Int(app.attachments.size($0)?.width ?? 0)) }.joined(separator: ",") }
+        return "body=\(widths(Markdown5.imagePaths(note.markdown))) orig=\(widths(note.originalPaths))"
     }
 
     /// 图片间距键：空一格 ⇄ 靠拢。这条笔记里的图当场重排，以后插的图也照这个
@@ -361,7 +366,7 @@ struct FolderMenu: View {
 struct MarkdownBar: View {
     let focused: Bool
     let apply: (MDCommand) -> Void
-    @Binding var insertItem: PhotosPickerItem?
+    @Binding var insertItems: [PhotosPickerItem]
     /// 图片间距：true 空一格，false 靠拢
     let gap: Bool
     let toggleGap: () -> Void
@@ -379,7 +384,9 @@ struct MarkdownBar: View {
             key(symbol: "text.quote", label: app.lang.t("md.quote")) { apply(.quote) }
             key(symbol: "text.aligncenter", label: app.lang.t("md.center")) { apply(.center) }
             Rectangle().fill(Color(Ink.barLine)).frame(width: 0.5, height: 22).padding(.horizontal, 2)
-            PhotosPicker(selection: $insertItem, matching: .images) { keyFace(symbol: "photo") }
+            PhotosPicker(selection: $insertItems, maxSelectionCount: PictureBatch.limit, selectionBehavior: .ordered, matching: .images) {
+                keyFace(symbol: "photo")
+            }
                 .buttonStyle(KeyStyle())
                 .accessibilityLabel(app.lang.t("md.image"))
             Button(action: toggleGap) { spacingFace }

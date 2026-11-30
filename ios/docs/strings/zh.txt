@@ -5,6 +5,8 @@ NSMicrophoneUsageDescription	录你说的话，跟笔记存在一起。
 NSPhotoLibraryAddUsageDescription	把笔记做成的图存进相册。
 NSSpeechRecognitionUsageDescription	在手机上把你说的话转成字，不上传。
 album.failed	这张图没取出来：%@
+album.noneN	%lld 张一张都没取出来
+album.skipped	跳了 %lld 张没取出来的
 app.name	ONE
 appearance.dark	深色
 appearance.paper	纸
@@ -103,8 +105,10 @@ bots.thinking	%@在想…
 bots.thinkingGroup	群里在想…
 bots.title	零薪合伙人
 busy.album	从相册取图…
+busy.albumN	取第 %1$lld/%2$lld 张…
 busy.import	从文件夹往回搬…
 busy.ocr	认字中，你去摸会儿鱼…
+busy.ocrN	认第 %1$lld/%2$lld 张…
 busy.speak	一句一句念，稍等…
 butler.absent	大管家还没到岗：电脑上装好 iCloud、登同一个 Apple ID，它就来了。
 butler.applied	大管家改了 %lld 处
@@ -279,7 +283,9 @@ note.pin	置顶
 note.unpin	取消置顶
 note.untitled	无题
 ocr.failed	没认出来：%@
+ocr.noneN	%lld 张图上一个字都没逮到。拍正点、亮点，再来。
 ocr.nothing	这张图上一个字都没逮到。拍正点、亮点，再来。
+ocr.skipped	跳了 %lld 张：没取出来或没认出字
 pair.bad	这不是大管家的配对码
 pair.done	接上头了，大管家以后几秒就到。
 pair.noCamera	相机没给：设置里给 ONE 开一下。

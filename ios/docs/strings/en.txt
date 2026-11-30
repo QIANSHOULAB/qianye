@@ -5,6 +5,8 @@ NSMicrophoneUsageDescription	Records what you say and keeps it with the note.
 NSPhotoLibraryAddUsageDescription	Saves the pictures you make from notes to your Photos.
 NSSpeechRecognitionUsageDescription	Turns your voice into text right on your phone.
 album.failed	Couldn’t get that photo: %@
+album.noneN	None of the %lld photos would load
+album.skipped	%lld skipped: wouldn’t load
 app.name	ONE
 appearance.dark	Dark
 appearance.paper	Paper
@@ -103,8 +105,10 @@ bots.thinking	%@ is thinking…
 bots.thinkingGroup	Thinking…
 bots.title	Unpaid Partners
 busy.album	Getting the photo…
+busy.albumN	Getting photo %1$lld of %2$lld…
 busy.import	Bringing your notes home…
 busy.ocr	Squinting at your handwriting…
+busy.ocrN	Reading photo %1$lld of %2$lld…
 busy.speak	Reading it aloud…
 butler.absent	The butler hasn't clocked in. Get iCloud on the PC with this Apple ID and it'll show up.
 butler.applied	The butler fixed %lld spots
@@ -279,7 +283,9 @@ note.pin	Pin
 note.unpin	Unpin
 note.untitled	Untitled
 ocr.failed	Couldn’t read it: %@
+ocr.noneN	Not a single word in %lld photos. Straighter, brighter, again.
 ocr.nothing	Not a single word in that one. Straighter, brighter, again.
+ocr.skipped	%lld skipped: no photo or no words
 pair.bad	That’s not a butler pairing code.
 pair.done	Linked. The butler's now seconds away.
 pair.noCamera	No camera access. Turn it on for “ONE” in Settings.

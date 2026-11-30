@@ -18,6 +18,40 @@
         }
       }
     },
+    "album.noneN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of the %lld photos would load"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 张一张都没取出来"
+          }
+        }
+      }
+    },
+    "album.skipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld skipped: wouldn’t load"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳了 %lld 张没取出来的"
+          }
+        }
+      }
+    },
     "app.name": {
       "extractionState": "manual",
       "localizations": {
@@ -1684,6 +1718,23 @@
         }
       }
     },
+    "busy.albumN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting photo %1$lld of %2$lld…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取第 %1$lld/%2$lld 张…"
+          }
+        }
+      }
+    },
     "busy.import": {
       "extractionState": "manual",
       "localizations": {
@@ -1714,6 +1765,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "认字中，你去摸会儿鱼…"
+          }
+        }
+      }
+    },
+    "busy.ocrN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading photo %1$lld of %2$lld…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "认第 %1$lld/%2$lld 张…"
           }
         }
       }
@@ -4676,6 +4744,23 @@
         }
       }
     },
+    "ocr.noneN": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a single word in %lld photos. Straighter, brighter, again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 张图上一个字都没逮到。拍正点、亮点，再来。"
+          }
+        }
+      }
+    },
     "ocr.nothing": {
       "extractionState": "manual",
       "localizations": {
@@ -4689,6 +4774,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "这张图上一个字都没逮到。拍正点、亮点，再来。"
+          }
+        }
+      }
+    },
+    "ocr.skipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld skipped: no photo or no words"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳了 %lld 张：没取出来或没认出字"
           }
         }
       }

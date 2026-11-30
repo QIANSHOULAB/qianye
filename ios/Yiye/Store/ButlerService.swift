@@ -402,7 +402,9 @@ final class ButlerService {
         let icloud = icloudSender(originals: originals)
         let mail = self.mail
         Task {
-            switch await ButlerOutbox.submit(req, files: files, mail: mail, icloud: icloud) {
+            // 279：原图多的时候先在后台缩一份再寄
+            let sized = await Task.detached(priority: .userInitiated) { AttachmentStore.forLetter(files) }.value
+            switch await ButlerOutbox.submit(req, files: sized, mail: mail, icloud: icloud) {
             case .mailbox(let seq): self.rememberSeq(req.id, seq)
             case .icloud: break
             case .failed(let why): failed(why)

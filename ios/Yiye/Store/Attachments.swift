@@ -62,6 +62,15 @@ final class AttachmentStore {
         return out.jpegData(compressionQuality: quality)
     }
 
+    /// 279：一条便签几十张原图，一封信装不下：寄给大管家的那份缩小（门槛在 PictureBatch），手机上存的不动
+    static func forLetter(_ files: [String: Data]) -> [String: Data] {
+        let bytes = files.values.reduce(0) { $0 + $1.count }
+        guard let side = PictureBatch.letterSide(count: files.count, bytes: bytes) else { return files }
+        return files.mapValues { d in
+            autoreleasepool { UIImage(data: d).flatMap { jpeg($0, maxSide: CGFloat(side), quality: 0.7) } ?? d }
+        }
+    }
+
     /// 新图的文件名：<短id>-<6 位>.jpg
     static func newName(for noteID: UUID) -> String {
         let r = UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(6).lowercased()

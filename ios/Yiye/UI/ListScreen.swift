@@ -19,7 +19,8 @@ struct ListScreen: View {
     @State private var query = ""
     @State private var showFolders = false
     @State private var folderDetent: PresentationDetent = .medium
-    @State private var pickedItem: PhotosPickerItem?
+    /// 279：能一次选好几张，认成一条便签
+    @State private var pickedItems: [PhotosPickerItem] = []
     /// 相册认字：菜单里放 PhotosPicker 点了没反应（Song 11-22），菜单里放普通按钮，再从这儿打开相册
     @State private var showAlbum = false
     @State private var showCamera = false
@@ -176,11 +177,12 @@ struct ListScreen: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showFolders) { FolderSheet().presentationDetents([.medium, .large], selection: $folderDetent) }
-        .photosPicker(isPresented: $showAlbum, selection: $pickedItem, matching: .images)
-        .onChange(of: pickedItem) { _, item in
-            guard let item else { return }
-            pickedItem = nil
-            app.loadPicked(item) { img in app.recognize(img) }
+        .photosPicker(isPresented: $showAlbum, selection: $pickedItems, maxSelectionCount: PictureBatch.limit,
+                      selectionBehavior: .ordered, matching: .images)
+        .onChange(of: pickedItems) { _, items in
+            guard !items.isEmpty else { return }
+            pickedItems = []
+            app.recognizePicked(items)
         }
         .fullScreenCover(isPresented: $showCamera) {
             CameraFlow { img in

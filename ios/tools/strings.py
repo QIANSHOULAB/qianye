@@ -46,6 +46,13 @@ S = {
  "capture.fromAlbum": ("从相册选", "Choose from Photos"),
  "busy.album": ("从相册取图…", "Getting the photo…"),
  "album.failed": ("这张图没取出来：%@", "Couldn’t get that photo: %@"),
+ # 279：一次选多张
+ "busy.albumN": ("取第 %1$lld/%2$lld 张…", "Getting photo %1$lld of %2$lld…"),
+ "busy.ocrN": ("认第 %1$lld/%2$lld 张…", "Reading photo %1$lld of %2$lld…"),
+ "album.skipped": ("跳了 %lld 张没取出来的", "%lld skipped: wouldn’t load"),
+ "album.noneN": ("%lld 张一张都没取出来", "None of the %lld photos would load"),
+ "ocr.skipped": ("跳了 %lld 张：没取出来或没认出字", "%lld skipped: no photo or no words"),
+ "ocr.noneN": ("%lld 张图上一个字都没逮到。拍正点、亮点，再来。", "Not a single word in %lld photos. Straighter, brighter, again."),
  "board.note": ("大管家代笔，改了下回照样盖掉", "Written by your butler. Edits get overwritten."),
  "ocr.nothing": ("这张图上一个字都没逮到。拍正点、亮点，再来。", "Not a single word in that one. Straighter, brighter, again."),
  "ocr.failed": ("没认出来：%@", "Couldn’t read it: %@"),

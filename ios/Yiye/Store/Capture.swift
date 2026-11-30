@@ -6,11 +6,12 @@ import YiyeOCR
 
 /// 拍照 / 相册 → 本机认字 → Intake（草稿出来马上进笔记，不等大管家）
 enum Capture {
-    static func intake(from image: UIImage) async throws -> Intake {
+    /// side：存原图时长边缩到多少（279：一次选很多张时缩一点点）
+    static func intake(from image: UIImage, side: Int = 2048) async throws -> Intake {
         let fixed = upright(image)
         guard let cg = fixed.cgImage else { throw CocoaError(.fileReadCorruptFile) }
         let r = try await PhotoToDraft.run(cg, orientation: .up)
-        let original = AttachmentStore.jpeg(fixed).map { [$0] } ?? []
+        let original = AttachmentStore.jpeg(fixed, maxSide: CGFloat(side)).map { [$0] } ?? []
         return Intake(draft: r.draft, originals: original)
     }
 
@@ -82,6 +83,6 @@ extension AppModel {
 
     private func originalsFor(_ id: UUID) -> [String] {
         let short = MirrorFormat.shortID(id)
-        return (1...9).map { "\(MirrorFolder.attachName)/\(short)-原图-\($0).jpg" }.filter { attachments.exists($0) }
+        return (1...99).map { "\(MirrorFolder.attachName)/\(short)-原图-\($0).jpg" }.filter { attachments.exists($0) }      // 279：一条能挂几十张
     }
 }

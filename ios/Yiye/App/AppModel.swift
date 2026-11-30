@@ -647,19 +647,76 @@ final class AppModel {
     }
 
     // ---------------------------------------------------------------- 相册
-    /// 相册里挑的图取出来（iCloud 照片要现下，可能要几秒）；取不出来说一声
-    func loadPicked(_ item: PhotosPickerItem, _ done: @escaping (UIImage) -> Void) {
-        busy = t.t("busy.album")
+    /// 相册里挑的图取出来（iCloud 照片要现下，可能要几秒）
+    private func pickedImage(_ item: PhotosPickerItem) async throws -> UIImage {
+        guard let data = try await item.loadTransferable(type: Data.self) else { throw CocoaError(.fileReadNoSuchFile) }
+        guard let img = UIImage(data: data) else { throw CocoaError(.fileReadCorruptFile) }
+        return img
+    }
+
+    /// 279 插图：按点的先后一张张取、缩好、存成附件，全完了把路径一起交回去（一次插进正文）。取不出来的跳过，最后说一声
+    func insertPicked(_ items: [PhotosPickerItem], note: UUID, _ done: @escaping ([String]) -> Void) {
+        let n = items.count
+        guard n > 0 else { return }
+        busy = n > 1 ? t.f("busy.albumN", 1, n) : t.t("busy.album")
         Task {
-            do {
-                guard let data = try await item.loadTransferable(type: Data.self) else { throw CocoaError(.fileReadNoSuchFile) }
-                guard let img = UIImage(data: data) else { throw CocoaError(.fileReadCorruptFile) }
-                self.busy = nil
-                done(img)
-            } catch {
-                self.busy = nil
-                self.show(self.t.f("album.failed", error.localizedDescription))
+            var paths: [String] = []
+            var why = ""
+            for (i, item) in items.enumerated() {
+                if n > 1 { self.busy = self.t.f("busy.albumN", i + 1, n) }
+                do {
+                    let img = try await self.pickedImage(item)
+                    // 缩图放到后台做，几十张也不卡界面
+                    guard let data = await Task.detached(priority: .userInitiated, operation: { AttachmentStore.jpeg(Capture.upright(img)) }).value
+                    else { throw CocoaError(.fileReadCorruptFile) }
+                    paths.append(try self.attachments.save(data, name: AttachmentStore.newName(for: note)))
+                } catch {
+                    why = error.localizedDescription
+                }
             }
+            self.busy = nil
+            if !paths.isEmpty { done(paths) }
+            if paths.isEmpty {
+                self.show(n > 1 ? self.t.f("album.noneN", n) : self.t.f("album.failed", why))
+            } else if paths.count < n {
+                self.show(self.t.f("album.skipped", n - paths.count))
+            }
+        }
+    }
+
+    /// 279 相册认字：按点的先后一张张认，接成一份（张和张之间空一行，原图都挂上）：只进一次，交大管家也只交一次。
+    /// 取不出来、认不出字的跳过，最后说一声跳了几张
+    func recognizePicked(_ items: [PhotosPickerItem], into existing: Note? = nil, at location: Int? = nil) {
+        let n = items.count
+        guard n > 0 else { return }
+        busy = n > 1 ? t.f("busy.ocrN", 1, n) : t.t("busy.album")
+        Task {
+            defer { self.busy = nil }
+            var parts: [Intake] = []
+            var why = ""                        // 只有一张时说得细一点：哪一步没成
+            for (i, item) in items.enumerated() {
+                if n > 1 { self.busy = self.t.f("busy.ocrN", i + 1, n) }
+                let img: UIImage
+                do {
+                    img = try await self.pickedImage(item)
+                } catch {
+                    why = self.t.f("album.failed", error.localizedDescription)
+                    continue
+                }
+                if n == 1 { self.busy = self.t.t("busy.ocr") }
+                do {
+                    let got = try await Capture.intake(from: img, side: PictureBatch.originalSide(count: n))
+                    if got.markdown.trimmed.isEmpty { why = self.t.t("ocr.nothing") } else { parts.append(got) }
+                } catch {
+                    why = self.t.f("ocr.failed", error.localizedDescription)
+                }
+            }
+            guard let all = PictureBatch.joined(parts) else {
+                self.show(n > 1 ? self.t.f("ocr.noneN", n) : why)
+                return
+            }
+            self.put(all, into: existing, at: location)
+            if parts.count < n { self.show(self.t.f("ocr.skipped", n - parts.count)) }
         }
     }
 
@@ -674,10 +731,16 @@ final class AppModel {
                     self.show(self.t.t("ocr.nothing"))
                     return
                 }
-                self.intake(got, into: existing, at: location)
+                self.put(got, into: existing, at: location)
             } catch {
                 show(t.f("ocr.failed", "\(error.localizedDescription)"))
             }
         }
+    }
+
+    /// 认出来的字进便签。进的是开着的那条：写字页重新装字（279 以前漏了这句，一离开页面旧字就盖回去）
+    private func put(_ got: Intake, into existing: Note?, at location: Int?) {
+        intake(got, into: existing, at: location)
+        if let id = existing?.id { NotificationCenter.default.post(name: .yiyeNoteReplaced, object: id) }
     }
 }
