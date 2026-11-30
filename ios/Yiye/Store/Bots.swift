@@ -556,10 +556,8 @@ final class BotsModel {
         let at = ISOTime.string(Date())
         let req: ButlerRequest
         if group {
-            // 带上便签目录，小书童才能收拾。271：叫没叫它由大管家判，手机每封都带（用不用是那头的事）；
-            // 设置里关掉「听大管家的」：群里有小书童、或者这句 @ 了它才带（老办法）
-            let scribe = app.settings.byBrain || self.group(window)?.members.contains(BotID.shutong) == true
-                || BotMention.atScribe(text) || to == BotID.shutong
+            // 群里有小书童、或者这句叫了它：带上便签目录，它才能收拾
+            let scribe = self.group(window)?.members.contains(BotID.shutong) == true || BotMention.atScribe(text) || to == BotID.shutong
             let block = scribe ? ShutongModel.shared.groupAsk(round: round, full: full) : nil
             req = ButlerRequest.group(id: rid, ask: BotAsk("say", id: window, text: text, history: history, to: to), shutong: block,
                                       at: at, app: ButlerService.appVersion)

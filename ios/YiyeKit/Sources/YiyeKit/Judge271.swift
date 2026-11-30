@@ -3,11 +3,11 @@ import Foundation
 // 271 手机这头也全走大脑（Song 11-30 11:37「直接不走本地全走大脑，除非连接不上，以后所有的环节都是这个方式」）：
 // 电话里说完一句照常寄给大管家，挂不挂、是不是在叫它，由大管家的大脑判断，回 stage=end 手机才挂。
 // 连不上（寄不出去、大管家不在、patience 秒里信没取走也没回一封）才用手机本地那套（Call139 的 HangUp），念一声。
-// 设置里关掉「挂不挂、叫没叫，听大管家的」回到老办法（短句先在手机上认）。纯算，能单测。
+// 设置里关掉「挂电话听大管家的」回到老办法（短句先在手机上认）。纯算，能单测。
 
 public struct CallJudge: Equatable, Sendable {
-    /// 寄出去这么久大管家没动静（信没取走、也没回一封）算连不上。大管家那头认字加判一句通常几秒
-    public static let patience: TimeInterval = 15
+    /// 寄出去这么久大管家没动静（信没取走、也没回一封）算连不上。要比大管家那头长：它深聊门的超时是 15 秒（270），再加认字和路上
+    public static let patience: TimeInterval = 20
 
     /// true = 听大脑的（默认）；false = 老办法
     public let brain: Bool

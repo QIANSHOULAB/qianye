@@ -5617,13 +5617,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Let the butler decide"
+            "value": "Butler decides when to hang up"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "挂不挂、叫没叫，听大管家的"
+            "value": "挂电话听大管家的"
           }
         }
       }
@@ -5634,13 +5634,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It decides when you hang up. Out of reach, your phone listens for it."
+            "value": "Say bye and it makes the call. Out of reach, your phone takes over."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "说「挂掉」它点头才挂。连不上它，手机自己认。"
+            "value": "说「挂掉」它点头才挂。够不着它，手机自己认。"
           }
         }
       }

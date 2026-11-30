@@ -24,7 +24,7 @@ import YiyeKit
 ///   嘟嘟两声、撒手话筒、放掉会话，别家的歌自己接着放。电话耳朵不跟别家的声音混（歌停）、戴蓝牙耳机用耳机的麦。
 ///   挂的时候还在等的回答不扔：到了存进深聊，下次接通先提一句。锁着屏接通过一次，就开「答完 60 秒没话自己挂」。
 /// - 271（Song 11-30 11:37 全走大脑）：挂不挂由大管家判（回 end 手机才挂）；连不上它才在手机上认挂断词，念「大管家连不上，
-///   先按老办法听」。设置里关掉「挂不挂、叫没叫，听大管家的」回到手机先认。
+///   先按老办法听」。设置里关掉「挂电话听大管家的」回到手机先认。
 @MainActor @Observable
 final class Companion {
     typealias Phase = CompanionPhase
@@ -1202,7 +1202,7 @@ extension Companion {
         }
     }
 
-    /// 寄出去 15 秒大管家没动静：短句手机认一下，是挂断词才挂（别的接着等它）
+    /// 寄出去 20 秒大管家没动静：短句手机认一下，是挂断词才挂（别的接着等它）
     fileprivate func slowCall(_ id: String) {
         guard callOn, hangingAfter == 0, judge.slow(id), let clip = heldClips[id] else {
             if !judge.waiting(id) { heldClips[id] = nil }          // 早取走了、没回信（不是在跟它说话）：录音不留了
