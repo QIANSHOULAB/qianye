@@ -13,7 +13,7 @@ import YiyeKit
 ///   开听那一下「叮」一声。小圆点：在听绿，判到他在说绿色一闪一闪，等大管家橙，出错红。每次开听体检一次，工具箱「陪玩」下面显示，也寄给大管家记日志。
 /// - 截到的屏幕只取开口那一刻的一帧，录音、截图只交自己的大管家，都不存。
 /// - 107 深聊：陪玩开着锁屏（系统停了直播）话筒不撒手，转深聊；工具箱「深聊」一格亮屏时直接进。不截屏，说完停 1.5 秒算一句，每一句录音寄给大管家，
-///   大管家认完字判是不是在问它（127：不用喊「大管家」）；收到了回一封 ack，手机马上念「收到，想好了叫你」；想好了回口语版 mp3 + 完整文字，
+///   大管家认完字判是不是在问它（127：不用喊「大管家」）；收到了回一封 ack，手机马上「嗯」一声（273：之前一收到信先回 got，想的时候每 20 秒「嘀」，没回成嘟嘟两声再说原因，见 YiyeKit DeepBeat）；想好了回口语版 mp3 + 完整文字，
 ///   到了就念（他正说着就等他说完），完整文字存成「深聊」文件夹里的一条便签。说「结束」、再点一下「深聊」、30 分钟一句没问：退出，撒手话筒。
 /// - 117（Song 11-24 14:02–14:54，照掌机那套「语音陪玩」）：
 ///   不聋：来电、闹钟、Siri、别的 App 出声、蓝牙耳机连上断开、媒体服务重置，话筒被系统停了自动整个重开；15 秒一次看话筒还有没有声音进来，
@@ -83,6 +83,9 @@ final class Companion {
     @ObservationIgnored fileprivate var deepSent: Set<String> = []
     @ObservationIgnored fileprivate var deepWaiting: String?
     @ObservationIgnored fileprivate var deepIdle: Timer?
+    /// 273 心跳：寄出去等回执、「嗯」了等回答的账；每秒看一眼
+    @ObservationIgnored fileprivate var beat = DeepBeat()
+    @ObservationIgnored fileprivate var beatTimer: Timer?
     @ObservationIgnored fileprivate var pending: (ButlerResult, Data?)?
     @ObservationIgnored fileprivate var lockAt: Date?
     @ObservationIgnored fileprivate var cutByCall = false
@@ -844,6 +847,7 @@ extension Companion {
         preState = .none
         app?.butler.deepWarm()
         armDeepIdle()
+        armBeat()
     }
 
     /// 出深聊：直播还开着就回陪玩，不然念完一句撒手话筒
@@ -870,12 +874,58 @@ extension Companion {
         deep = false
         deepIdle?.invalidate()
         deepIdle = nil
+        beatTimer?.invalidate()
+        beatTimer = nil
+        beat.clear()
         deepWaiting = nil
         pending = nil
         for id in deepSent { app?.butler.forgetLook(id) }
         deepSent = []
         heldClips = [:]
         hangingAfter = 0
+    }
+
+    /// 273：每秒看一眼心跳的账（锁屏也走：话筒开着 App 就醒着）
+    fileprivate func armBeat() {
+        beatTimer?.invalidate()
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in Task { @MainActor in self?.beatTick() } }
+        RunLoop.main.add(t, forMode: .common)
+        beatTimer = t
+    }
+
+    fileprivate func beatTick() {
+        guard deep else { return }
+        let quiet = (ear?.busy ?? true) || phase == .hearing || phase == .speaking || pending != nil
+        for s in beat.tick(at: Date(), quiet: quiet) { playBeat(s) }
+    }
+
+    /// 273：嗯、嘀、连上了、嘟嘟 + 原因
+    fileprivate func playBeat(_ s: DeepBeat.Sound) {
+        switch s {
+        case .mm: say(Deep.saysMm, after: .nothing)
+        case .back: say(Deep.saysBack, after: .nothing)
+        case .tick: ear?.tick()
+        case .trouble(let words, let id):
+            if let id, deepWaiting == id {                 // 「嗯」了 15 分钟没回答：不等了（晚到的回答照样收）
+                deepWaiting = nil
+                if phase == .asking { phase = .listening }
+            }
+            if let words {
+                alert = words == Deep.saysSlow ? .deepNoAnswer : .noMail
+                app?.show(words, seconds: 5)
+            }
+            troubleSay(words)
+        }
+    }
+
+    /// 273：嘟嘟两声，嘟完再念原因（nil = 只嘟嘟）
+    fileprivate func troubleSay(_ words: String?) {
+        ear?.beep(2)
+        guard let words else { return }
+        Task {
+            try? await Task.sleep(nanoseconds: 650_000_000)
+            self.say(words, after: .nothing)
+        }
     }
 
     /// 30 分钟一句没问：退出深聊
@@ -912,11 +962,13 @@ extension Companion {
         let path = ButlerRequest.deepAudioPath(id)
         var prev = takePrev()
         prev["deep"] = 1
+        prev["beat"] = 1                                  // 273：这台会嗯 / 嘀 / 嘟嘟，大管家一收到先回 got
         prev["rec"] = (seconds * 100).rounded() / 100
         prev["peak"] = peak
         let req = ButlerRequest.deep(id: id, audio: path, topic: topic.current(Date()), at: ISOTime.string(Date()),
                                      app: ButlerService.appVersion, prev: prev)
         deepSent.insert(id)
+        beat.sent(id, at: Date())
         if phase == .hearing { phase = restPhase }
         playPending()
         if callOn, judge.brain {                          // 271：记上账，大脑太久没动静再用手机本地那套
@@ -933,12 +985,15 @@ extension Companion {
             case .sent(true): break
             case .sent(false):
                 self.deepSent.remove(id)
+                _ = self.beat.lost(id, words: CompanionTrouble.away.words, at: Date())   // 273：断着，下回回信说「连上了」
                 self.lostCall(id, .away)
             case .noPair:
                 self.deepSent.remove(id)
+                _ = self.beat.lost(id, words: CompanionTrouble.noPair.words, at: Date())
                 self.lostCall(id, .noPair)
             case .failed:
                 self.deepSent.remove(id)
+                _ = self.beat.lost(id, words: CompanionTrouble.noMail.words, at: Date())
                 self.lostCall(id, .noMail)
             }
         }
@@ -948,9 +1003,9 @@ extension Companion {
     fileprivate func deepTrouble(_ t: CompanionTrouble) {
         guard deep else { return }                         // 139：已经挂了：不再念（会把会话又抢回来，别家的歌又停）
         alert = t
-        guard limiter.allow("\(t)", now: Date()) else { return }
+        guard limiter.allow("\(t)", now: Date()) else { return troubleSay(nil) }   // 273：念过了也嘟嘟
         app?.show(t.words, seconds: 5)
-        say(t.words, after: .nothing)
+        troubleSay(t.words)
     }
 
     /// 深聊的回信：ack（收到了）、end、topic、gear（117 换档）、answer / failed
@@ -958,6 +1013,8 @@ extension Companion {
         if let h = r.heard, !h.isEmpty { lastHeard = h }
         if let line = VoiceprintLine.of(r.timing) { voiceprintLine = line }
         _ = judge.reply(r.id, stage: r.stage)             // 271：回了一封：连得上
+        for s in beat.reply(r.id, stage: r.stage, at: Date()) where s == .back { playBeat(s) }   // 273：断过：「连上了」
+        if r.stage == "got" { return }                     // 273：大管家收到了（不出声），录音留着等它判
         let clip = heldClips.removeValue(forKey: r.id)
         switch r.stage {
         case "ack":
@@ -970,19 +1027,9 @@ extension Companion {
             deepWaiting = r.id
             alert = nil
             if phase == .listening { phase = .asking }
-            say((r.text?.isEmpty == false ? r.text : nil) ?? Deep.saysGot, after: .nothing)
-            let id = r.id
-            Task {
-                try? await Task.sleep(nanoseconds: UInt64(Deep.answerWait * 1_000_000_000))
-                guard self.deep, self.deepWaiting == id else { return }
-                self.deepWaiting = nil
-                self.deepSent.remove(id)
-                self.app?.butler.forgetLook(id)
-                if self.phase == .asking { self.phase = .listening }
-                self.alert = .deepNoAnswer
-                self.app?.show(CompanionTrouble.deepNoAnswer.words, seconds: 6)
-                self.say(CompanionTrouble.deepNoAnswer.words, after: .nothing)
-            }
+            // 273：马上「嗯」（大管家写的是别的应声，比如「好，我看看」，照念）；15 分钟没回答、每 20 秒的「嘀」归 beat 管
+            let t = r.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            say(t.isEmpty || t == Deep.saysGot ? Deep.saysMm : t, after: .nothing)
         case "end":
             deepSent.remove(r.id)
             app?.butler.forgetLook(r.id)
@@ -1019,7 +1066,12 @@ extension Companion {
             }
             if r.stage != "answer" { alert = .deepNoAnswer }
             pending = (r, audio)
-            playPending()
+            guard r.stage == "failed", ear != nil else { return playPending() }
+            ear?.beep(2)                                   // 273：没答上来：嘟嘟两声，再念大管家写的原因
+            Task {
+                try? await Task.sleep(nanoseconds: 650_000_000)
+                self.playPending()
+            }
         }
     }
 
@@ -1198,7 +1250,7 @@ extension Companion {
             self.alert = trouble
             _ = self.limiter.allow("\(trouble)", now: Date())      // 刚念过连不上：同一件事别紧跟着再念一遍
             self.app?.show(Deep.saysLocal, seconds: 5)
-            self.say(Deep.saysLocal, after: .nothing)
+            self.troubleSay(Deep.saysLocal)                        // 273：嘟嘟两声再念
         }
     }
 
@@ -1721,6 +1773,20 @@ final class Ear: @unchecked Sendable {
         }
         buf.frameLength = AVAudioFrameCount(total)
         schedule(buf, started: {}, done: {}, interrupt: true)
+    }
+
+    /// 273 深聊在想的「嘀」：1 kHz、70 毫秒，响度是「嘟」的三分之一（-10 dB 左右，比说话声小一半以上）；
+    /// 排在正在放的后面，不顶掉别的声音
+    func tick() {
+        let sr = playFormat.sampleRate
+        let n = Int(0.07 * sr)
+        guard let buf = AVAudioPCMBuffer(pcmFormat: playFormat, frameCapacity: AVAudioFrameCount(n)), let d = buf.floatChannelData else { return }
+        for k in 0..<n {
+            let fade = min(1, Double(k) / (0.005 * sr), Double(n - k) / (0.03 * sr))
+            d[0][k] = Float(sin(2 * Double.pi * 1000 * Double(k) / sr) * 0.08 * fade)
+        }
+        buf.frameLength = AVAudioFrameCount(n)
+        schedule(buf, started: {}, done: {}, interrupt: false)
     }
 
     /// mp3 → 放的格式。坏的回 nil

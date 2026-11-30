@@ -446,6 +446,21 @@ public enum Deep {
     /// 271：连不上大管家，退回手机本地那套时念的
     public static let saysLocal = "大管家连不上，先按老办法听"
     public static let saysTopic = "好，换个话题"
+    // 273 心跳（Song 11-30 11:44 选 A）：收到「嗯」、想的时候每 20 秒「嘀」、出错「嘟嘟」再说原因
+    /// 大管家判定这句是在问它（ack）：马上「嗯」一声（顶替「收到，想好了叫你」）
+    public static let saysMm = "嗯"
+    /// 断过以后大管家又回信了
+    public static let saysBack = "连上了"
+    /// 寄出 15 秒没等到大管家的回执
+    public static let saysMailDown = "信箱不通，在重连"
+    /// 「嗯」了以后 15 分钟没等到回答
+    public static let saysSlow = "想了 15 分钟没想出来"
+    /// 大管家那头写的原因（pc-butler handheld/deep.py 的 SAYS_*，字一样才放录音，不一样用苹果嗓子念）
+    public static let saysQuota = "大脑额度用完了，晚点再问"
+    public static let saysLogin = "大脑掉登录了，要在电脑上登一下"
+    public static let saysNet = "大脑连不上，再问一次"
+    public static let saysNotYou = "没认出是你的声音，再说一遍"
+    public static let saysThought = "想了 13 分钟没想出来"
 }
 
 /// 话题号：30 分钟内接着问的是同一个话题；隔了 30 分钟（或者说了「换个话题」）换一个新号
