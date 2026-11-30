@@ -20,9 +20,11 @@ import YiyeKit
 ///   没了也重开；重开不了念出来、变红。边说边传：判到他开口就先去取那一刻的截图、先寄出去，说完只寄录音。边想边说：大管家一句一句寄回来，
 ///   到一句放一句。插嘴：放回答时也判开口（更响、更长才算）；声纹建好以前够响够长就停，建好以后先把头 1 秒寄去对声纹，是他才停。
 ///   一个嗓子：手机自己念的固定的话都是随 App 带的晓晓录音。陪玩开着每 4 分钟敲一下大管家（大脑不下班），关了陪玩说一声（这一场结束）。
-/// - 139 打电话式（Song 11-25 07:56）：Siri / 捷径「叫大管家」接通（嘟一声），就是深聊那套；说「挂掉」「拜拜」就挂（手机本地认，
-///   不过信箱），嘟嘟两声、撒手话筒、放掉会话，别家的歌自己接着放。电话耳朵不跟别家的声音混（歌停）、戴蓝牙耳机用耳机的麦。
+/// - 139 打电话式（Song 11-25 07:56）：Siri / 捷径「叫大管家」接通（嘟一声），就是深聊那套；说「挂掉」「拜拜」就挂，
+///   嘟嘟两声、撒手话筒、放掉会话，别家的歌自己接着放。电话耳朵不跟别家的声音混（歌停）、戴蓝牙耳机用耳机的麦。
 ///   挂的时候还在等的回答不扔：到了存进深聊，下次接通先提一句。锁着屏接通过一次，就开「答完 60 秒没话自己挂」。
+/// - 271（Song 11-30 11:37 全走大脑）：挂不挂由大管家判（回 end 手机才挂）；连不上它才在手机上认挂断词，念「大管家连不上，
+///   先按老办法听」。设置里关掉「挂不挂、叫没叫，听大管家的」回到手机先认。
 @MainActor @Observable
 final class Companion {
     typealias Phase = CompanionPhase
@@ -99,6 +101,12 @@ final class Companion {
     @ObservationIgnored fileprivate var lastSpokeEnd: Double?
     @ObservationIgnored fileprivate var firstSound: Double?
     @ObservationIgnored fileprivate var demoSays: [String] = []
+    // 271 挂不挂听大脑的：寄出去等下文的账；那几句的录音（连不上时认挂断词、大脑叫挂时对一下是不是他）
+    @ObservationIgnored fileprivate var judge = CallJudge()
+    @ObservationIgnored fileprivate var heldClips: [String: (wav: Data, spokeEnd: Double)] = [:]
+    /// 正在念「大管家连不上」、念完就挂（0 = 没有）
+    @ObservationIgnored fileprivate var hangingAfter = 0
+    @ObservationIgnored fileprivate var hangCount = 0
 
     enum After { case nothing, listen, stop }
     /// 117：开口那一刻的截图先寄了没有
@@ -866,6 +874,8 @@ extension Companion {
         pending = nil
         for id in deepSent { app?.butler.forgetLook(id) }
         deepSent = []
+        heldClips = [:]
+        hangingAfter = 0
     }
 
     /// 30 分钟一句没问：退出深聊
@@ -878,10 +888,12 @@ extension Companion {
         deepIdle = t
     }
 
-    /// 深聊里说完一句。139 电话里短的一句先在手机上认字：是挂断词（「不聊了」也算）就挂，不过信箱；别的照常寄
+    /// 深聊里说完一句。271：照寄，挂不挂听大脑的。老办法（设置关掉了）：139 电话里短的一句先在手机上认字，
+    /// 是挂断词（「不聊了」也算）就挂，不过信箱；别的照常寄
     fileprivate func heardDeep(_ wav: Data, seconds: Double, peak: Double, spokeEnd: Double = 0) {
         lastSpokeEnd = spokeEnd > 0 ? spokeEnd : ProcessInfo.processInfo.systemUptime
-        guard callOn, seconds <= HangUp.maxSeconds else { return sendDeep(wav, seconds: seconds, peak: peak) }
+        guard hangingAfter == 0 else { return }                  // 271：马上要挂了
+        guard callOn, judge.phoneFirst(seconds: seconds) else { return sendDeep(wav, seconds: seconds, peak: peak) }
         if phase == .hearing { phase = restPhase }
         let end = lastSpokeEnd
         Task {
@@ -907,19 +919,27 @@ extension Companion {
         deepSent.insert(id)
         if phase == .hearing { phase = restPhase }
         playPending()
+        if callOn, judge.brain {                          // 271：记上账，大脑太久没动静再用手机本地那套
+            judge.sent(id, seconds: seconds)
+            heldClips[id] = (wav, lastSpokeEnd ?? 0)
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(CallJudge.patience * 1_000_000_000))
+                self.slowCall(id)
+            }
+        }
         Task {
             let r = await app.butler.sendLook(req, files: [path: wav])
             switch r {
             case .sent(true): break
             case .sent(false):
                 self.deepSent.remove(id)
-                self.deepTrouble(.away)
+                self.lostCall(id, .away)
             case .noPair:
                 self.deepSent.remove(id)
-                self.deepTrouble(.noPair)
+                self.lostCall(id, .noPair)
             case .failed:
                 self.deepSent.remove(id)
-                self.deepTrouble(.noMail)
+                self.lostCall(id, .noMail)
             }
         }
     }
@@ -937,6 +957,8 @@ extension Companion {
     fileprivate func deepAnswer(_ r: ButlerResult, audio: Data?) {
         if let h = r.heard, !h.isEmpty { lastHeard = h }
         if let line = VoiceprintLine.of(r.timing) { voiceprintLine = line }
+        _ = judge.reply(r.id, stage: r.stage)             // 271：回了一封：连得上
+        let clip = heldClips.removeValue(forKey: r.id)
         switch r.stage {
         case "ack":
             if callOn {                                    // 139：在等的回答（挂了也不扔）、说完到第一声几秒
@@ -964,7 +986,13 @@ extension Companion {
         case "end":
             deepSent.remove(r.id)
             app?.butler.forgetLook(r.id)
-            if callOn { return hangUp(.butler) }           // 139：手机没认出来、大管家认出来的挂断词，电话里「不聊了」
+            if callOn {                                    // 271：大脑叫挂（老办法里：手机没认出来、大管家认出来的）
+                guard judge.brain, let clip else { return hangUp(.butler) }
+                Task {                                     // 别人说的「拜拜」还是不算：声纹照 139 对一下
+                    if await self.isHim(clip.wav) { self.hangUp(.butler, spokeEnd: clip.spokeEnd) }
+                }
+                return
+            }
             exitDeep(say: (r.text?.isEmpty == false ? r.text : nil) ?? Deep.saysEnd)
         case "topic":
             deepSent.remove(r.id)
@@ -1084,6 +1112,9 @@ extension Companion {
         line = CallLine(idleOn: app.settings.callLockOK)
         line.connect(now: Date(), companion: companion)
         callOn = true
+        judge = CallJudge(brain: app.settings.byBrain)           // 271：这一通听谁的，接通时定
+        heldClips = [:]
+        hangingAfter = 0
         if !UIApplication.shared.isProtectedDataAvailable {      // 锁着屏接通过：锁屏喊得回来，答完 60 秒没话自己挂可以开
             app.settings.callLockOK = true
             line.idleOn = true
@@ -1122,6 +1153,8 @@ extension Companion {
         }
         let left = line.hangUp(why, port: port)
         callOn = false
+        hangingAfter = 0
+        heldClips = [:]
         if live { heldOff = true }                      // 陪玩开着说挂：整个陪玩都停（直播还开着也不再自己接着听）
         carried.formUnion(left)
         deepSent.subtract(left)                         // dropDeep 不把它们忘掉：回答到了照样收
@@ -1146,6 +1179,66 @@ extension Companion {
         app.settings.callCarry = Array((app.settings.callCarry + [title]).suffix(3))
     }
 
+    // ---------------------------------------------------------------- 271 大管家够不着：手机本地那套兜底
+    /// 大管家把那封信取走了（信箱说 gone）：连得上，这一句归大脑
+    func letterTaken(_ id: String) { judge.reached(id) }
+
+    /// 这一句寄不出去 / 大管家不在。电话里短句手机认一下挂断词；这回断线第一次念「大管家连不上，先按老办法听」。
+    /// 陪玩里的深聊、老办法：照旧念哪一步坏了
+    fileprivate func lostCall(_ id: String, _ trouble: CompanionTrouble) {
+        guard callOn, judge.brain else { return deepTrouble(trouble) }
+        guard hangingAfter == 0, let short = judge.unsent(id) else { return }   // 早有下文了
+        let clip = heldClips.removeValue(forKey: id)
+        Task {
+            if short, let clip, CallJudge.localHang(await self.reader.read(Wav.decode(clip.wav))) {
+                return self.hangLocally(spokeEnd: clip.spokeEnd)
+            }
+            guard self.callOn else { return }                      // 认字这一会儿挂了：不念了
+            guard self.judge.tell() else { return self.deepTrouble(trouble) }
+            self.alert = trouble
+            _ = self.limiter.allow("\(trouble)", now: Date())      // 刚念过连不上：同一件事别紧跟着再念一遍
+            self.app?.show(Deep.saysLocal, seconds: 5)
+            self.say(Deep.saysLocal, after: .nothing)
+        }
+    }
+
+    /// 寄出去 15 秒大管家没动静：短句手机认一下，是挂断词才挂（别的接着等它）
+    fileprivate func slowCall(_ id: String) {
+        guard callOn, hangingAfter == 0, judge.slow(id), let clip = heldClips[id] else {
+            if !judge.waiting(id) { heldClips[id] = nil }          // 早取走了、没回信（不是在跟它说话）：录音不留了
+            return
+        }
+        Task {
+            guard CallJudge.localHang(await self.reader.read(Wav.decode(clip.wav))),
+                  self.callOn, self.judge.unsent(id) != nil else { return }      // 认字这一会儿它回话了：归它
+            self.deepSent.remove(id)                               // 晚到的回信不认了
+            self.app?.butler.forgetLook(id)
+            self.hangLocally(spokeEnd: clip.spokeEnd)
+        }
+    }
+
+    /// 手机认出了挂断词：这回断线还没念过就先念那一句、念完挂（最多等 6 秒），念过了直接挂
+    fileprivate func hangLocally(spokeEnd: Double) {
+        guard callOn, hangingAfter == 0 else { return }
+        guard ear != nil, judge.tell() else { return hangUp(.words, spokeEnd: spokeEnd) }
+        hangCount += 1
+        let n = hangCount
+        hangingAfter = n
+        phase = .speaking
+        app?.show(Deep.saysLocal, seconds: 5)
+        let go: @Sendable () -> Void = { [weak self] in
+            Task { @MainActor in
+                guard let self, self.hangingAfter == n else { return }
+                self.hangUp(.words, spokeEnd: spokeEnd)
+            }
+        }
+        speakLine(Deep.saysLocal, started: {}, done: go)
+        Task {
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            go()
+        }
+    }
+
     /// 117 的声纹建好了：说挂断词的是不是他（别人说「拜拜」不算）。问不了、2 秒没回：当是他（信箱断了也挂得掉）
     fileprivate func isHim(_ wav: Data) async -> Bool {
         guard vpReady, let app else { return true }
@@ -1167,8 +1260,8 @@ extension Companion {
     }
 
     /// 截图、UI 测试：假装接通（模拟器没有真话筒、没有信箱）。-YiyeCallSay「书童做完没|挂掉」是他要说的几句（| 隔开）。
-    /// 不靠计时往下走（CI 的模拟器慢起来截一张图要好几秒）：测试点一下顶上的状态字走一步——在听 → 他说下一句（挂断词照手机本地的
-    /// 规矩挂；别的当问了：在想）→ 在说 → 在听
+    /// 不靠计时往下走（CI 的模拟器慢起来截一张图要好几秒）：测试点一下顶上的状态字走一步——在听 → 他说下一句（没有信箱 = 连不上，
+    /// 271 那套兜底：手机本地认挂断词挂；别的当问了：在想）→ 在说 → 在听
     fileprivate func demoCall() {
         line = CallLine(idleOn: false)
         line.connect(now: Date(), companion: false)
@@ -1187,7 +1280,7 @@ extension Companion {
         default:
             guard !demoSays.isEmpty else { return }
             let s = demoSays.removeFirst()
-            if HangUp.endsCall(s) {
+            if CallJudge.localHang(s) {
                 line.hangUp(.words, port: NoPort())
                 callOn = false
                 deep = false

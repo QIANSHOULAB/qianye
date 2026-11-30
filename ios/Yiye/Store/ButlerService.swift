@@ -38,6 +38,8 @@ final class ButlerService {
     @ObservationIgnored private var voteSending: Set<String> = []
     /// 陪玩（100）：在等回答的请求 id
     @ObservationIgnored private var looks: Set<String> = []
+    /// 271：大管家不在、手机自己撤回的那几封
+    @ObservationIgnored private var withdrawn: Set<String> = []
     /// 飞鸽传书（128）：在等回信的请求 id（只在内存里）
     @ObservationIgnored private var doves: Set<String> = []
     /// 书童（136）：在等回信的请求 id（app 被杀过也认：回信带 stage=shutong）
@@ -191,8 +193,11 @@ final class ButlerService {
             relayOn = pc
             if let seen { relaySeen = seen }
             refreshPresence()
-        case .gone(let seq, let mid, let to, _):
-            if to == "pc" { forgetSeq(mid) }      // 大管家取走了（或者过期了）：撤回不了了
+        case .gone(let seq, let mid, let to, let expired):
+            if to == "pc" {
+                forgetSeq(mid)                    // 大管家取走了（或者过期了）：撤回不了了
+                if !expired, !withdrawn.contains(mid) { app?.companion.letterTaken(mid) }   // 271：取走了 = 连得上
+            }
             if to == "phone" { stalled[seq] = nil }
         case .pong, .other:
             break
@@ -910,6 +915,7 @@ final class ButlerService {
             let sent = try await mail.send(.request(req, files: files), timeout: 15)
             if !sent.pc {
                 looks.remove(req.id)
+                withdrawn.insert(req.id)                 // 271：自己撤的，等下那声 gone 不是大管家取走了
                 try? await mail.ack(sent.seq)
             }
             return .sent(sent.pc)

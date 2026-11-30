@@ -58,6 +58,8 @@ final class Settings {
     var callCarry: [String] { didSet { save("yiye.callCarry", callCarry) } }
     /// 136：书童自己收拾新便签（默认开）
     var shutongAuto: Bool { didSet { save("yiye.shutongAuto", shutongAuto) } }
+    /// 271：他的话是什么意思听大管家的（电话里挂不挂、群里叫没叫小书童），连不上才用手机本地那套。默认开；关了回老办法
+    var byBrain: Bool { didSet { save("yiye.byBrain", byBrain) } }
     /// 136：每周日的清理建议上次是哪一周问的（"2026-W48"）、那张纸条他关了没有
     var shutongSweepWeek: String { didSet { save("yiye.shutongSweepWeek", shutongSweepWeek) } }
 
@@ -91,6 +93,7 @@ final class Settings {
         callCarry = persist ? (d.stringArray(forKey: "yiye.callCarry") ?? []) : []
         shutongAuto = persist ? (d.object(forKey: "yiye.shutongAuto") as? Bool ?? true) : true
         shutongSweepWeek = persist ? (d.string(forKey: "yiye.shutongSweepWeek") ?? "") : ""
+        byBrain = persist ? (d.object(forKey: "yiye.byBrain") as? Bool ?? true) : true
         // 144：迁过来的亮法当场存下，明天才会照规矩翻回只亮今天
         if persist, d.object(forKey: "yiye.listenLoopDays") == nil {
             d.set(listenLoopDays, forKey: "yiye.listenLoopDays")

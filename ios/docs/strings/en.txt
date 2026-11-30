@@ -334,6 +334,8 @@ settings.bark	Alerts
 settings.butler	Butler
 settings.butlerAuto	Auto-send scans and voice notes
 settings.butlerNote	Scribbles the phone misreads go to your butler, who checks them against the photo and sends back a clean copy in seconds. Encrypted mailbox, locked at both ends; if it's down, the mirror folder takes over. Zero AI keys on this phone.
+settings.byBrain	Let the butler decide
+settings.byBrainHint	It decides when you hang up. Out of reach, your phone listens for it.
 settings.companion	Buddy
 settings.companionNote	Toolbox, tap Buddy, Apple pops a broadcast panel, pick “ONE”, start. A ding means it's listening: use your phone as usual and just ask out loud. It grabs the screen you asked about, hands it to your own butler, and answers out loud. Dots on the toolbox: green = listening, blinking = heard you, orange = butler's thinking, red = broke (it'll say what). Cut in any time, it shuts up. Say “二档 / 三档 / 四档” and it thinks harder, “回一档” to go back. “记住……” goes in its notebook. “派个活：……” it reads the job back, say “对” and it's dispatched. Deep talk: lock the phone with Buddy on, or tap Deep talk in the toolbox. No screen, just ask; it thinks a few minutes and reads you the answer; the full text lands in the 深聊 folder. Say “结束” to stop. The red and orange dots up top are Apple's broadcast lights. Relax.
 settings.deskStale	%2$lld notes in “%1$@” haven’t reached the PC

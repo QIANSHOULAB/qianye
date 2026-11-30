@@ -443,6 +443,8 @@ public enum Deep {
     /// 大管家说收到了，手机马上念的
     public static let saysGot = "收到，想好了叫你"
     public static let saysEnd = "好，深聊结束"
+    /// 271：连不上大管家，退回手机本地那套时念的
+    public static let saysLocal = "大管家连不上，先按老办法听"
     public static let saysTopic = "好，换个话题"
 }
 

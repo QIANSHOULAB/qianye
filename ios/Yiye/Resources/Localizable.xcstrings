@@ -5611,6 +5611,40 @@
         }
       }
     },
+    "settings.byBrain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the butler decide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挂不挂、叫没叫，听大管家的"
+          }
+        }
+      }
+    },
+    "settings.byBrainHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It decides when you hang up. Out of reach, your phone listens for it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说「挂掉」它点头才挂。连不上它，手机自己认。"
+          }
+        }
+      }
+    },
     "settings.companion": {
       "extractionState": "manual",
       "localizations": {

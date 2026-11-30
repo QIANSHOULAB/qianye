@@ -1,7 +1,7 @@
 import XCTest
 
 /// 139 打电话式：模拟器里假接通（没有真话筒、没有信箱：等于信箱断着），-YiyeCallSay 给他说的几句。
-/// 挂断词照手机本地的规矩认（YiyeKit HangUp），不过信箱也挂得掉；带「挂」的别的话不挂；顶上的挂断键能挂。
+/// 271：连不上大管家才用手机本地那套（YiyeKit HangUp，不过信箱也挂得掉；模拟器里就是这种）；带「挂」的别的话不挂；顶上的挂断键能挂。
 final class CallTests: XCTestCase {
     private var app: XCUIApplication!
 

@@ -145,10 +145,22 @@ struct SettingsScreen: View {
                     }
 
                     section(t.t("settings.companion")) {
-                        Text(t.t("settings.companionNote"))
-                            .font(.system(size: 13))
-                            .foregroundStyle(Color(Ink.text3))
-                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(t.t("settings.companionNote"))
+                                .font(.system(size: 13))
+                                .foregroundStyle(Color(Ink.text3))
+                                .fixedSize(horizontal: false, vertical: true)
+                            // 271：电话里挂不挂、群里叫没叫小书童，听大管家的（关了回老办法）
+                            Toggle(isOn: $settings.byBrain) {
+                                Text(t.t("settings.byBrain")).font(.system(size: 16)).foregroundStyle(Color(Ink.text))
+                            }
+                            .tint(Color(Ink.accent))
+                            .frame(minHeight: 44)
+                            Text(t.t("settings.byBrainHint"))
+                                .font(.system(size: 13))
+                                .foregroundStyle(Color(Ink.text3))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
 
                     section(t.t("settings.appearance")) {

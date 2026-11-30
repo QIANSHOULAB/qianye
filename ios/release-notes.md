@@ -1,3 +1,4 @@
+0.7.52：挂不挂电话也听大脑的。说「挂掉」照寄给大管家，它点头手机才挂；够不着它（信箱不通、它不在、15 秒没动静），手机才按老办法自己认，先念一声。群里叫没叫小书童也归它判。想回老办法：设置「陪玩」里关掉那个开关。Hanging up is now the butler’s call; your phone only decides when it can’t reach it.
 0.7.51：机器人窗口一点开就有字。攒了两百条、一百多张长图的窗口也一样：一进去就停在最新那条，不先在顶上愣一下再跳下来；图先占好位置，在后台缩好再贴上；往上翻到顶自己往前补，看着的那条不跳。Bot chats now open straight onto the latest message, however long the history.
 0.7.50：灵感库不在名单页了，在像素走私犯窗口右上。The Inspiration wall has left the partner list: open it from the top right of the design partner’s chat.
 0.7.49：名单改叫零薪合伙人，「+ 招白工」建新的。每位除了人设多一栏「文案风格」：说话写字照它，整段粘进去、换行照留，小书童也能写。灵感库点开一张，七项全摊开，判词那句标出来。Bots are now Unpaid Partners, each with a separate writing-style box; library cards show all seven notes with the verdict marked.

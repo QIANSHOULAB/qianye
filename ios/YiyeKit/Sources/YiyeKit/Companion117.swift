@@ -12,7 +12,7 @@ public enum VoiceLines {
     /// 手机会自己念的每一句（出错就说、深聊的几句）。加了新的固定句子就加在这里，再跑一遍 voice_lines.py
     public static var all: [String] {
         var out = CompanionTrouble.allCases.map(\.words)
-        out += [Deep.saysGot, Deep.saysEnd, Deep.saysTopic]
+        out += [Deep.saysGot, Deep.saysEnd, Deep.saysTopic, Deep.saysLocal]
         out += TalkSays.all                                   // 137 书童开口说
         var seen = Set<String>()
         return out.filter { seen.insert($0).inserted }
