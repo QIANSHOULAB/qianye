@@ -73,6 +73,9 @@ for lang in zh-Hans en; do
   locale=$([ "$lang" = zh-Hans ] && echo zh_CN || echo en_US)
   for ap in light dark; do
     dir="$OUT/$short-$ap"
+    # 279：平时只拍中文浅色一套。三套 120 张约 18 分钟，加上界面测试，慢机器上整轮顶破 75 分钟被掐（11-30 那轮差最后一张）。
+    # 另外两套跑之前设 SHOTS_THEMES=1 才拍；不拍的时候仓库里留着上回的
+    [ "$short-$ap" != zh-light ] && [ -z "${SHOTS_THEMES:-}" ] && continue
     rm -rf "$dir"
     # 265：英文深色那套不拍了（44 张约 5 分钟；加了打开时间的 UI 测试，整轮要压在 75 分钟里）。英文看浅色、深色看中文
     [ "$short-$ap" = en-dark ] && continue
