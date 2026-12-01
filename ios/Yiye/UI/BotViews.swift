@@ -276,6 +276,7 @@ private struct BotChatView: View {
         let from = ChatSpan.start(rows, from: firstID)
         let gallery = !isGroup && (LibraryModel.shared.book.owners.contains(window) || rows.contains { !($0.line.item ?? "").isEmpty })
         let toGallery: (() -> Void)? = gallery ? { typing = false; m.path.append(.library) } : nil
+        let _ = SendClock.shared.count("body")                                     // 287：截图、UI 测试里数整窗重算几回
         VStack(spacing: 0) {
             BotHeader(title: m.name(window), onTitle: { typing = false; m.openProfile(window) }, onLibrary: toGallery)
             ScrollViewReader { proxy in
@@ -318,7 +319,7 @@ private struct BotChatView: View {
             if isGroup { mentions }
             inputBar
         }
-        .onAppear { m.load() }
+        .onAppear { m.load(); SendClock.shared.watch() }
         .onDisappear { if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() } }
         .fullScreenCover(item: $viewing) { BotPictureViewer(shown: $0) }
     }
@@ -458,6 +459,7 @@ private struct BotBubble: View {
     private var line: BotLine { row.line }
 
     var body: some View {
+        let _ = SendClock.shared.count("bubble")
         if let card = row.card {
             switch card.who {
             case "confirm": ShutongConfirmCard(line: card, group: (window, row.id))
@@ -604,6 +606,7 @@ private struct BotPicture: View {
     @State private var thumb: UIImage?
 
     var body: some View {
+        let _ = SendClock.shared.count("pic")
         if let size = OpenClock.shared.measure("pic", { BotPictures.size(name) }), size.height > 0 {
             let ratio = size.width / size.height
             let tall: CGFloat = first ? 340 : 220                    // 竖长的图别把一屏占满

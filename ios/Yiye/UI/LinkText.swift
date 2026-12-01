@@ -185,7 +185,7 @@ struct LinkText: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UITextView {
-        OpenClock.shared.measure("tv") { make(context) }
+        OpenClock.shared.measure("tv") { SendClock.shared.measure("tv") { make(context) } }
     }
 
     private func make(_ context: Context) -> UITextView {
@@ -207,7 +207,7 @@ struct LinkText: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ v: UITextView, context: Context) { fill(v, context.coordinator) }
+    func updateUIView(_ v: UITextView, context: Context) { SendClock.shared.measure("upd") { fill(v, context.coordinator) } }
 
     /// 字、颜色真变了才重填（重填会丢掉他正选着的那段）
     private func fill(_ v: UITextView, _ c: Coordinator) {
@@ -232,7 +232,7 @@ struct LinkText: UIViewRepresentable {
 
     /// 多宽多高自己量：宽按字实际占的（气泡贴着字），高按这个宽排完的，长网址折行、不撑破、不截
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
-        OpenClock.shared.measure("fit") { fit(proposal, uiView, context) }
+        OpenClock.shared.measure("fit") { SendClock.shared.measure("fit") { fit(proposal, uiView, context) } }
     }
 
     private func fit(_ proposal: ProposedViewSize, _ uiView: UITextView, _ context: Context) -> CGSize {

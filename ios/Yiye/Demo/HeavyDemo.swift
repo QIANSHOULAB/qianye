@@ -13,6 +13,9 @@ enum HeavyDemo {
         return heights.enumerated().map { n, h in draw(CGSize(width: 1100, height: h), seed: n) }
     }
 
+    /// 287：试毒员寄的那种游戏截图：1080×608（照 12-01 那三碗真寄的尺寸），一张一百多 KB
+    static func gameShot(_ seed: Int) -> Data { draw(CGSize(width: 1080, height: seed % 3 == 0 ? 675 : 608), seed: seed) }
+
     private static func draw(_ size: CGSize, seed: Int) -> Data {
         let f = UIGraphicsImageRendererFormat()
         f.scale = 1

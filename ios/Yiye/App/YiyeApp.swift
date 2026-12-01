@@ -65,11 +65,14 @@ struct RootView: View {
             if let s = app.demo?.screen, ["dove", "dove-done", "secret"].contains(s) { DoveModel.shared.demo(s) }
         }
         .task {                                                                                    // 250 UI 测试：名单、从提醒进群
-            if let s = app.demo?.screen, ["bots", "link-group", "link-eye", "heavy", "heavy-link"].contains(s) {
+            if let s = app.demo?.screen, ["bots", "link-group", "link-eye", "heavy", "heavy-link", "shidu"].contains(s) {
                 app.started()
                 try? await Task.sleep(nanoseconds: 800_000_000)
                 if s == "link-eye" {
-                    BotsModel.shared.demoEye()                                                         // 252：掌眼寄来带图的几句
+                    BotsModel.shared.demoEye()
+                } else if s == "shidu" {
+                    BotsModel.shared.demoShidu()                                                       // 287：Song 发消息卡死的那个窗
+                    ShutongModel.shared.lines = HeavyDemo.scribe(app.lang.isZh)                                                         // 252：掌眼寄来带图的几句
                 } else if s.hasPrefix("heavy") {
                     BotsModel.shared.demoHeavy()                                                       // 265：跟真的一样重的窗口
                     ShutongModel.shared.lines = HeavyDemo.scribe(app.lang.isZh)
@@ -78,7 +81,7 @@ struct RootView: View {
                 }
                 if s == "heavy-link", let u = URL(string: "yiye://bot?id=\(HeavyDemo.bot)&msg=zh20") {        // 265：提醒指着老的一条
                     app.openLink(u)
-                } else if s == "bots" || s == "heavy" {
+                } else if s == "bots" || s == "heavy" || s == "shidu" {
                     BotsModel.shared.showList()
                 } else if let u = URL(string: s == "link-eye" ? "yiye://bot?id=bdemoeye1&msg=zdemo1" : "yiye://group?id=gdemo0001") {
                     app.openLink(u)

@@ -144,12 +144,21 @@ final class BotsModel {
         }
     }
 
+    /// 287：UI 测试量发送时，Demo 也真写一份（不读回来），跟真机一样重
+    private var clockFile: URL? {
+        SendClock.on ? FileManager.default.temporaryDirectory.appendingPathComponent("bots-demo287.json") : nil
+    }
+
     private func save() {
+        SendClock.shared.measure("save") { saveNow() }
+    }
+
+    private func saveNow() {
         for (k, v) in chats where v.count > BotLog.maxLines {
             dropPictures(Array(v.prefix(v.count - BotLog.maxLines)))     // 252：图跟聊天记录一样留最近 200 条
             chats[k] = Array(v.suffix(BotLog.maxLines))
         }
-        guard let file else { return }
+        guard let file = file ?? clockFile else { return }
         if let d = try? JSONEncoder().encode(BotsStore(bots: bots, groups: groups, chats: chats)) { try? d.write(to: file, options: .atomic) }
     }
 
@@ -530,6 +539,7 @@ final class BotsModel {
     }
 
     func say(_ window: String) {
+        SendClock.shared.tapped(window)                                     // 287：截图、UI 测试里掐表
         load()
         let text = (inputs[window] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
@@ -836,6 +846,57 @@ final class BotsModel {
                 post(d, files: files)
             }
         }
+    }
+
+    /// 287：照 12-01 Song 发消息卡死那个窗搭的：御用试毒员，前面聊过几句，16:03 端来三碗（每碗三张 1080 宽的游戏截图、一大段字、一个网址），
+    /// 再一句收尾；他说了句「以后别皇帝我听着别扭」，往下又聊了十几句。别的窗照 265 的重窗口塞满（存聊天记录跟真的一样重）
+    static let shidu = "bdemosd01"
+
+    func demoShidu() {
+        guard app?.demo != nil else { return }
+        demoHeavy()
+        let z = zh
+        let sd = BotCard(id: BotsModel.shidu, name: z ? "御用试毒员" : "Royal taster", desc: z ? "每周端几碗游戏" : "A few games a week", gear: "Opus 高")
+        bots.append(sd)
+        let base = Date().addingTimeInterval(-3600 * 6)
+        var rows: [BotRow] = []
+        func add(_ who: String, _ text: String, images: [String]? = nil, msg: String? = nil) {
+            let at = base.addingTimeInterval(Double(rows.count) * 120)
+            rows.append(BotRow(line: BotLine(who: who, text: text, at: at, state: who == "he" ? "answered" : "",
+                                             msg: msg, images: images, canReact: msg != nil)))
+        }
+        for i in 0..<5 {
+            add("he", z ? "这周有什么好玩的 \(i)" : "Anything good this week \(i)")
+            add(sd.id, z ? "奴才这就去尝，晚些端上来。" : "Tasting now, will serve later.")
+        }
+        let games = [(241930, z ? "《中土世界：暗影魔多》" : "Middle-earth: Shadow of Mordor"), (220440, z ? "《DmC：鬼泣》" : "DmC: Devil May Cry"),
+                     (257850, z ? "《Hyper Light Drifter》" : "Hyper Light Drifter")]
+        var seed = 0
+        for (n, g) in games.enumerated() {
+            let names: [String] = (1...3).map { k in
+                seed += 1
+                let name = "shidu-\(g.0)-\(k).jpg"
+                BotPictures.save(HeavyDemo.gameShot(seed), name: name)
+                return name
+            }
+            let reason = z
+                ? "奴才先报：这碗最合皇上胃口，放心下筷。皇上玩过的那几款都是奇幻大地图、第三人称拿刀砍，这碗手底下更利落，一群怪围上来照样能挨个收拾。新鲜在头目会记仇：被皇上砍跑的、把皇上弄死的，下回带着疤和新本事回来寻仇，仇家是自己一刀一刀养出来的。头一两个小时就能尝出味道。剧情和过场都有配音，路上捡的传说文字多些，陪玩能念给皇上听。"
+                : "Your taster reports: this bowl suits you best. Big fantasy map, third person, a blade in hand, crisper than what you played before. The twist: bosses hold grudges and come back with scars and new tricks. You can tell in the first hour or two. Fully voiced."
+            let text = (z ? "第\(["一", "二", "三"][n])碗 · \(g.1)\n类型：动作\n" : "Bowl \(n + 1) · \(g.1)\nGenre: action\n") + reason
+                + (z ? "\n打 2 折 S$5.80（原价 S$29.00） · 手柄完整支持 · 有英文配音 · Steam 全部语言好评 91%（6.4 万条）"
+                     : "\n80% off S$5.80 (was S$29.00) · Full controller support · English voice · 91% positive (64k)")
+                + "\nhttps://store.steampowered.com/app/\(g.0)/"
+            add(sd.id, text, images: names, msg: "sd\(n + 1)")
+        }
+        add(sd.id, z ? "臣先尝过了，三碗都没毒。要哪碗，说「第二碗」「要那个砍怪的」；全不合胃口就说「都不要」。免费和有试玩的臣下到掌机上，要钱的只报价。"
+                     : "Tasted all three, no poison. Say “bowl two” or “the slashing one”; “none” if nothing fits.")
+        add("he", z ? "以后别皇帝我听着别扭" : "Stop calling me emperor, it's weird")
+        add(sd.id, z ? "得嘞，龙袍收了。以后就叫你老板，有好吃的照样先替你尝。" : "Fine, robe's off. Boss it is.")
+        for i in 0..<12 {
+            add("he", z ? "第 \(i) 句：第二碗多少钱来着" : "Line \(i): how much was bowl two")
+            add(sd.id, z ? "第二碗打 2.5 折，S$9.22，原价 S$36.90，手柄完整支持。" : "Bowl two is 75% off, S$9.22, full controller support.")
+        }
+        chats[sd.id] = rows
     }
 
     /// 265：跟真的一样重的窗口：像素走私犯 200 条（一百多张 1100 宽的长图、每条一段长话加网址）、群 200 条、小书童 200 条
