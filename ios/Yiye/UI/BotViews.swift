@@ -365,14 +365,14 @@ private struct BotChatView: View {
     }
 }
 
-/// 287：机器人窗只画最后一截，按「多重」凑：一句话算 1，每张图加 1（最多 3），长段落再加 1，凑够 24。
-/// 带图、带网址长段落的窗（试毒员、像素走私犯）一打开画七八条，光字的窗画二十来条；往上翻每回也补这么重的一截
+/// 287：机器人窗只画最后一截，按「多重」凑：一句话算 1，每张图加 2（最多 3 张），长段落再加 1，凑够 24。
+/// 带图、带网址长段落的窗（试毒员、像素走私犯）一打开画五六条，光字的窗画二十来条；往上翻每回也补这么重的一截
 enum BotSpan {
     static let budget = 24
 
     static func weight(_ r: BotRow) -> Int {
         if r.card != nil { return 2 }
-        return 1 + min(r.line.images?.count ?? 0, 3) + (r.line.text.count > 120 ? 1 : 0)
+        return 1 + 2 * min(r.line.images?.count ?? 0, 3) + (r.line.text.count > 120 ? 1 : 0)
     }
 
     /// 从第 i 行画到底太重了（从提醒点进很老的一句）
