@@ -98,14 +98,23 @@ final class SendSpeedTests: XCTestCase {
         sleep(2)
         shot("287-试毒员的窗")
 
-        // 1. 先翻到顶（看前面的），再从顶滑到底，量最长一帧
-        for _ in 0..<10 { drag(from: 0.3, to: 0.85); usleep(500_000) }
+        // 1. 先翻到顶（看前面的），再从顶滑到底，量最长一帧。翻到顶再往下拽会把半屏拽下去：没了就重新点进来，这一项记 -1
+        for _ in 0..<6 { drag(from: 0.3, to: 0.85); usleep(600_000) }
         sleep(1)
-        let skip = lines().count
-        for _ in 0..<10 { drag(from: 0.8, to: 0.25); usleep(500_000) }
-        sleep(1)
-        let scrollFrame = worstFrame(after: skip)
-        shot("287-滑到底")
+        var scrollFrame = -1.0
+        if input.exists {
+            let skip = lines().count
+            for _ in 0..<8 { drag(from: 0.8, to: 0.25); usleep(500_000) }
+            sleep(1)
+            scrollFrame = worstFrame(after: skip)
+            shot("287-滑到底")
+        }
+        if !input.exists {
+            shot("287-半屏被拽下去了")
+            if !row.waitForExistence(timeout: 6) { app.buttons["Scribe"].firstMatch.tap() }
+            if row.waitForExistence(timeout: 10) { usleep(600_000); row.tap() }
+            XCTAssertTrue(input.waitForExistence(timeout: 12), "287-重新点进试毒员的窗没进去")
+        }
 
         // 2. 连发 10 条
         input.tap()
