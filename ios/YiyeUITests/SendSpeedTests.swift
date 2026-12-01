@@ -32,6 +32,7 @@ final class SendSpeedTests: XCTestCase {
         a.launchEnvironment["YIYE_CLOCK287"] = clock
         a.launch()
         app = a
+        sleep(12)              // Demo 在主线程上现画一百多张图、写盘：冷启动的模拟器上画完之前别去查界面（查了会超时）
     }
 
     private func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -73,10 +74,26 @@ final class SendSpeedTests: XCTestCase {
         return ls[skip...].filter { $0.hasPrefix("frames ") }.compactMap { parse($0)["max"] }.max() ?? -1
     }
 
+    /// 慢慢拽、松手前停一下（不带惯性，不会一下冲到顶把半屏拽下去）
     private func drag(from a: Double, to b: Double) {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: a))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: b)),
-                   withVelocity: .fast, thenHoldForDuration: 0)
+                   withVelocity: 900, thenHoldForDuration: 0.15)
+    }
+
+    /// 往上翻 5 下（看前面的：带图、带网址的那几碗现排出来）、再往下翻回去 → 这一路最长一帧、那 0.5 秒主线程花在哪
+    private func scrollAround(_ input: XCUIElement, _ tag: String) -> (Double, String) {
+        let skip = lines().count
+        for _ in 0..<5 { drag(from: 0.35, to: 0.85); usleep(400_000) }
+        shot("287-\(tag)-往上翻")
+        for _ in 0..<6 { drag(from: 0.8, to: 0.3); usleep(400_000) }
+        sleep(1)
+        let ls = lines()
+        let frames = ls.count > skip ? Array(ls[skip...].filter { $0.hasPrefix("frames ") }) : []
+        let worst = frames.max { (parse($0)["max"] ?? 0) < (parse($1)["max"] ?? 0) } ?? ""
+        if !input.exists { shot("287-\(tag)-半屏被拽下去了") }
+        XCTAssertTrue(input.exists, "287-\(tag)翻的时候半屏被拽下去了")
+        return (parse(worst)["max"] ?? -1, worst)
     }
 
     /// 点开试毒员的窗、把半屏拉满 → 输入框
@@ -169,44 +186,26 @@ final class SendSpeedTests: XCTestCase {
         executionTimeAllowance = 300
         launch("shidu-fresh")
         let input = openTaster("刚端上来")
+        let (scroll, worst) = scrollAround(input, "刚端上来")
         let raw = sendTen(input, "刚端上来", first: "Stop calling me emperor")
         keep("287-发送时间-刚端上来", (["# 287 三碗刚端上来就发（照 20:57 那一下），连发 10 条（毫秒，CI 模拟器）", ""] + Self.legend + table(raw)
-                                      + ["", "## App 原始记录"] + raw).joined(separator: "\n"))
+                                      + ["", "## 翻带图的那几碗", "- 最长一帧 \(Int(scroll)) ms", "- 那 0.5 秒：\(worst)", "", "## App 原始记录"] + raw)
+            .joined(separator: "\n"))
         judge(raw, "刚端上来")
+        XCTAssertTrue(scroll <= 100, "287-翻带图的那几碗最长一帧 \(Int(scroll)) ms")
     }
 
-    // ---------------------------------------------------------------- 2. 往下又聊了十几句：从顶滑到底，再连发 10 条
+    // ---------------------------------------------------------------- 2. 往下又聊了十几句：来回翻，再连发 10 条
     func testSendTenInTasterWindow() {
         executionTimeAllowance = 400
         launch()
         let input = openTaster("聊了一阵")
-        let row = any("bots.row.\(bot)")
-
-        // 先翻到顶（看前面的），再从顶滑到底，量最长一帧。翻到顶再往下拽会把半屏拽下去：没了就重新点进来，这一项记 -1
-        for _ in 0..<6 { drag(from: 0.3, to: 0.85); usleep(600_000) }
-        sleep(1)
-        var scrollFrame = -1.0
-        var worst = ""
-        if input.exists {
-            let skip = lines().count
-            for _ in 0..<8 { drag(from: 0.8, to: 0.25); usleep(500_000) }
-            sleep(1)
-            scrollFrame = worstFrame(after: skip)
-            let ls = lines()
-            worst = ls.count > skip ? (ls[skip...].filter { $0.hasPrefix("frames ") }.max { (parse($0)["max"] ?? 0) < (parse($1)["max"] ?? 0) } ?? "") : ""
-            shot("287-滑到底")
-        }
-        if !input.exists {
-            shot("287-半屏被拽下去了")
-            if !row.waitForExistence(timeout: 6) { app.buttons["Scribe"].firstMatch.tap() }
-            if row.waitForExistence(timeout: 10) { usleep(600_000); row.tap() }
-            XCTAssertTrue(input.waitForExistence(timeout: 12), "287-重新点进试毒员的窗没进去")
-        }
+        let (scrollFrame, worst) = scrollAround(input, "聊了一阵")
         let raw = sendTen(input, "聊了一阵", first: "line 1 ok")
         keep("287-发送时间", (["# 287 试毒员的窗里聊了一阵以后连发 10 条（毫秒，CI 模拟器）", ""] + Self.legend + table(raw)
-                            + ["", "## 从顶滑到底", "- 最长一帧 \(Int(scrollFrame)) ms", "- 那 0.5 秒：\(worst)", "", "## App 原始记录"] + raw)
+                            + ["", "## 往上翻、再翻回底", "- 最长一帧 \(Int(scrollFrame)) ms", "- 那 0.5 秒：\(worst)", "", "## App 原始记录"] + raw)
             .joined(separator: "\n"))
         judge(raw, "聊了一阵")
-        XCTAssertTrue(scrollFrame <= 100, "287-从顶滑到底最长一帧 \(Int(scrollFrame)) ms")
+        XCTAssertTrue(scrollFrame <= 100, "287-来回翻最长一帧 \(Int(scrollFrame)) ms")
     }
 }
