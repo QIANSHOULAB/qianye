@@ -145,9 +145,12 @@ final class AlbumTests: XCTestCase {
                     .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.3)))
             }
         }
-        // 回列表：只多了一条
+        // 回列表：只多了一条。284：列表按时间排、样张标着上午 9 点多，CI 在模拟器凌晨跑时新的这条排在最底下、
+        // 没滚到就不在元素树里（12-01 两轮都数出 0）：找不到就往下滑着找
         tapButton("Notes")
-        check(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'ECHO'")).count == 1, "279-不是一条", "三张该合成一条便签")
+        let echo = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'ECHO'"))
+        for _ in 0..<8 where echo.count == 0 { app.swipeUp() }
+        check(echo.count == 1, "279-不是一条", "三张该合成一条便签")
     }
 
     // ---------------------------------------------------------------- 写字页相册认字
