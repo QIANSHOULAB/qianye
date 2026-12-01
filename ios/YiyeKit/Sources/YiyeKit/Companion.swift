@@ -461,6 +461,9 @@ public enum Deep {
     public static let saysNet = "大脑连不上，再问一次"
     public static let saysNotYou = "没认出是你的声音，再说一遍"
     public static let saysThought = "想了 13 分钟没想出来"
+    // 284 深聊每句都回（Song 12-01 07:53「我跟他搭话……他不搭理我」）
+    /// 大管家收到了（got），这么久还没出声（前台的一句、应声、回答都没来）：手机自己说一句
+    public static let saysStill = "还在想"
 }
 
 /// 话题号：30 分钟内接着问的是同一个话题；隔了 30 分钟（或者说了「换个话题」）换一个新号

@@ -40,7 +40,7 @@ def lines():
     j = src.index("\n    }\n", i)
     out = re.findall(r'case \.\w+: return "([^"]+)"', src[i:j])
     for key in ("saysGot", "saysEnd", "saysTopic", "saysLocal", "saysMm", "saysBack", "saysMailDown", "saysSlow",
-                "saysQuota", "saysLogin", "saysNet", "saysNotYou", "saysThought"):     # 273 DeepBeat.lines
+                "saysQuota", "saysLogin", "saysNet", "saysNotYou", "saysThought", "saysStill"):     # 273 / 284 DeepBeat.lines
         m = re.search(r"public static let " + key + r' = "([^"]+)"', src)
         out.append(m.group(1))
     # 137 书童开口说：Talk137.swift 的 TalkSays（顺序照 TalkSays.all）

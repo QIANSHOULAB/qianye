@@ -904,6 +904,7 @@ extension Companion {
         switch s {
         case .mm: say(Deep.saysMm, after: .nothing)
         case .back: say(Deep.saysBack, after: .nothing)
+        case .still: say(Deep.saysStill, after: .nothing)     // 284
         case .tick: ear?.tick()
         case .trouble(let words, let id):
             if let id, deepWaiting == id {                 // 「嗯」了 15 分钟没回答：不等了（晚到的回答照样收）
@@ -963,6 +964,7 @@ extension Companion {
         var prev = takePrev()
         prev["deep"] = 1
         prev["beat"] = 1                                  // 273：这台会嗯 / 嘀 / 嘟嘟，大管家一收到先回 got
+        prev["say"] = 1                                   // 284：这台认 stage=say（前台的一句，念完就完，不记笔记）
         prev["rec"] = (seconds * 100).rounded() / 100
         prev["peak"] = peak
         let req = ButlerRequest.deep(id: id, audio: path, topic: topic.current(Date()), at: ISOTime.string(Date()),
@@ -1028,7 +1030,9 @@ extension Companion {
             alert = nil
             if phase == .listening { phase = .asking }
             // 273：马上「嗯」（大管家写的是别的应声，比如「好，我看看」，照念）；15 分钟没回答、每 20 秒的「嘀」归 beat 管
+            // 284：前台的应声带了录音（大管家配的），放录音
             let t = r.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if let audio, !t.isEmpty, t != Deep.saysGot, let ear, ear.play(audio, started: {}, done: {}) { break }
             say(t.isEmpty || t == Deep.saysGot ? Deep.saysMm : t, after: .nothing)
         case "end":
             deepSent.remove(r.id)
@@ -1048,6 +1052,16 @@ extension Companion {
             topic.asked(Date())
             armDeepIdle()
             say((r.text?.isEmpty == false ? r.text : nil) ?? Deep.saysTopic, after: .nothing)
+        case "say":                                        // 284：前台的一句（「在，你说」「嗯？是跟我说吗？」），念完就完
+            deepSent.remove(r.id)
+            app?.butler.forgetLook(r.id)
+            line.got(r.id)
+            if callOn, let s = lastSpokeEnd, firstSound == nil { firstSound = ProcessInfo.processInfo.systemUptime - s }
+            topic.asked(Date())
+            armDeepIdle()
+            alert = nil
+            pending = (r, audio)
+            playPending()
         case "gear":                                       // 117：深聊里换档，念一句「三档」
             deepSent.remove(r.id)
             app?.butler.forgetLook(r.id)

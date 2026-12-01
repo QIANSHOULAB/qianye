@@ -50,21 +50,23 @@ final class Beat273Tests: XCTestCase {
         XCTAssertEqual(got.map(\.0), [30], "22 秒该嘀时他在说：说完（30 秒）才嘀")
     }
 
-    /// 不是叫它的：只有 got，一声不出
-    func testNotForUsSilent() {
+    /// 只有 got、之后一封都没有（284 起大管家每句都回，这是它卡住了）：got 后 12 秒「还在想」，只说一回
+    func testGotOnlyStillOnce() {
         var b = DeepBeat()
         b.sent("q", at: at(0))
         _ = b.reply("q", stage: "got", at: at(2))
-        XCTAssertTrue(run(&b, from: 3, to: 900).isEmpty)
+        let all = run(&b, from: 3, to: 900)
+        XCTAssertEqual(all.map(\.0), [14])
+        XCTAssertEqual(all.first?.1, .still)
     }
 
-    /// 寄出 15 秒没回执：嘟嘟 + 信箱不通；之后大管家回信了：先说「连上了」
+    /// 寄出 10 秒没回执（284 按实测从 15 改 10）：嘟嘟 + 信箱不通；之后大管家回信了：先说「连上了」
     func testMailDownThenBack() {
         var b = DeepBeat()
         b.sent("q1", at: at(0))
         let got = run(&b, from: 1, to: 20)
         XCTAssertEqual(got.count, 1)
-        XCTAssertEqual(got.first?.0, 15, "第 15 秒")
+        XCTAssertEqual(got.first?.0, 10, "第 10 秒")
         XCTAssertEqual(got.first?.1, .trouble(words: Deep.saysMailDown, id: "q1"))
         XCTAssertTrue(b.broken)
         b.sent("q2", at: at(30))

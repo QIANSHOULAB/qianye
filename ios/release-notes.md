@@ -1,3 +1,4 @@
+0.7.55：深聊不再装聋。你说一句，大管家几秒内回一句：要么直接答，要么「我查一下，想好叫你」，要么「是跟我说吗？」；真没听清就让你再说一遍。收到了还没出声，手机先说「还在想」；10 秒没回执，嘟嘟两声告诉你信箱断了。Deep talk stops playing deaf: every sentence gets an answer within seconds.
 0.7.54：相册能一次选好几张了。点图只打勾、角上标 1、2、3，点右上角 ✓ 才进，不再点一张就进。插图按点的先后一张一行；认字几张合成一条便签，原图左右滑着看；一次最多 30 张。写字页里认完字页面不刷新、一走字就没了的毛病也治了。Pick several photos at once: taps only tick them, nothing goes in until you hit ✓. Scanned pages join into one note, in tap order.
 0.7.53：深聊不再装死，想的时候有心跳。说完一句它听见是在问它，马上「嗯」一声；想的时候每 20 秒一声很轻的「嘀」，不盖游戏声；没回成就嘟嘟两声再说为什么：信箱不通、大脑额度用完、没听清、想太久没想出来。断了自己重连，连上说一声。Deep chat never goes silent now: a quick “mm” when it hears you, a soft tick every 20 seconds while it thinks, and two beeps plus the reason when something fails.
 0.7.52：挂不挂电话也听大脑的。说「挂掉」照寄给大管家，它点头手机才挂；够不着它（信箱不通、它不在、20 秒没动静），手机才按老办法自己认，先念一声。想回老办法：设置「陪玩」里关掉那个开关。Hanging up is now the butler’s call; your phone only decides when it can’t reach it.
