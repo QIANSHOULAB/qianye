@@ -97,6 +97,7 @@ final class AppModel {
         LibraryModel.shared.app = self                      // 258 灵感库
         ShutongTalker.shared.app = self                     // 137 书童开口说
         EarDiagSender.shared.app = self                     // 170 说话出错、界面卡：诊断寄给大管家
+        HangProbe.shared.start()                            // 287：UI 测试里主线程卡死时记下卡在哪（只认 YIYE_HANG287）
         RemoteModel.shared.app = self                       // 172 遥控
         TodoDesk.shared.app = self                          // 162 项目待办
         BoardDesk.shared.app = self                         // 234 看板

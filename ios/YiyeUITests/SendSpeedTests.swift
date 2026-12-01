@@ -31,6 +31,7 @@ final class SendSpeedTests: XCTestCase {
         clock = (NSTemporaryDirectory() as NSString).appendingPathComponent("clock287-\(UUID().uuidString).txt")
         a.launchEnvironment["YIYE_CLOCK287"] = clock
         a.launchEnvironment["YIYE_CLOCK265"] = clock                 // 265 那套也开着：点开时停没停在最底下（open … visible=）
+        if let d = shotsDir { a.launchEnvironment["YIYE_HANG287"] = (d as NSString).appendingPathComponent("287-卡死栈-\(screen).txt") }
         a.launch()
         app = a
         sleep(12)              // Demo 在主线程上现画一百多张图、写盘：冷启动的模拟器上画完之前别去查界面（查了会超时）
