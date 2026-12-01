@@ -257,6 +257,8 @@ private struct BotChatView: View {
     @State private var toLine: Bool
     /// 打开时停在底下还是从顶上排（打开那一下定了就不变）
     @State private var startBottom: Bool
+    /// 287：要画的那截太重（从提醒点进很老的一句）才用 LazyVStack；打开那一下定了就不变
+    @State private var lazyStack: Bool
     @FocusState private var typing: Bool
 
     init(window: String) {
@@ -264,7 +266,8 @@ private struct BotChatView: View {
         let m = BotsModel.shared
         let rows = m.chats[window] ?? []
         let f = m.focus.flatMap { f in f.window == window ? rows.firstIndex { $0.line.msg == f.msg } : nil }
-        _firstID = State(initialValue: ChatSpan.opening(rows, focus: f))
+        _firstID = State(initialValue: ChatSpan.opening(rows, focus: f, budget: BotSpan.budget, weight: BotSpan.weight))
+        _lazyStack = State(initialValue: f.map { BotSpan.heavy(rows, from: max(0, $0 - 2)) } ?? false)
         _toLine = State(initialValue: f != nil)
         _startBottom = State(initialValue: f == nil)
     }
@@ -275,7 +278,7 @@ private struct BotChatView: View {
 
     var body: some View {
         let rows = m.chats[window] ?? []
-        let from = ChatSpan.start(rows, from: firstID)
+        let from = ChatSpan.start(rows, from: firstID, budget: BotSpan.budget, weight: BotSpan.weight)
         let gallery = !isGroup && (LibraryModel.shared.book.owners.contains(window) || rows.contains { !($0.line.item ?? "").isEmpty })
         let toGallery: (() -> Void)? = gallery ? { typing = false; m.path.append(.library) } : nil
         let _ = SendClock.shared.count("body")                                     // 287：截图、UI 测试里数整窗重算几回
@@ -283,7 +286,7 @@ private struct BotChatView: View {
             BotHeader(title: m.name(window), onTitle: { typing = false; m.openProfile(window) }, onLibrary: toGallery)
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
+                    ChatStack(lazily: lazyStack) {                                    // 287：平时不懒排（见 ChatStack）
                         if rows.isEmpty {
                             Text(t.t(isGroup ? "bots.groupEmpty" : "bots.empty"))
                                 .font(.system(size: 15))
@@ -309,10 +312,10 @@ private struct BotChatView: View {
                     .padding(.vertical, 8)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .chatSpan(bottom: startBottom, more: from > 0 && !toLine) { if let id = ChatSpan.older(rows, from: from) { firstID = id } }   // 265
+                .chatSpan(bottom: startBottom, more: from > 0 && !toLine) { if let id = ChatSpan.older(rows, from: from, budget: BotSpan.budget, weight: BotSpan.weight) { firstID = id } }   // 265
                 .openClock(window, rows: rows.count - from)                                // 265：截图、UI 测试里掐表
                 .onAppear {
-                    if firstID == nil { firstID = ChatSpan.opening(rows, focus: nil) }
+                    if firstID == nil { firstID = ChatSpan.opening(rows, focus: nil, budget: BotSpan.budget, weight: BotSpan.weight) }
                     _ = jump(proxy)
                 }
                 // 287：多了一行、「在想」出来或收起，合成一次往底下跟（以前发一句两样一起变，同一下滚两回、各带一段动画）
@@ -333,7 +336,7 @@ private struct BotChatView: View {
         let rows = m.chats[window] ?? []
         guard let f = m.focus, f.window == window, let i = rows.firstIndex(where: { $0.line.msg == f.msg }) else { return false }
         let row = rows[i]
-        if let id = ChatSpan.reach(rows, i, from: ChatSpan.start(rows, from: firstID)) { firstID = id }   // 265：在画的那截外面，先补出来
+        if let id = ChatSpan.reach(rows, i, from: ChatSpan.start(rows, from: firstID, budget: BotSpan.budget, weight: BotSpan.weight)) { firstID = id }   // 265：在画的那截外面，先补出来
         pinned = row.line.run
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 450_000_000)
@@ -359,6 +362,40 @@ private struct BotChatView: View {
 
     private func toBottom(_ proxy: ScrollViewProxy) {
         withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
+    }
+}
+
+/// 287：机器人窗只画最后一截，按「多重」凑：一句话算 1，每张图加 1（最多 3），长段落再加 1，凑够 24。
+/// 带图、带网址长段落的窗（试毒员、像素走私犯）一打开画七八条，光字的窗画二十来条；往上翻每回也补这么重的一截
+enum BotSpan {
+    static let budget = 24
+
+    static func weight(_ r: BotRow) -> Int {
+        if r.card != nil { return 2 }
+        return 1 + min(r.line.images?.count ?? 0, 3) + (r.line.text.count > 120 ? 1 : 0)
+    }
+
+    /// 从第 i 行画到底太重了（从提醒点进很老的一句）
+    static func heavy(_ rows: [BotRow], from i: Int) -> Bool {
+        guard i < rows.count else { return false }
+        return rows[i...].reduce(0) { $0 + weight($1) } > budget * 3
+    }
+}
+
+/// 287：聊天那一摞。平时用 VStack：只画最后一截（BotSpan），每行一次排好。
+/// 以前是 LazyVStack：带图的长行（八九百点高）跟一句话的行（五十点）挨着，懒排估的高度来回跳；
+/// 一弹键盘半屏重排，它边预取边重排停不下来，主线程卡死（12-01 Song 在试毒员窗里发消息卡死就是这个，模拟器里复现、抓到栈）。
+/// 从提醒点进很老的一句、要画一大截时才懒排（不然一下要造几十个文本框）
+struct ChatStack<Content: View>: View {
+    let lazily: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if lazily {
+            LazyVStack(alignment: .leading, spacing: 10, content: content)
+        } else {
+            VStack(alignment: .leading, spacing: 10, content: content)
+        }
     }
 }
 

@@ -6,24 +6,37 @@ enum ChatSpan {
     static let first = 30
     static let step = 40
 
-    /// 从第几行画起：记着的那一行；没记、或者它已经掉出 200 条了，就画最后 30 行
-    static func start<T: Identifiable>(_ rows: [T], from id: T.ID?) -> Int {
-        if let id, let i = rows.firstIndex(where: { $0.id == id }) { return i }
-        return max(0, rows.count - first)
+    /// 287：从 end 往前数，凑够 budget（每行按 weight 算多重，至少一行）→ 从第几行画起。weight 都是 1 时就是数行数
+    static func back<T>(_ rows: [T], before end: Int, budget: Int, weight: (T) -> Int) -> Int {
+        var i = min(end, rows.count)
+        var used = 0
+        while i > 0 {
+            let w = max(1, weight(rows[i - 1]))
+            if used > 0 && used + w > budget { break }
+            used += w
+            i -= 1
+        }
+        return i
     }
 
-    /// 刚打开时从哪一行画起：最后 30 行；提醒指着更早的一行，就从它前面两行起
-    static func opening<T: Identifiable>(_ rows: [T], focus: Int?) -> T.ID? {
+    /// 从第几行画起：记着的那一行；没记、或者它已经掉出 200 条了，就画最后一截（默认 30 行）
+    static func start<T: Identifiable>(_ rows: [T], from id: T.ID?, budget: Int = first, weight: (T) -> Int = { _ in 1 }) -> Int {
+        if let id, let i = rows.firstIndex(where: { $0.id == id }) { return i }
+        return back(rows, before: rows.count, budget: budget, weight: weight)
+    }
+
+    /// 刚打开时从哪一行画起：最后一截；提醒指着更早的一行，就从它前面两行起
+    static func opening<T: Identifiable>(_ rows: [T], focus: Int?, budget: Int = first, weight: (T) -> Int = { _ in 1 }) -> T.ID? {
         guard !rows.isEmpty else { return nil }
-        var i = max(0, rows.count - first)
+        var i = back(rows, before: rows.count, budget: budget, weight: weight)
         if let f = focus { i = min(i, max(0, f - 2)) }
         return rows[i].id
     }
 
-    /// 往上翻到顶：再往前补一截，回新的起点那一行的 id；已经到第一行了回 nil
-    static func older<T: Identifiable>(_ rows: [T], from start: Int) -> T.ID? {
+    /// 往上翻到顶：再往前补一截（默认 40 行），回新的起点那一行的 id；已经到第一行了回 nil
+    static func older<T: Identifiable>(_ rows: [T], from start: Int, budget: Int = step, weight: (T) -> Int = { _ in 1 }) -> T.ID? {
         guard start > 0, start <= rows.count else { return nil }
-        return rows[max(0, start - step)].id
+        return rows[back(rows, before: start, budget: budget, weight: weight)].id
     }
 
     /// 要滚到第 i 行：在画的那截外面，起点挪到它前面两行

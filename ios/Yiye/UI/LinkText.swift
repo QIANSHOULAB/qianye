@@ -166,6 +166,8 @@ struct LinkText: UIViewRepresentable {
         var shown = ""
         /// 265：同一段字、同一个宽，量过就记着（排版一遍要问好几回，聊天窗往上翻还会再问）
         var sizes: [CGFloat: CGSize] = [:]
+        /// 287：放进去的那段字（量高按它量，不去问 UITextView）
+        var text = NSAttributedString()
 
         /// 点链接：交给 LinkOpener（真机开默认浏览器）
         func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
@@ -217,7 +219,9 @@ struct LinkText: UIViewRepresentable {
         c.shown = key
         c.sizes = [:]
         v.linkTextAttributes = [.foregroundColor: Ink.accent, .underlineStyle: NSUnderlineStyle.single.rawValue]
-        v.attributedText = attributed()
+        let a = attributed()
+        c.text = a
+        v.attributedText = a
         v.invalidateIntrinsicContentSize()
     }
 
@@ -235,17 +239,22 @@ struct LinkText: UIViewRepresentable {
         OpenClock.shared.measure("fit") { SendClock.shared.measure("fit") { fit(proposal, uiView, context) } }
     }
 
+    /// 287：宽高都按字自己量（NSAttributedString 排一遍，跟框里一样的宽、一样的段落样式），不问 UITextView。
+    /// 以前高是问 UITextView.sizeThatFits：它会当场把字排一遍、回头又叫 SwiftUI 重排；机器人窗里带网址的长段落挨着输入框时，
+    /// 一弹键盘半屏重排，SwiftUI 跟它来回问，主线程卡死（12-01 Song 发消息卡死就是这个，287 在模拟器里复现、抓到栈）
     private func fit(_ proposal: ProposedViewSize, _ uiView: UITextView, _ context: Context) -> CGSize {
         var room = proposal.width ?? 10_000
         if !room.isFinite { room = 10_000 }
         room = max(room, 40)
-        if let s = context.coordinator.sizes[room] { return s }
-        let natural = uiView.attributedText.boundingRect(with: CGSize(width: room, height: .greatestFiniteMagnitude),
-                                                         options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
+        let c = context.coordinator
+        if let s = c.sizes[room] { return s }
+        let opts: NSStringDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
+        let natural = c.text.boundingRect(with: CGSize(width: room, height: .greatestFiniteMagnitude), options: opts, context: nil)
         let width = min(room, ceil(natural.width) + 2)
-        let height = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
-        let s = CGSize(width: width, height: ceil(height))
-        context.coordinator.sizes[room] = s
+        let tall = width >= room ? natural.height
+            : c.text.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: opts, context: nil).height
+        let s = CGSize(width: width, height: ceil(tall) + 1)
+        c.sizes[room] = s
         return s
     }
 }
