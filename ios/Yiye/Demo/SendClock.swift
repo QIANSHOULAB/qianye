@@ -27,9 +27,9 @@ final class SendClock: NSObject {
         return URL(fileURLWithPath: f)
     }()
 
-    /// 发送那 1.6 秒里，主线程上某件事花了多久
+    /// 发送那 1.6 秒里（不在发送里就是这 0.5 秒里，滑的时候），主线程上某件事花了多久
     func measure<T>(_ k: String, _ f: () -> T) -> T {
-        guard SendClock.on, t0 > 0 else { return f() }
+        guard SendClock.on, link != nil else { return f() }
         let a = CACurrentMediaTime()
         let r = f()
         let c = cost[k] ?? (0, 0)
@@ -39,7 +39,7 @@ final class SendClock: NSObject {
 
     /// 数一下（整窗、气泡重算了几回）
     func count(_ k: String) {
-        guard SendClock.on, t0 > 0 else { return }
+        guard SendClock.on, link != nil else { return }
         let c = cost[k] ?? (0, 0)
         cost[k] = (c.n + 1, c.ms)
     }
@@ -74,9 +74,10 @@ final class SendClock: NSObject {
         guard t0 > 0 else {
             idleFrame = max(idleFrame, gap)
             if now - idleSince >= 0.5 {
-                report("frames", "max=\(Int(idleFrame.rounded()))")
+                report("frames", "max=\(Int(idleFrame.rounded())) " + costs())
                 idleFrame = 0
                 idleSince = now
+                cost = [:]
             }
             return
         }
@@ -88,13 +89,17 @@ final class SendClock: NSObject {
             t0 = 0
             idleFrame = 0
             idleSince = now
+            cost = [:]
         }
     }
 
     private func line() -> String {
         let f = first.map { Int((($0 - t0) * 1000).rounded()) } ?? -1
-        return "w=\(window) n=\(n) first=\(f) frame=\(Int(sendFrame.rounded())) reply=\(Int(replyFrame.rounded())) "
-            + cost.keys.sorted().map { k in "\(k)=\(Int(cost[k]!.ms.rounded())) \(k)N=\(cost[k]!.n) " }.joined()
+        return "w=\(window) n=\(n) first=\(f) frame=\(Int(sendFrame.rounded())) reply=\(Int(replyFrame.rounded())) " + costs()
+    }
+
+    private func costs() -> String {
+        cost.keys.sorted().map { k in "\(k)=\(Int(cost[k]!.ms.rounded())) \(k)N=\(cost[k]!.n) " }.joined()
     }
 
     private func report(_ kind: String, _ text: String) {

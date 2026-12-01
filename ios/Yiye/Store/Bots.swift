@@ -857,7 +857,8 @@ final class BotsModel {
     /// 再一句收尾；他说了句「以后别皇帝我听着别扭」，往下又聊了十几句。别的窗照 265 的重窗口塞满（存聊天记录跟真的一样重）
     static let shidu = "bdemosd01"
 
-    func demoShidu() {
+    /// fresh：照 20:57 那一下：三碗、收尾那句就是最后几条（他还没说话），图和网址就在输入框上面
+    func demoShidu(fresh: Bool = false) {
         guard app?.demo != nil else { return }
         demoHeavy()
         let z = zh
@@ -895,6 +896,10 @@ final class BotsModel {
         }
         add(sd.id, z ? "臣先尝过了，三碗都没毒。要哪碗，说「第二碗」「要那个砍怪的」；全不合胃口就说「都不要」。免费和有试玩的臣下到掌机上，要钱的只报价。"
                      : "Tasted all three, no poison. Say “bowl two” or “the slashing one”; “none” if nothing fits.")
+        if fresh {
+            chats[sd.id] = rows
+            return
+        }
         add("he", z ? "以后别皇帝我听着别扭" : "Stop calling me emperor, it's weird")
         add(sd.id, z ? "得嘞，龙袍收了。以后就叫你老板，有好吃的照样先替你尝。" : "Fine, robe's off. Boss it is.")
         for i in 0..<12 {

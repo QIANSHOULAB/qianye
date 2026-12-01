@@ -23,10 +23,10 @@ final class SendSpeedTests: XCTestCase {
         return d.isEmpty ? nil : d
     }
 
-    private func launch() {
+    private func launch(_ screen: String = "shidu") {
         let a = XCUIApplication()
         // 英文键盘：中文拼音键盘会把打的字母当拼音吞掉
-        a.launchArguments = ["-YiyeDemo", "YES", "-YiyeScreen", "shidu", "-YiyeLang", "en", "-YiyeAppearance", "light",
+        a.launchArguments = ["-YiyeDemo", "YES", "-YiyeScreen", screen, "-YiyeLang", "en", "-YiyeAppearance", "light",
                              "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         clock = (NSTemporaryDirectory() as NSString).appendingPathComponent("clock287-\(UUID().uuidString).txt")
         a.launchEnvironment["YIYE_CLOCK287"] = clock
@@ -79,16 +79,15 @@ final class SendSpeedTests: XCTestCase {
                    withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    func testSendTenInTasterWindow() {
-        executionTimeAllowance = 400
-        launch()
+    /// 点开试毒员的窗、把半屏拉满 → 输入框
+    private func openTaster(_ tag: String) -> XCUIElement {
         let row = any("bots.row.\(bot)")
-        if !row.waitForExistence(timeout: 60) { shot("287-名单里没有试毒员") }
+        if !row.waitForExistence(timeout: 60) { shot("287-\(tag)-名单里没有试毒员") }
         XCTAssertTrue(row.exists, "287-名单里没有试毒员")
         usleep(600_000)
         row.tap()
         let input = any("bots.input")
-        if !input.waitForExistence(timeout: 12) { shot("287-没进窗") }
+        if !input.waitForExistence(timeout: 12) { shot("287-\(tag)-没进窗") }
         XCTAssertTrue(input.exists, "287-没进试毒员的窗")
         let title = any("bots.title")                                // 拽着顶上那条把半屏拉满
         if title.waitForExistence(timeout: 4) {
@@ -96,35 +95,19 @@ final class SendSpeedTests: XCTestCase {
                 .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)))
         }
         sleep(2)
-        shot("287-试毒员的窗")
+        shot("287-\(tag)-试毒员的窗")
+        return input
+    }
 
-        // 1. 先翻到顶（看前面的），再从顶滑到底，量最长一帧。翻到顶再往下拽会把半屏拽下去：没了就重新点进来，这一项记 -1
-        for _ in 0..<6 { drag(from: 0.3, to: 0.85); usleep(600_000) }
-        sleep(1)
-        var scrollFrame = -1.0
-        if input.exists {
-            let skip = lines().count
-            for _ in 0..<8 { drag(from: 0.8, to: 0.25); usleep(500_000) }
-            sleep(1)
-            scrollFrame = worstFrame(after: skip)
-            shot("287-滑到底")
-        }
-        if !input.exists {
-            shot("287-半屏被拽下去了")
-            if !row.waitForExistence(timeout: 6) { app.buttons["Scribe"].firstMatch.tap() }
-            if row.waitForExistence(timeout: 10) { usleep(600_000); row.tap() }
-            XCTAssertTrue(input.waitForExistence(timeout: 12), "287-重新点进试毒员的窗没进去")
-        }
-
-        // 2. 连发 10 条
+    /// 连发 10 条，每条等 App 报表 → 每条一行
+    private func sendTen(_ input: XCUIElement, _ tag: String, first: String) -> [String] {
         input.tap()
         let cont = app.buttons["Continue"].firstMatch                // 头一次弹键盘的「滑行输入」介绍
         if cont.waitForExistence(timeout: 2) { cont.tap(); usleep(500_000); input.tap() }
-        var sends: [[String: Double]] = []
         var raw: [String] = []
         let send = any("bots.send")
         for i in 1...10 {
-            input.typeText("line \(i) ok")
+            input.typeText(i == 1 ? first : "line \(i) ok")
             let before = lines().count
             send.tap()
             let end = Date().addingTimeInterval(8)
@@ -135,44 +118,95 @@ final class SendSpeedTests: XCTestCase {
                 if ls.count > before, let l = ls[before...].first(where: { $0.hasPrefix("send ") }) { got = l }
             } while got == nil && Date() < end
             guard let l = got else {
-                shot("287-第\(i)条没报表")
-                XCTFail("287-第 \(i) 条点了发送 8 秒没报表")
-                return
+                shot("287-\(tag)-第\(i)条没报表")
+                XCTFail("287-\(tag)第 \(i) 条点了发送 8 秒没报表")
+                return raw
             }
-            print("287 \(l)")
+            print("287 \(tag) \(l)")
             raw.append(l)
-            sends.append(parse(l))
             usleep(300_000)
-            if i == 1 { shot("287-发了第一条") }
+            if i == 1 { shot("287-\(tag)-发了第一条") }
         }
-        shot("287-发完十条")
+        shot("287-\(tag)-发完十条")
+        return raw
+    }
 
-        func col(_ k: String) -> [Double] { sends.map { $0[k] ?? -1 } }
-        var out = ["# 287 试毒员的窗里连发 10 条（毫秒，CI 模拟器）", "",
-                   "first = 点发送到下一帧（能接下一下手指）；frame = 点完 0.45 秒里最长一帧；reply = 假大管家 0.5 秒回话那一下最长一帧；",
-                   "save = 存聊天记录；body / bubble = 整窗 / 气泡重算几回；tv / upd / fit = 建 UITextView、更新、量字高（毫秒 / 次数）", ""]
+    private func table(_ raw: [String]) -> [String] {
+        let sends = raw.map(parse)
+        var out: [String] = []
         for k in ["first", "frame", "reply", "save", "saveN", "bodyN", "bubbleN", "picN", "tv", "tvN", "upd", "updN", "fit", "fitN"] {
-            let xs = col(k)
+            let xs = sends.map { $0[k] ?? -1 }
             if xs.allSatisfy({ $0 < 0 }) { continue }
             out.append("- \(k)：\(xs.map { String(Int($0)) }.joined(separator: " / "))　中位 \(Int(median(xs)))　最大 \(Int(xs.max() ?? -1))")
         }
-        out.append("")
-        out.append("## 从顶滑到底")
-        out.append("- 最长一帧 \(Int(scrollFrame)) ms")
-        out.append("")
-        out.append("## App 原始记录")
-        out += raw
-        let text = out.joined(separator: "\n")
+        return out
+    }
+
+    private func keep(_ name: String, _ text: String) {
         print(text)
         let a = XCTAttachment(string: text)
-        a.name = "287-发送时间"
+        a.name = name
         a.lifetime = .keepAlways
         add(a)
         if let dir = shotsDir {
-            try? text.write(to: URL(fileURLWithPath: dir).appendingPathComponent("287-发送时间.txt"), atomically: true, encoding: .utf8)
+            try? text.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).txt"), atomically: true, encoding: .utf8)
         }
-        let first = col("first").max() ?? -1, frame = col("frame").max() ?? -1
-        XCTAssertTrue(first >= 0 && first <= goal, "287-点完发送 \(Int(first)) ms 才能再点，要 ≤ \(Int(goal))")
-        XCTAssertTrue(frame <= goal, "287-发送那一下最长一帧 \(Int(frame)) ms，要 ≤ \(Int(goal))")
+    }
+
+    private static let legend = ["first = 点发送到下一帧（能接下一下手指）；frame = 点完 0.45 秒里最长一帧；reply = 假大管家 0.5 秒回话那一下最长一帧；",
+                                 "save = 存聊天记录；body / bubble = 整窗 / 气泡重算几回；tv / upd / fit = 建 UITextView、更新、量字高（毫秒 / 次数）", ""]
+
+    private func judge(_ raw: [String], _ tag: String) {
+        let sends = raw.map(parse)
+        let first = sends.map { $0["first"] ?? -1 }.max() ?? -1, frame = sends.map { $0["frame"] ?? -1 }.max() ?? -1
+        XCTAssertEqual(sends.count, 10, "287-\(tag)只量到 \(sends.count) 条")
+        XCTAssertTrue(first >= 0 && first <= goal, "287-\(tag)点完发送 \(Int(first)) ms 才能再点，要 ≤ \(Int(goal))")
+        XCTAssertTrue(frame <= goal, "287-\(tag)发送那一下最长一帧 \(Int(frame)) ms，要 ≤ \(Int(goal))")
+    }
+
+    // ---------------------------------------------------------------- 1. 照 20:57 那一下：三碗刚端上来，图和网址就在输入框上面
+    func testSendRightAfterBowls() {
+        executionTimeAllowance = 300
+        launch("shidu-fresh")
+        let input = openTaster("刚端上来")
+        let raw = sendTen(input, "刚端上来", first: "Stop calling me emperor")
+        keep("287-发送时间-刚端上来", (["# 287 三碗刚端上来就发（照 20:57 那一下），连发 10 条（毫秒，CI 模拟器）", ""] + Self.legend + table(raw)
+                                      + ["", "## App 原始记录"] + raw).joined(separator: "\n"))
+        judge(raw, "刚端上来")
+    }
+
+    // ---------------------------------------------------------------- 2. 往下又聊了十几句：从顶滑到底，再连发 10 条
+    func testSendTenInTasterWindow() {
+        executionTimeAllowance = 400
+        launch()
+        let input = openTaster("聊了一阵")
+        let row = any("bots.row.\(bot)")
+
+        // 先翻到顶（看前面的），再从顶滑到底，量最长一帧。翻到顶再往下拽会把半屏拽下去：没了就重新点进来，这一项记 -1
+        for _ in 0..<6 { drag(from: 0.3, to: 0.85); usleep(600_000) }
+        sleep(1)
+        var scrollFrame = -1.0
+        var worst = ""
+        if input.exists {
+            let skip = lines().count
+            for _ in 0..<8 { drag(from: 0.8, to: 0.25); usleep(500_000) }
+            sleep(1)
+            scrollFrame = worstFrame(after: skip)
+            let ls = lines()
+            worst = ls.count > skip ? (ls[skip...].filter { $0.hasPrefix("frames ") }.max { (parse($0)["max"] ?? 0) < (parse($1)["max"] ?? 0) } ?? "") : ""
+            shot("287-滑到底")
+        }
+        if !input.exists {
+            shot("287-半屏被拽下去了")
+            if !row.waitForExistence(timeout: 6) { app.buttons["Scribe"].firstMatch.tap() }
+            if row.waitForExistence(timeout: 10) { usleep(600_000); row.tap() }
+            XCTAssertTrue(input.waitForExistence(timeout: 12), "287-重新点进试毒员的窗没进去")
+        }
+        let raw = sendTen(input, "聊了一阵", first: "line 1 ok")
+        keep("287-发送时间", (["# 287 试毒员的窗里聊了一阵以后连发 10 条（毫秒，CI 模拟器）", ""] + Self.legend + table(raw)
+                            + ["", "## 从顶滑到底", "- 最长一帧 \(Int(scrollFrame)) ms", "- 那 0.5 秒：\(worst)", "", "## App 原始记录"] + raw)
+            .joined(separator: "\n"))
+        judge(raw, "聊了一阵")
+        XCTAssertTrue(scrollFrame <= 100, "287-从顶滑到底最长一帧 \(Int(scrollFrame)) ms")
     }
 }
