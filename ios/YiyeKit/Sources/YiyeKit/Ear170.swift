@@ -120,12 +120,15 @@ public struct EarDiag: Equatable, Sendable {
     public var stall: Double?
     /// 一场里重开花了几秒（rebuilt）
     public var took: Double?
+    /// 287：卡着被系统关掉了（下回打开才寄的）
+    public var killed: Bool?
 
     public init(kind: Kind, entry: Entry, line: String, code: Int? = nil, rebuilds: Int = 0, ignored: Int = 0,
-                echo: Bool? = nil, stall: Double? = nil, took: Double? = nil) {
+                echo: Bool? = nil, stall: Double? = nil, took: Double? = nil, killed: Bool? = nil) {
         self.kind = kind; self.entry = entry
         self.line = EarDiag.clean(line)
         self.code = code; self.rebuilds = rebuilds; self.ignored = ignored; self.echo = echo; self.stall = stall; self.took = took
+        self.killed = killed
     }
 
     static func clean(_ s: String) -> String {
@@ -145,6 +148,7 @@ public struct EarDiag: Equatable, Sendable {
         if let echo { out["echo"] = echo ? 1 : 0 }
         if let stall { out["stallSec"] = (stall * 100).rounded() / 100 }
         if let took { out["took"] = (took * 100).rounded() / 100 }
+        if killed == true { out["killed"] = 1 }
         return out
     }
 }

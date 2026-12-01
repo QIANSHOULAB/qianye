@@ -382,6 +382,7 @@ final class ShutongModel {
 
     // ---------------------------------------------------------------- 聊天窗：他说一句
     func send() {
+        HangCrumbs.shared.did("点了发送")                                     // 287：卡住了报得出刚点了什么
         load()
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }

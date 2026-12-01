@@ -103,8 +103,8 @@ struct ShutongSheet: View {
         .background(PaperBackground().ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
-        .onAppear { m.load(); m.markRead() }                         // 158：开了窗，大管家的话都算看过
-        .onDisappear { m.open = false; BarkModel.shared.focus = nil; if m.recording { m.stopRecording() }; ShutongTalker.shared.stop() }
+        .onAppear { m.load(); m.markRead(); HangCrumbs.shared.screen("小书童窗") }   // 158：开了窗，大管家的话都算看过；287
+        .onDisappear { HangCrumbs.shared.screen("便签列表"); m.open = false; BarkModel.shared.focus = nil; if m.recording { m.stopRecording() }; ShutongTalker.shared.stop() }
         .fullScreenCover(isPresented: $remote.guideOpen) { RemoteSheet() }     // 197：从带路卡上开遥控，叠在小书童上面（240 盖满）
     }
 
