@@ -25,7 +25,10 @@ struct BotsSheet: View {
         .onChange(of: m.focus) { _, f in if f != nil { detent = .large } }
         // 256：新建页整张拉满，不用往上推；258：灵感库也是
         .onChange(of: m.path.last) { _, r in if r == .newBot || r == .newGroup || r == .library { detent = .large } }
-        .onDisappear { m.open = false; m.focus = nil; if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() } }
+        .onDisappear {
+            m.open = false; m.focus = nil; if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }
+            HangCrumbs.shared.screen("便签列表")                                   // 287
+        }
     }
 }
 
@@ -172,6 +175,7 @@ private struct BotListView: View {
     var body: some View {
         VStack(spacing: 0) {
             BotHeader(title: t.t("bots.title"), back: false)
+                .onAppear { HangCrumbs.shared.screen("机器人名单") }                 // 287
             ScrollView {
                 VStack(spacing: 0) {
                     if m.busy.contains("list") && m.others.isEmpty && m.groups.isEmpty { hint(t.t("bots.loading")) }
@@ -243,7 +247,6 @@ private struct BotListView: View {
 private struct BotChatView: View {
     let window: String
     @Environment(AppModel.self) private var app
-    @State private var holding = false
     /// 252：提醒点进来滚到的那一趟定时活：同一趟后面的信到了别把它顶走
     @State private var pinned: String?
     /// 252：点开全屏看的那一组图
@@ -269,7 +272,6 @@ private struct BotChatView: View {
     private var t: Lang { app.lang }
     private var m: BotsModel { BotsModel.shared }
     private var isGroup: Bool { BotID.isGroup(window) }
-    private var text: Binding<String> { Binding(get: { m.inputs[window] ?? "" }, set: { m.inputs[window] = $0 }) }
 
     var body: some View {
         let rows = m.chats[window] ?? []
@@ -293,6 +295,7 @@ private struct BotChatView: View {
                                 typing = false
                                 viewing = BotShown(names: names, index: i)
                             }
+                            .equatable()                                         // 287：这一行没变就不重算（发一句、回一句只算新的那行）
                             .id(r.id)
                         }
                         if m.thinking(window) {
@@ -312,14 +315,15 @@ private struct BotChatView: View {
                     if firstID == nil { firstID = ChatSpan.opening(rows, focus: nil) }
                     _ = jump(proxy)
                 }
-                .onChange(of: rows.count) { _, _ in follow(proxy) }
+                // 287：多了一行、「在想」出来或收起，合成一次往底下跟（以前发一句两样一起变，同一下滚两回、各带一段动画）
+                .onChange(of: ChatTail(count: rows.count, thinking: m.thinking(window))) { old, now in
+                    if now.count != old.count { follow(proxy) } else { toBottom(proxy) }
+                }
                 .onChange(of: m.focus) { _, _ in _ = jump(proxy) }                          // 窗开着时又点了一条提醒
-                .onChange(of: m.thinking(window)) { _, _ in withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
-            if isGroup { mentions }
-            inputBar
+            BotInputBar(window: window, typing: $typing)                               // 287：打字只重算输入栏，不碰上面的聊天
         }
-        .onAppear { m.load(); SendClock.shared.watch() }
+        .onAppear { m.load(); SendClock.shared.watch(); HangCrumbs.shared.screen("机器人窗「\(m.name(window))」") }   // 287
         .onDisappear { if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() } }
         .fullScreenCover(item: $viewing) { BotPictureViewer(shown: $0) }
     }
@@ -350,7 +354,37 @@ private struct BotChatView: View {
             if let pinned, last?.run == pinned { return }
         }
         pinned = nil
+        toBottom(proxy)
+    }
+
+    private func toBottom(_ proxy: ScrollViewProxy) {
         withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
+    }
+}
+
+/// 287：聊天窗底下多了一行、「在想」变了，合成一个值看
+private struct ChatTail: Equatable {
+    let count: Int
+    let thinking: Bool
+}
+
+/// 287：输入栏（群里还有 @ 弹出的成员名）单独一块：打一个字只重算这块，上面几十条带图、带网址的聊天不跟着重排
+private struct BotInputBar: View {
+    let window: String
+    var typing: FocusState<Bool>.Binding
+    @Environment(AppModel.self) private var app
+    @State private var holding = false
+
+    private var t: Lang { app.lang }
+    private var m: BotsModel { BotsModel.shared }
+    private var isGroup: Bool { BotID.isGroup(window) }
+    private var text: Binding<String> { Binding(get: { m.inputs[window] ?? "" }, set: { m.inputs[window] = $0 }) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if isGroup { mentions }
+            inputBar
+        }
     }
 
     /// 打了 @：弹出成员名，点一下插进去
@@ -418,7 +452,7 @@ private struct BotChatView: View {
                       text: text, axis: .vertical)
                 .font(.system(size: 17))
                 .lineLimit(1...5)
-                .focused($typing)
+                .focused(typing)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .background { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(Ink.paper)) }
@@ -447,12 +481,15 @@ private struct BotChatView: View {
     }
 }
 
-private struct BotBubble: View {
+private struct BotBubble: View, Equatable {
     let window: String
     let row: BotRow
     /// 252：点了一张图：这条的全部图、点的第几张
     let see: ([String], Int) -> Void
     @Environment(AppModel.self) private var app
+
+    /// 287：同一个窗、同一行（字、图、状态、👎 都一样）就算没变；点图那一下每回都是新的闭包，不算
+    static func == (a: BotBubble, b: BotBubble) -> Bool { a.window == b.window && a.row == b.row }
 
     private var t: Lang { app.lang }
     private var m: BotsModel { BotsModel.shared }

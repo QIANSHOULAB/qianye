@@ -112,6 +112,8 @@ final class BotsModel {
     }
 
     @ObservationIgnored private var waits: [String: Wait] = [:]
+    /// 287：存聊天记录在后台写
+    @ObservationIgnored private let saver = BotsSaver()
     @ObservationIgnored private var loaded = false
     /// 截图、UI 测试用的假大管家记着的记忆
     @ObservationIgnored private var demoMemory: [String: [BotMemo]] = [:]
@@ -159,7 +161,9 @@ final class BotsModel {
             chats[k] = Array(v.suffix(BotLog.maxLines))
         }
         guard let file = file ?? clockFile else { return }
-        if let d = try? JSONEncoder().encode(BotsStore(bots: bots, groups: groups, chats: chats)) { try? d.write(to: file, options: .atomic) }
+        // 287：主线程只抄一份（写时复制，抄的时候不花时间），编码、写盘挪到后台。几个窗各 200 条编成 JSON 再原子写盘，
+        // 以前每点一下发送在主线程上做两遍
+        saver.write(BotsStore(bots: bots, groups: groups, chats: chats), to: file)
     }
 
     private func dropPictures(_ rows: [BotRow]) {
@@ -243,6 +247,7 @@ final class BotsModel {
     func openWindow(_ id: String) {
         load()
         OpenClock.shared.start(id)                                           // 265：截图、UI 测试里掐表
+        HangCrumbs.shared.did("点开「\(name(id))」")
         if id == BotID.shutong {
             open = false
             Task { @MainActor in
@@ -540,14 +545,14 @@ final class BotsModel {
 
     func say(_ window: String) {
         SendClock.shared.tapped(window)                                     // 287：截图、UI 测试里掐表
+        HangCrumbs.shared.did("点了发送")                                     // 287：卡住了报得出刚点了什么
         load()
         let text = (inputs[window] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         inputs[window] = ""
         let line = BotLine(who: "he", text: String(text.prefix(2000)), state: "waiting")
         chats[window, default: []].append(BotRow(line: line))
-        save()
-        ask(window, line: line.id, round: 1, to: nil, full: nil)
+        ask(window, line: line.id, round: 1, to: nil, full: nil)            // 287：ask 里记上请求号再存，这儿不先存一遍
     }
 
     func retry(_ window: String, _ line: UUID) {
@@ -558,7 +563,7 @@ final class BotsModel {
     }
 
     private func ask(_ window: String, line: UUID, round: Int, to: String?, full: [String: String]?) {
-        guard let app, let rows = chats[window], let i = rows.firstIndex(where: { $0.id == line }) else { return }
+        guard let app, let rows = chats[window], let i = rows.firstIndex(where: { $0.id == line }) else { save(); return }
         let text = rows[i].line.text
         let group = BotID.isGroup(window)
         let history = BotLog.history(rows.filter { $0.card == nil }.map(\.line), before: line, group: group)
@@ -1025,6 +1030,29 @@ final class BotsModel {
             fakeReply(rid, stage: "group", group: GroupReply("delete", id: id, bots: bots, groups: groups.filter { $0.id != id }))
         default:
             fakeReply(rid, stage: "group", group: GroupReply("list", bots: bots, groups: groups))
+        }
+    }
+}
+
+/// 287：存聊天记录（bots.json）在后台写：一个排队的线程，按先后写；后面又来了一份，前面没轮到的那份就不写了（反正要被盖掉）
+private final class BotsSaver: @unchecked Sendable {
+    private struct Box: @unchecked Sendable { let store: BotsStore }
+    private let q = DispatchQueue(label: "lab.qianshou.yiye.bots-save", qos: .utility)
+    private let lock = NSLock()
+    private var latest = 0
+
+    func write(_ store: BotsStore, to url: URL) {
+        lock.lock()
+        latest += 1
+        let mine = latest
+        lock.unlock()
+        let box = Box(store: store)
+        q.async {
+            self.lock.lock()
+            let stale = mine != self.latest
+            self.lock.unlock()
+            guard !stale else { return }
+            if let d = try? JSONEncoder().encode(box.store) { try? d.write(to: url, options: .atomic) }
         }
     }
 }

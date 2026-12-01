@@ -232,19 +232,27 @@ final class ButlerService {
         var waiting: [String: UUID] = [:]
         var dubbing: [String: UUID] = [:]
         var articles: [String: UUID] = [:]
-        for n in app.allNotes() {
-            let s = n.butlerState
-            if s.phase == .waiting, let rid = s.requestID { waiting[rid] = n.id }
-            if let rid = n.dubRequest { dubbing[rid] = n.id }
-            if n.kind == "article" {
-                let a = n.articleState
-                if a.fetch == .fetching, let f = a.fetchID { articles[f] = n.id }
-                if a.simplify == .working, let f = a.simplifyID { articles[f] = n.id }
-            }
+        func decide() -> MailAction {
+            MailAction.decide(env, waiting: waiting, dubbing: dubbing, words: words.requestIDs, looks: looks, keeps: Set(keepWait.keys), articles: Set(articles.keys), doves: doves,
+                              shutongs: shutongs.union(ShutongModel.shared.waitingIDs), talks: talks, votes: votes.requestIDs,
+                              bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs)
         }
-        var action = MailAction.decide(env, waiting: waiting, dubbing: dubbing, words: words.requestIDs, looks: looks, keeps: Set(keepWait.keys), articles: Set(articles.keys), doves: doves,
-                                       shutongs: shutongs.union(ShutongModel.shared.waitingIDs), talks: talks, votes: votes.requestIDs,
-                                       bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs)
+        // 287：机器人、小书童、灵感库、送来的这些先认，用不着翻便签；认不出（便签的回信）才把全部便签翻一遍。
+        // 以前每来一封都在主线程上把几百条便签整个取出来、一条条拆状态，机器人回一句也翻
+        var action = decide()
+        if case .drop = action {
+            for n in app.allNotes() {
+                let s = n.butlerState
+                if s.phase == .waiting, let rid = s.requestID { waiting[rid] = n.id }
+                if let rid = n.dubRequest { dubbing[rid] = n.id }
+                if n.kind == "article" {
+                    let a = n.articleState
+                    if a.fetch == .fetching, let f = a.fetchID { articles[f] = n.id }
+                    if a.simplify == .working, let f = a.simplifyID { articles[f] = n.id }
+                }
+            }
+            action = decide()
+        }
         if action == .later, let ch = app.mirror.channel, let a = env.delivery?.audio {
             // 信里没带录音：去 iCloud 镜像里找（后台读，占位的要等它下载）
             let data: Data? = await withCheckedContinuation { c in
