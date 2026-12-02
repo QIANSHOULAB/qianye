@@ -648,7 +648,7 @@ final class ShutongModel {
     private func beginRecording() {
         let s = AVAudioSession.sharedInstance()
         do {
-            try s.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try s.setCategory(.playAndRecord, mode: .default, options: AudioRoute.options())
             try s.setActive(true)
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("shutong-\(UUID().uuidString).wav")
             let settings: [String: Any] = [AVFormatIDKey: Int(kAudioFormatLinearPCM), AVSampleRateKey: 16_000.0, AVNumberOfChannelsKey: 1,

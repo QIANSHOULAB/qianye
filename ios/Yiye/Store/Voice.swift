@@ -75,7 +75,7 @@ final class VoiceRecorder {
 
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try session.setCategory(.playAndRecord, mode: .default, options: AudioRoute.options())
             try session.setActive(true)
             let engine = AVAudioEngine()
             let input = engine.inputNode

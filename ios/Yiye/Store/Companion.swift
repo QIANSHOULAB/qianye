@@ -1572,9 +1572,9 @@ final class Ear: @unchecked Sendable {
         if call {
             // 139：跟打电话一样，别家的歌停（不带 mixWithOthers），挂的时候 notifyOthersOnDeactivation 叫它接着放；
             // 戴蓝牙耳机：用耳机的麦（HFP），挂了歌回 A2DP 原音质
-            try s.setCategory(.playAndRecord, mode: .default, options: Ear.callOptions)
+            try s.setCategory(.playAndRecord, mode: .default, options: AudioRoute.options())
         } else {
-            try s.setCategory(.playAndRecord, mode: .default, options: [.mixWithOthers, .defaultToSpeaker, .allowBluetoothA2DP])
+            try s.setCategory(.playAndRecord, mode: .default, options: AudioRoute.options(mix: true))
         }
         try s.setActive(true)
         let input = engine.inputNode
@@ -1670,7 +1670,7 @@ final class Ear: @unchecked Sendable {
     /// 139：电话的音频会话选项。蓝牙耳机用它的麦：iOS 26 的 AirPods 高音质收音（bluetoothHighQualityRecording），
     /// 耳机不支持就退到 HFP（allowBluetoothHFP，SDK 写明两个一起给时 HFP 兜底）。挂了会话一放，歌回 A2DP 原音质
     static var callOptions: AVAudioSession.CategoryOptions {
-        [.defaultToSpeaker, .allowBluetoothHFP, .bluetoothHighQualityRecording]
+        AudioRoute.options()
     }
 
     /// 117 插嘴：这一句的头 1 秒交出去对声纹
