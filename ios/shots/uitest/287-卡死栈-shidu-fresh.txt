@@ -1,1 +1,23 @@
+hang 1s
+  0 Foundation $s10Foundation13RFC3986ParserV17percentEncodePath33_A90579D1FA072CB135F95EF00BA46450LL_18skipAlreadyEncodedSSx_SbtSyRzlFZSS_Tt1g5 +1140
+  1 Foundation $s10Foundation13RFC3986ParserV17percentEncodePath33_A90579D1FA072CB135F95EF00BA46450LL_18skipAlreadyEncodedSSx_SbtSyRzlFZSS_Tt1g5 +412
+  2 Foundation $s10Foundation9_SwiftURLC8filePath9pathStyle13directoryHint10relativeToACSS_AA0C0V0eG0OAI09DirectoryI0OAISgtcfc +5256
+  3 Foundation $s10Foundation9_SwiftURLCAA12_URLProtocolA2aDP8filePath13directoryHint10relativeToxSS_AA0C0V09DirectoryH0OAJSgtcfCTW +112
+  4 Foundation $s10Foundation20_NSFileManagerBridgeC18temporaryDirectoryAA3URLVvg +308
+  5 Foundation $s10Foundation20_NSFileManagerBridgeC18temporaryDirectoryAA3URLVvgTo +32
+  6 Yiye.debug.dylib $s4Yiye11BotPicturesO3dir33_707ACAF9E1160ABB036BD918E6AC8888LL10Foundation3URLVSgvgZ +352
+  7 Yiye.debug.dylib $s4Yiye11BotPicturesO4save_4nameSb10Foundation4DataV_SStFZ +252
+  8 Yiye.debug.dylib $s4Yiye9BotsModelC9demoHeavyyyF3putL_ySaySSGSgSiFSSSiXEfU_ +816
+  9 Yiye.debug.dylib $s4Yiye9BotsModelC9demoHeavyyyF3putL_ySaySSGSgSiFSSSiXEfU_TA +32
+  10 Yiye.debug.dylib $sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF +1012
+  11 Yiye.debug.dylib $s4Yiye9BotsModelC9demoHeavyyyF3putL_ySaySSGSgSiF +344
+  12 Yiye.debug.dylib $s4Yiye9BotsModelC9demoHeavyyyFAA6BotRowVSiXEfU_ +1516
+  13 Yiye.debug.dylib $s4Yiye9BotsModelC9demoHeavyyyFAA6BotRowVSiXEfU_TA +48
+  14 Yiye.debug.dylib $sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF +1012
+  15 Yiye.debug.dylib $s4Yiye9BotsModelC9demoHeavyyyF +2416
+  16 Yiye.debug.dylib $s4Yiye9BotsModelC9demoShidu5freshySb_tF +556
+  17 Yiye.debug.dylib $s4Yiye8RootViewV4bodyQrvgyyYacfU12_TY2_ +444
+  18 libswift_Concurrency.dylib _ZN5swift34runJobInEstablishedExecutorContextEPNS_3JobE +372
+back after 1.5s
+back after 1.0s
 back after 1.0s
