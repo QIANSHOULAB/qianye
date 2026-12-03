@@ -150,9 +150,12 @@ public struct ShutongReply: Codable, Equatable, Sendable {
     /// 137 开口说：本地认出来的（undo / yes / no / bye / misheard / not-him / need，空 = 大脑回的）、信里那段配音念的是哪句
     public var cmd: String?
     public var spoken: String?
+    /// 331（v3.34）：小书童把这件事转给了哪个合伙人、那边说了什么
+    public var relay: BotRelay?
 
-    public init(say: String? = nil, acts: [ShutongAct]? = nil, need: [String]? = nil, cmd: String? = nil, spoken: String? = nil) {
-        self.say = say; self.acts = acts; self.need = need; self.cmd = cmd; self.spoken = spoken
+    public init(say: String? = nil, acts: [ShutongAct]? = nil, need: [String]? = nil, cmd: String? = nil, spoken: String? = nil,
+                relay: BotRelay? = nil) {
+        self.say = say; self.acts = acts; self.need = need; self.cmd = cmd; self.spoken = spoken; self.relay = relay
     }
 }
 

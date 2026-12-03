@@ -300,6 +300,12 @@ paper.green	豆青
 paper.pink	藕粉
 paper.white	素白
 paper.yellow	米黄
+relay.back	回给 %@
+relay.done	%@ 办好了
+relay.from	%@ 转来的
+relay.someone	合伙人
+relay.to	转给 %@
+relay.toCant	转给 %@ · 它也办不了
 remote.ask	问大管家
 remote.black	截到的是黑的：多半是锁屏或者系统弹窗，得在机器前点
 remote.connecting	在连……

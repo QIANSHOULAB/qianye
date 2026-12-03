@@ -134,15 +134,17 @@ public struct BotReply: Codable, Equatable, Sendable {
     public var images: [String]?
     public var react: String?
     public var jobs: [BotJob]?
+    /// 331（v3.34）：它把这件事转给了谁、那边说了什么（见 Relay331.swift）
+    public var relay: BotRelay?
 
     public init(_ action: String, id: String? = nil, say: String? = nil, quota: Bool? = nil, bot: BotCard? = nil, memory: [BotMemo]? = nil,
                 bots: [BotCard]? = nil, groups: [BotGroup]? = nil, msg: String? = nil, images: [String]? = nil, react: String? = nil,
-                jobs: [BotJob]? = nil) {
+                jobs: [BotJob]? = nil, relay: BotRelay? = nil) {
         self.action = action; self.id = id; self.say = say; self.quota = quota; self.bot = bot; self.memory = memory; self.bots = bots; self.groups = groups
-        self.msg = msg; self.images = images; self.react = react; self.jobs = jobs
+        self.msg = msg; self.images = images; self.react = react; self.jobs = jobs; self.relay = relay
     }
 
-    private enum CodingKeys: String, CodingKey { case action = "do", id, say, quota, bot, memory, bots, groups, msg, images, react, jobs }
+    private enum CodingKeys: String, CodingKey { case action = "do", id, say, quota, bot, memory, bots, groups, msg, images, react, jobs, relay }
 }
 
 /// 群里的一句发言；bot 是空串 = 系统的一行小字
@@ -214,12 +216,15 @@ public struct BotLine: Codable, Identifiable, Equatable, Sendable {
     public var run: String?
     /// 258：这一句对着灵感库里哪一条
     public var item: String?
+    /// 331：传话的小条（RelayStrip 的 rawValue；who 是空串，text 是那个合伙人的名字）
+    public var relay: String?
 
     public init(id: UUID = UUID(), who: String, text: String, at: Date = Date(), rid: String? = nil, seq: Int? = nil, state: String = "",
                 msg: String? = nil, images: [String]? = nil, canReact: Bool? = nil, reaction: String? = nil, run: String? = nil,
-                item: String? = nil) {
+                item: String? = nil, relay: String? = nil) {
         self.id = id; self.who = who; self.text = text; self.at = at; self.rid = rid; self.seq = seq; self.state = state
         self.msg = msg; self.images = images; self.canReact = canReact; self.reaction = reaction; self.run = run; self.item = item
+        self.relay = relay
     }
 }
 

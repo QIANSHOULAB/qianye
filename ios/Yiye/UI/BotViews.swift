@@ -209,6 +209,35 @@ struct BotAvatar: View {
     }
 }
 
+/// 331：传话的小条。居中一枚淡底胶囊：图标 + 一句（转给 X / X 办好了 / X 转来的 / 回给 X）。小书童窗里也用它
+struct RelayStripView: View {
+    let kind: String
+    let name: String
+    @Environment(AppModel.self) private var app
+
+    private static let keys: [RelayStrip: String] = [.to: "relay.to", .toCant: "relay.toCant", .done: "relay.done",
+                                                     .from: "relay.from", .back: "relay.back"]
+
+    var body: some View {
+        let k = RelayStrip(rawValue: kind) ?? .to
+        let who = name.isEmpty ? app.lang.t("relay.someone") : name
+        HStack(spacing: 5) {
+            Image(systemName: k.symbol).font(.system(size: 11, weight: .semibold))
+            Text(app.lang.f(RelayStripView.keys[k] ?? "relay.to", who))
+                .font(.system(size: 12, weight: .medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(Color(k == .done ? Ink.accent : Ink.text2))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background { Capsule().fill(Color(Ink.text3).opacity(0.10)) }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("relay.\(k.rawValue)")
+    }
+}
+
 // ================================================================ 名单
 private struct BotListView: View {
     @Environment(AppModel.self) private var app
@@ -594,7 +623,7 @@ private struct BotBubble: View, Equatable {
         } else if line.who == "he" {
             mine
         } else if line.who.isEmpty {
-            small(line.text)
+            if let k = line.relay { RelayStripView(kind: k, name: line.text) } else { small(line.text) }     // 331
         } else {
             theirs
         }
@@ -638,7 +667,7 @@ private struct BotBubble: View, Equatable {
     }
 
     @ViewBuilder private var theirs: some View {
-        if BotID.isGroup(window) {                                   // 群里：谁说的，头像加名字
+        if BotID.isGroup(window) || line.who != window {             // 群里、331 别人转回来的：谁说的，头像加名字
             HStack(alignment: .top, spacing: 8) {
                 BotAvatar(id: line.who, name: m.name(line.who), size: 28)
                 VStack(alignment: .leading, spacing: 2) {

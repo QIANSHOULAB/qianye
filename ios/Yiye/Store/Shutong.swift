@@ -30,6 +30,9 @@ struct ShutongLine: Codable, Identifiable, Equatable {
     var guide: GuideCard?
     /// ask203：要他点头的卡
     var ask203: ConfirmCard?
+    /// 331：relay 传话的小条（RelayStrip，text 是名字）；bot 别的合伙人说的（by 是它的 id）
+    var relay: String?
+    var by: String?
 }
 
 /// 存在手机里的：聊天记录（最近 200 条）、最近 40 批的快照、这周的清理建议
@@ -452,6 +455,38 @@ final class ShutongModel {
         }
         lines[i].state = "answered"
         act(rep.acts ?? [], mode: "chat", say: (rep.say ?? r.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+        if let rel = rep.relay {                                          // 331：小书童转给了哪个合伙人、它说了什么
+            relayLines(Relay331.origin(rel, rid: r.id))
+            BotsModel.shared.keepCopy(rel.doer, Relay331.copy(rel, his: lines[i].text, rid: r.id))
+        }
+    }
+
+    /// 331：传话的几行进小书童窗（小条、他的话、小书童的话、别的合伙人的话）
+    func relayLines(_ add: [BotLine]) {
+        load()
+        for b in add {
+            var l: ShutongLine
+            if let k = b.relay {
+                l = ShutongLine(who: "relay", text: b.text)
+                l.relay = k
+            } else if b.who == "he" {
+                l = ShutongLine(who: "he", text: b.text)
+                l.state = "answered"
+            } else if b.who == BotID.shutong {
+                l = ShutongLine(who: "say", text: b.text)
+            } else {
+                l = ShutongLine(who: "bot", text: b.text)
+                l.by = b.who
+            }
+            l.at = b.at
+            l.rid = b.rid
+            if let m = b.msg {                                            // 后来那封：同一封寄两回不重复放
+                guard !lines.contains(where: { $0.rid == "relay-" + m }) else { continue }
+                l.rid = "relay-" + m
+            }
+            lines.append(l)
+        }
+        save()
     }
 
     func fullTexts(_ ids: [String]) -> [String: String] {

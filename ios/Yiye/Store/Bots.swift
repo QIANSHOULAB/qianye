@@ -457,6 +457,7 @@ final class BotsModel {
     // ---------------------------------------------------------------- 252 定时活寄进窗的一句
     func post(_ d: ButlerDelivery, files: [String: Data]) {
         load()
+        if d.relay != nil, let lines = Relay331.later(d) { postRelay(d, lines); return }      // 331：别人替他办完了
         guard let line = BotPost.line(d, images: keepPictures(d.images, files)) else { return }
         let id = line.who
         var rows = chats[id] ?? []
@@ -468,6 +469,29 @@ final class BotsModel {
         if let app, app.demo == nil, UIApplication.shared.applicationState != .active, d.bark != true, (d.seq ?? 1) == 1 {
             ButlerNotice.post(title: name(id), body: d.text, id: d.id)
         }
+    }
+
+    /// 331：后来才办完的那封：转出的那个窗里「X 办好了」+ X 说的；X 自己窗里留一份「回给 Y」
+    private func postRelay(_ d: ButlerDelivery, _ lines: [BotLine]) {
+        guard let win = d.bot, let first = lines.last, BotPost.slot(first, in: (chats[win] ?? []).map(\.line)) != nil else { return }
+        chats[win, default: []].append(contentsOf: lines.map { BotRow(line: $0) })
+        if let copy = Relay331.laterCopy(d), let doer = d.relay?.doer { keepCopy(doer, copy) }
+        save()
+        if card(win) == nil { refresh(quiet: true) }
+        if let app, app.demo == nil, UIApplication.shared.applicationState != .active, d.bark != true {
+            ButlerNotice.post(title: d.relay?.doerName ?? name(win), body: d.text, id: d.id)
+        }
+    }
+
+    /// 331：接的那个自己窗里的记录（小书童的进小书童窗）
+    func keepCopy(_ doer: String, _ lines: [BotLine]) {
+        guard !lines.isEmpty else { return }
+        if doer == BotID.shutong {
+            ShutongModel.shared.relayLines(lines)
+            return
+        }
+        chats[doer, default: []].append(contentsOf: lines.map { BotRow(line: $0) })
+        save()
     }
 
     private func keepPictures(_ paths: [String]?, _ files: [String: Data]) -> [String] {
@@ -739,6 +763,12 @@ final class BotsModel {
         let line = BotLine(who: quota ? "" : w.window, text: say, rid: r.id, msg: r.bot?.msg,
                            images: pictures.isEmpty ? nil : pictures, canReact: !quota && r.bot?.msg != nil)
         rows.insert(BotRow(line: line), at: min(at, rows.count))
+        if let rel = r.bot?.relay {                                   // 331：它转给了谁、那边说了什么，接在后面
+            let more = Relay331.origin(rel, rid: r.id).map { BotRow(line: $0) }
+            rows.insert(contentsOf: more, at: min(at + 1, rows.count))
+            let his = w.line.flatMap { l in rows.first { $0.id == l }?.line.text } ?? ""
+            keepCopy(rel.doer, Relay331.copy(rel, his: his, rid: r.id))
+        }
         chats[w.window] = rows
         save()
         if !quota { heardOutside(w.window, name: name(w.window), say: say, r) }
@@ -1031,7 +1061,26 @@ final class BotsModel {
         case "delete":
             fakeReply(rid, stage: "bot", bot: BotReply("delete", id: id, bots: bots.filter { $0.id != id }, groups: groups))
         case "chat":
-            let say = (z ? "好嘞：" : "Aye: ") + (a.text ?? "")
+            let text = a.text ?? ""
+            if text.contains("卸") || text.lowercased().contains("uninstall") {          // 331：转给小书童
+                let rel = BotRelay(to: BotID.shutong, toName: BotsModel.scribeName, from: id, fromName: name(id), ask: text,
+                                   say: z ? "好，交给掌机卸。" : "OK, the handheld will uninstall it.", state: "going")
+                fakeReply(rid, stage: "bot", bot: BotReply("chat", id: id, say: z ? "卸载归小书童管，我让它去。" : "Uninstalling is the scribe’s job. Passing it on.",
+                                                           relay: rel))
+                Task {                                                     // 掌机卸完：后来那封
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    let data: [String: Any] = ["v": 1, "id": "bm-relay-\(rid)", "kind": BotPost.kind, "bot": id, "msg": "r\(rid.prefix(8))",
+                                               "text": z ? "卸了《LIMBO》，腾出 0.1 GB，C: 现在剩 414 GB（44%），存档没删。"
+                                                         : "Uninstalled LIMBO: 0.1 GB freed, 414 GB left on C: (44%). Saves kept.",
+                                               "relay": ["by": BotID.shutong, "byName": BotsModel.scribeName, "from": id, "fromName": self.name(id),
+                                                         "state": "done"], "at": ISOTime.string(Date())]
+                    if let j = try? JSONSerialization.data(withJSONObject: data), let d = try? JSONDecoder().decode(ButlerDelivery.self, from: j) {
+                        self.post(d, files: [:])
+                    }
+                }
+                return
+            }
+            let say = (z ? "好嘞：" : "Aye: ") + text
             fakeReply(rid, stage: "bot", bot: BotReply("chat", id: id, say: say))
         case "react":
             fakeReply(rid, stage: "bot", bot: BotReply("react", id: id, msg: a.msg, react: a.react))

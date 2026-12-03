@@ -300,6 +300,12 @@ paper.green	Sage
 paper.pink	Blush
 paper.white	White
 paper.yellow	Cream
+relay.back	Sent back to %@
+relay.done	%@ is done
+relay.from	From %@
+relay.someone	a partner
+relay.to	Passed to %@
+relay.toCant	Passed to %@ · can’t do it either
 remote.ask	Ask the butler
 remote.black	The picture is black: likely a lock screen or a system prompt. Do it at the machine.
 remote.connecting	Connecting…

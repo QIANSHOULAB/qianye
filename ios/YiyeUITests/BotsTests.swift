@@ -160,6 +160,24 @@ final class BotsTests: XCTestCase {
         shot("335-换成最高")
     }
 
+    // ---------------------------------------------------------------- 331 合伙人传话：转给小书童，结果回到这个窗
+    func testRelayToScribe() {
+        launch("bots", lang: "zh-Hans")
+        tap("bots.row.bdemo0001", "331-点老厨子")
+        type("bots.input", "把 LIMBO 卸了", "331-输入框")
+        tap("bots.send", "331-发送")
+        check(any("relay.to").waitForExistence(timeout: 8), "331-没有「转给」小条", "回话后面该有「转给 小书童」")
+        check(containing("转给 小书童").exists, "331-小条字不对", "")
+        check(containing("好，交给掌机卸。").waitForExistence(timeout: 4), "331-没有小书童的话", "小书童那句该接在后面")
+        check(any("relay.done").waitForExistence(timeout: 8), "331-没有「办好了」", "掌机卸完那封该回到这个窗")
+        check(containing("卸了《LIMBO》").exists, "331-办好了没字", "")
+        shot("331-转给小书童")
+        tap("bots.back", "331-返回名单")
+        tap("bots.row.shutong", "331-点小书童")
+        check(containing("老厨子 转来的").waitForExistence(timeout: 8), "331-小书童窗没留记录", "小书童窗该有「老厨子 转来的」")
+        shot("331-小书童窗的记录")
+    }
+
     // ---------------------------------------------------------------- 2. 拉群、@、陆续到的发言按序
     func testGroupMentionAndOrder() {
         launch("bots")

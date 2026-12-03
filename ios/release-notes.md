@@ -1,3 +1,4 @@
+0.7.60：合伙人学会了甩锅，正经的那种。跟试毒员说「把 LIMBO 卸了」，它不再让你去 @小书童，自己转过去；聊天里出一条「转给 小书童」，小书童的话接在后面，掌机卸完回一条「小书童 办好了」，还在原来那个窗。小书童窗里也留一份「御用试毒员 转来的」。小书童反过来也能转：找它推荐游戏，它交给试毒员。谁都办不了的，只回一句，不踢皮球。Partners now pass jobs to whoever can do them, and the answer comes back to the chat you started in.
 0.7.59：合伙人聊天页顶上多了个档位钮，点开挑 Opus 低到最高，挑哪档这个窗以后就照哪档想，超高、最高会提醒你慢多少；小书童、群里也有。定任务也不用去资料页填表了：跟它说「每天晚上九点推一个游戏」，它先总结给你看、问一句「这样加上？」，你回「行」就加。Pick how hard each partner thinks, right in the chat, and set up recurring tasks just by asking.
 0.7.58：合伙人那页不再半张脸见人。一点开就整页铺满，跟听力一个排场，左上「关」退出，不用再往上推；里面聊天、资料、招白工、灵感库照旧一层层点进去、左上返回。Partners now open full screen, just like Listen — tap Close to leave.
 0.7.57：戴耳机聊天，声音走耳机了。深聊、录音、语音便签的音频会话以前没带蓝牙选项，蓝牙耳机不在可选线路里，声音只能从手机喇叭出来；现在统一一处配，有耳机走耳机，没耳机才走喇叭，中途戴上摘下跟着系统换。Chats and voice notes now play through your headphones when worn, and only fall back to the speaker without them.

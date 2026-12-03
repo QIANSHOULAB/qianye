@@ -267,6 +267,8 @@ struct ShutongBubble: View {
         case "butler": butler
         case "guide": ShutongGuideCard(line: line)           // 197
         case "ask203": ShutongAskCard(line: line)            // 203
+        case "relay": RelayStripView(kind: line.relay ?? "to", name: line.text)     // 331
+        case "bot": partner                                   // 331：小书童转给的合伙人说的
         default:
             if Links.find(line.text).isEmpty {
                 Text(line.text)
@@ -345,6 +347,21 @@ struct ShutongBubble: View {
         LinkText(line.text, color: Ink.text, titles: .of(t))
             .padding(.trailing, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 331：别的合伙人在小书童窗里说的：头像加名字，跟群里一个样子
+    private var partner: some View {
+        let id = line.by ?? ""
+        let name = BotsModel.shared.name(id)
+        return HStack(alignment: .top, spacing: 8) {
+            BotAvatar(id: id, name: name, size: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(Ink.text3))
+                LinkText(line.text, color: Ink.text, titles: .of(t))
+            }
+        }
+        .padding(.trailing, 32)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var receipt: some View {
