@@ -130,11 +130,7 @@ final class OpenSpeedTests: XCTestCase {
         _ = open(empty)
         backToList()
         _ = open(bot)
-        let title = any("bots.title")                                // 拽着顶上那条把半屏拉满
-        if title.waitForExistence(timeout: 4) {
-            title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)))
-        }
+        // 330 起整页盖满，不用再拽顶上那条拉满
         sleep(1)
         var tops = 0
         var scroll: [String: Double] = [:]

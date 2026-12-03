@@ -104,7 +104,7 @@ final class SendSpeedTests: XCTestCase {
         return (parse(worst)["max"] ?? -1, worst)
     }
 
-    /// 点开试毒员的窗、把半屏拉满 → 输入框
+    /// 点开试毒员的窗 → 输入框
     private func openTaster(_ tag: String) -> XCUIElement {
         let row = any("bots.row.\(bot)")
         if !row.waitForExistence(timeout: 60) { shot("287-\(tag)-名单里没有试毒员") }
@@ -114,11 +114,7 @@ final class SendSpeedTests: XCTestCase {
         let input = any("bots.input")
         if !input.waitForExistence(timeout: 12) { shot("287-\(tag)-没进窗") }
         XCTAssertTrue(input.exists, "287-没进试毒员的窗")
-        let title = any("bots.title")                                // 拽着顶上那条把半屏拉满
-        if title.waitForExistence(timeout: 4) {
-            title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)))
-        }
+        // 330 起合伙人整页盖满，不用再拽顶上那条拉满（一拽就点进资料页了）
         sleep(2)
         shot("287-\(tag)-试毒员的窗")
         return input
