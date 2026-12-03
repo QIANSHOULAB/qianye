@@ -240,14 +240,9 @@ final class ListGestureTests: XCTestCase {
     func testSwipeShortSnapsBack() {
         launch()
         let r = row("Tomorrow")
-        drag(r, 0.4)
-        // 慢模拟器上偶发：系统带着 0 位移来问，识别器不起手，松手算点开了便签（340 CI）。没起手就退回去重拖，要的是「起了手、没过线」
-        for _ in 0..<2 where !lastSwipe.hasPrefix("ended") {
-            let back = app.buttons["Notes"]
-            if back.waitForExistence(timeout: 3) { back.tap() }
-            drag(row("Tomorrow"), 0.4)
-        }
-        check(lastSwipe.hasPrefix("ended"), "160-0-右滑没起手", "拖了三次识别器都没起手（右滑：\(lastSwipe)）")
+        // 起点放在三成处：模拟器上从最左边起手拖不到一半时，识别器带着 0 位移来问、起不了手（340 量的）
+        drag(r, 0.4, fromX: 0.3)
+        check(lastSwipe.hasPrefix("ended"), "160-0-右滑没起手", "识别器没起手（右滑：\(lastSwipe)）")
         check(r.waitForExistence(timeout: 2) && r.exists, "160-1-四成扔了", "拖到四成松手，这条不该扔（右滑：\(lastSwipe)）")
         check(!app.buttons["Trash"].exists, "160-2-停成了半开", "线内松手应该弹回去，不该露出「Trash」等着点")
         sleep(1)
