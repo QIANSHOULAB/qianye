@@ -1,0 +1,46 @@
+hang 1s
+  0 SwiftUI $s7SwiftUI20FocusGroupIdentifierOwxx +20
+  1 SwiftUI $s7SwiftUI7ToolbarO11BarLocationOWOh +36
+  2 SwiftUI $sSo16UINavigationItemC7SwiftUIE18adoptSystemUpdates33_9FEFF64B5B735CA46CE24D63DF5C11D3LL_7updates11forceUpdate06isFromcD0yAB_AC7ToolbarO0G0VS2btF +204
+  3 SwiftUI $s7SwiftUI13ToolbarBridgeC12adoptUpdates33_A409749AC298CF150D90E447BB4FA064LL_17hostingController7contextyAA0C0O0F0V_AA09UIHostingO0Cyqd__GAI13UpdateContextVtAA4ViewRd__lF +772
+  4 SwiftUI $s7SwiftUI13ToolbarBridgeC20preferencesDidChange_17hostingControlleryAA16PreferenceValuesV_AA09UIHostingI0Cyqd__GtAA4ViewRd__lF +156
+  5 SwiftUI $s7SwiftUI19UIHostingControllerC20preferencesDidChangeyyAA16PreferenceValuesVF +520
+  6 SwiftUI $s7SwiftUI14_UIHostingViewC20preferencesDidChangeyyF +596
+  7 SwiftUICore $s7SwiftUI9ViewGraphC13updateOutputs33_7D9EDEF832940A362646A6E979F296C8LL5asyncySb_tF0E0L_yyFTf0snnss_n +304
+  8 SwiftUICore $s7SwiftUI9ViewGraphC13updateOutputs2atyAA4TimeV_tF +456
+  9 SwiftUICore $s7SwiftUI25ViewGraphRootValueUpdaterPAAE6render8interval17updateDisplayList15targetTimestampySd_SbAA4TimeVSgtFyyXEfU_ +712
+  10 SwiftUICore $s7SwiftUI25ViewGraphRootValueUpdaterPAAE6render8interval17updateDisplayList15targetTimestampySd_SbAA4TimeVSgtF +460
+  11 UIKitCore block_destroy_helper.37 +2896
+  12 SwiftUI $s7SwiftUI14_UIHostingViewC14layoutSubviewsyyF +80
+  13 SwiftUI $s7SwiftUI14_UIHostingViewC14layoutSubviewsyyFTo +32
+  14 UIKitCore block_destroy_helper.13 +9888
+  15 UIKitCore block_destroy_helper.13 +10824
+  16 UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:] +2648
+  17 QuartzCore _ZN2CA5Layer15perform_update_EPS0_P7CALayerjNS_17LayerUpdateReasonEPNS_11TransactionE +456
+  18 QuartzCore _ZN2CA5Layer17update_if_needed_EPNS_11TransactionENS_17LayerUpdateReasonE +600
+  19 QuartzCore _ZN2CA5Layer28layout_and_display_if_neededEPNS_11TransactionE +156
+  20 QuartzCore _ZN2CA7Context18commit_transactionEPNS_11TransactionEdPd +560
+  21 QuartzCore _ZN2CA11Transaction6commitEv +632
+  22 QuartzCore _ZN2CA11Transaction25flush_as_runloop_observerEb +68
+  23 UIKitCore _UIApplicationFlushCATransaction +48
+  24 UIKitCore __setupUpdateSequence_block_invoke_2 +372
+  25 UIKitCore _UIUpdateSequenceRunNext +120
+  26 UIKitCore schedulerStepScheduledMainSectionContinue +56
+  27 UpdateCycle _ZN2UC10DriverCore18continueProcessingEv +80
+  28 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__ +24
+  29 CoreFoundation __CFRunLoopDoSource0 +168
+  30 CoreFoundation __CFRunLoopDoSources0 +312
+  31 CoreFoundation __CFRunLoopRun +760
+  32 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  33 GraphicsServices GSEventRunModal +116
+  34 UIKitCore -[UIApplication _run] +776
+  35 UIKitCore UIApplicationMain +120
+  36 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  37 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  38 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  39 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  40 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  41 0x10508f0e4
+  42 0x1052144e4
+  43 0x0
+back after 1.4s
