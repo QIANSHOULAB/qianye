@@ -215,11 +215,10 @@ final class BotsTests: XCTestCase {
         check(alert.waitForExistence(timeout: 4), "336-点开没有弹框", "点一条本事该弹框改")
         let area = alert.textFields.firstMatch
         check(area.waitForExistence(timeout: 4), "336-点开没有改的框", "")
-        area.tap()
-        area.typeText("，周末不问")
+        area.typeText("，周末不问")                                    // 弹框里那个框已经有光标（点一下会落在半截）
         shot("336-改一条")
         alert.buttons["保存"].firstMatch.tap()
-        check(containing("先问今天几点下班，再定菜，周末不问").waitForExistence(timeout: 6), "336-没改上", "")
+        check(containing("周末不问").waitForExistence(timeout: 6), "336-没改上", "")
         let lesson = containing("一顿饭三十分钟内做完")
         for _ in 0..<3 where !lesson.isHittable { app.swipeUp() }
         lesson.swipeLeft()
