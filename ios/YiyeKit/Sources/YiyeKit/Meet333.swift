@@ -59,6 +59,7 @@ public enum Meet333 {
         case "chief": return "person.crop.circle.badge.checkmark"
         case "warn": return "exclamationmark.circle"
         case "stop": return "pause.circle"
+        case "skill": return "book.closed"                    // 336 本事本记下一条
         default: return "person.2"
         }
     }

@@ -183,6 +183,8 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     public var relay: BotRelay?
     /// 333（v3.35）：这一句是在哪个群里说的（开会时掌机后来装好）；有它就进那个群，bot 是说话的那个
     public var group: String?
+    /// 336（v3.36）："skill" = 一行小条（「记下了：…」「本事本整理过，合并了 N 条」），进它的窗或 group 那个群
+    public var strip: String?
     public init(v: Int = Butler.version, id: String, kind: String = "listen", title: String? = nil, text: String,
                 audio: String?, marks: [ListenMark]?, folder: String? = nil, at: String? = nil, note: String? = nil, request: String? = nil,
                 voice: ListenVoice? = nil, trans: ListenTrans? = nil) {

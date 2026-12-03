@@ -1531,6 +1531,23 @@
         }
       }
     },
+    "bots.noSkills": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing the first draft. Check back in a minute."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一版在写，过会儿再来翻"
+          }
+        }
+      }
+    },
     "bots.persona": {
       "extractionState": "manual",
       "localizations": {
@@ -1646,6 +1663,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "收拾便签，掌机的活交给掌机"
+          }
+        }
+      }
+    },
+    "bots.skillEdit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改这条"
+          }
+        }
+      }
+    },
+    "bots.skillSource": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出处：%@"
+          }
+        }
+      }
+    },
+    "bots.skillTidied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidied: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整理过：%@"
+          }
+        }
+      }
+    },
+    "bots.skills": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skills"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本事"
           }
         }
       }
@@ -7579,6 +7664,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销了，跟没动过一样"
+          }
+        }
+      }
+    },
+    "skill.bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的标准"
+          }
+        }
+      }
+    },
+    "skill.check": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before handing in"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "交活前自查"
+          }
+        }
+      }
+    },
+    "skill.how": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做法"
+          }
+        }
+      }
+    },
+    "skill.lesson": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesson"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "挨过的说"
           }
         }
       }

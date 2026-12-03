@@ -94,6 +94,7 @@ bots.newTitle	招白工
 bots.noAnswer	没等到回话
 bots.noJobs	还没有。聊天里跟它说「每天晚上 9 点给我……」，它复述一遍，你回「对」。
 bots.noMemory	还没记什么
+bots.noSkills	第一版在写，过会儿再来翻
 bots.persona	人设
 bots.personaHint	脾气和规矩，想写多长写多长
 bots.picture	图
@@ -101,6 +102,10 @@ bots.placeholder	说点什么
 bots.save	保存
 bots.saved	改好了
 bots.scribeDesc	收拾便签，掌机的活交给掌机
+bots.skillEdit	改这条
+bots.skillSource	出处：%@
+bots.skillTidied	整理过：%@
+bots.skills	本事
 bots.style	文案风格
 bots.styleHint	它怎么说话、怎么写字。整段贴进来就行
 bots.styleLong	文案风格太长了：%@ 字，最多 8000
@@ -450,6 +455,10 @@ shutong.tidyOne	收拾：%@
 shutong.trashIt	照扔
 shutong.undo	撤销这一批
 shutong.undone	撤销了，跟没动过一样
+skill.bar	你的标准
+skill.check	交活前自查
+skill.how	做法
+skill.lesson	挨过的说
 sort.new	新改的在前
 sort.old	老的在前
 sort.title	排序

@@ -26,6 +26,8 @@ struct BotProfile: Equatable {
     /// 259 文案风格
     var style: String = ""
     var memory: [BotMemo]
+    /// 336 本事本（老大管家不带 = nil）
+    var skills: BotSkills? = nil
 }
 
 /// 252：提醒点进来要看的那一句（信还在路上就等它到，一分钟）
@@ -121,6 +123,7 @@ final class BotsModel {
     @ObservationIgnored private var loaded = false
     /// 截图、UI 测试用的假大管家记着的记忆
     @ObservationIgnored private var demoMemory: [String: [BotMemo]] = [:]
+    @ObservationIgnored private var demoSkills: [String: BotSkills] = [:]
     @ObservationIgnored private var demoJobs: [String: [BotJob]] = [:]
 
     private var zh: Bool { app?.lang.isZh ?? true }
@@ -321,6 +324,22 @@ final class BotsModel {
         send(BotAsk("forget", id: id, text: memo.text), window: id)
     }
 
+    /// 336：本事本左滑删一条（先从屏上拿掉，大管家回来的为准）
+    func deleteSkill(_ id: String, _ item: BotSkill) {
+        if var p = profiles[id], var s = p.skills { s.items.removeAll { $0 == item }; p.skills = s; profiles[id] = p }
+        send(BotAsk("skill-delete", id: id, text: item.text), window: id)
+    }
+
+    /// 336：本事本点开改一条
+    func editSkill(_ id: String, _ item: BotSkill, to text: String) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, t != item.text else { return }
+        if var p = profiles[id], var s = p.skills, let i = s.items.firstIndex(of: item) {
+            s.items[i].text = t; s.items[i].struck = nil; p.skills = s; profiles[id] = p
+        }
+        send(BotAsk("skill-edit", id: id, text: item.text, skill: t), window: id)
+    }
+
     func createGroup() {
         let d = newGroup
         guard !busy.contains("newGroup"), d.ready else { return }
@@ -457,6 +476,7 @@ final class BotsModel {
     // ---------------------------------------------------------------- 252 定时活寄进窗的一句
     func post(_ d: ButlerDelivery, files: [String: Data]) {
         load()
+        if let s = Skill336.stripLine(d) { postStrip(s.window, s.line); return }            // 336：「记下了：…」一行小条
         if let g = Meet333.groupLines(d) { postGroup(d, g.window, g.lines); return }      // 333：开会时后来办完的，进群
         if d.relay != nil, let lines = Relay331.later(d) { postRelay(d, lines); return }      // 331：别人替他办完了
         guard let line = BotPost.line(d, images: keepPictures(d.images, files)) else { return }
@@ -494,6 +514,16 @@ final class BotsModel {
         if let app, app.demo == nil, UIApplication.shared.applicationState != .active, d.bark != true {
             ButlerNotice.post(title: name(win), body: d.text, id: d.id)
         }
+    }
+
+    /// 336：本事本记下一条 / 整理过：它的窗（或那个群）里一行小条；同一封寄两回不重复放
+    private func postStrip(_ win: String, _ line: BotLine) {
+        let rows = chats[win] ?? []
+        if let msg = line.msg, rows.contains(where: { $0.line.msg == msg }) { return }
+        chats[win, default: []].append(BotRow(line: line))
+        save()
+        if card(win) == nil && group(win) == nil { refresh(quiet: true) }
+        if profiles[win] != nil, !BotID.isGroup(win) { askProfile(win) }          // 资料页开着：本事本跟着新
     }
 
     /// 331：接的那个自己窗里的记录（小书童的进小书童窗）
@@ -568,7 +598,7 @@ final class BotsModel {
         if let b = r.bot?.bots ?? r.group?.bots { bots = b }
         if let g = r.bot?.groups ?? r.group?.groups { groups = g }
         if let id = r.bot?.id, let b = r.bot?.bot {
-            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [])
+            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [], skills: r.bot?.skills)
         }
         newError[made.page] = nil
         switch made {
@@ -729,7 +759,7 @@ final class BotsModel {
                 if w.window == "list" { listError = failure(r) }
             } else {
                 app?.show(failure(r))
-                if w.action == "forget" { askProfile(w.window) }
+                if ["forget", "skill-delete", "skill-edit"].contains(w.action) { askProfile(w.window) }
             }
             return
         }
@@ -738,7 +768,7 @@ final class BotsModel {
         if let bots { self.bots = bots }
         if let groups { self.groups = groups }
         if let id = r.bot?.id, let b = r.bot?.bot {
-            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [])
+            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [], skills: r.bot?.skills)
         }
         switch w.action {
         case "delete":
@@ -893,6 +923,12 @@ final class BotsModel {
         bots = [BotCard(id: BotID.shutong, name: BotsModel.scribeName, desc: "", builtin: true), cook, money]
         groups = [BotGroup(id: "gdemo0001", name: z ? "晚饭群" : "Dinner club", members: [cook.id, money.id])]
         demoMemory[cook.id] = [BotMemo(date: "2026-11-28", text: z ? "他不吃香菜" : "No cilantro for him")]
+        demoSkills[cook.id] = BotSkills(line: z ? "这行活：给他定晚饭" : "The trade: his dinners", items: [      // 336
+            BotSkill(kind: "做法", date: "2026-12-03", text: z ? "先问今天几点下班，再定菜" : "Ask when his shift ends, then pick"),
+            BotSkill(kind: "标准", date: "2026-12-03", text: z ? "一顿饭三十分钟内做完" : "Dinner done in thirty minutes"),
+            BotSkill(kind: "自查", date: "2026-12-03", text: z ? "菜单里有香菜吗？" : "Any cilantro on the list?"),
+            BotSkill(kind: "经验", date: "2026-12-01", text: z ? "他嫌菜名太长" : "Dish names too long for him", struck: true),
+            BotSkill(kind: "经验", date: "2026-12-03", text: z ? "他嫌菜谱太长，下回三行以内" : "Recipes too long: three lines next time")])
         chats = ["gdemo0001": [BotRow(line: BotLine(who: "he", text: z ? "周末吃什么" : "Weekend dinner?", state: "answered")),
                                BotRow(line: BotLine(who: cook.id, text: z ? "包饺子。" : "Dumplings."))]]
     }
@@ -1063,14 +1099,20 @@ final class BotsModel {
             demoMemory[nid] = [BotMemo(date: "2026-11-28", text: z ? "他爱喝茶" : "He likes tea"),
                                BotMemo(date: "2026-11-28", text: z ? "周日他值班" : "On shift Sunday")]
             fakeReply(rid, stage: "bot", bot: BotReply("new", id: nid, bot: b, memory: demoMemory[nid], bots: bots + [b], groups: groups))
-        case "edit", "forget", "memory":
+        case "edit", "forget", "memory", "skill-delete", "skill-edit":
             guard var b = card(id) else { fakeReply(rid, stage: "bot", ok: false, error: "?"); return }
             if a.action == "edit" { b.name = a.name ?? b.name; b.desc = a.desc ?? b.desc; b.persona = a.persona; b.style = a.style }
             if a.action == "forget" { demoMemory[id]?.removeAll { $0.text == a.text } }
+            if a.action == "skill-delete" { demoSkills[id]?.items.removeAll { $0.text == a.text } }               // 336
+            if a.action == "skill-edit", let i = demoSkills[id]?.items.firstIndex(where: { $0.text == a.text }) {
+                demoSkills[id]?.items[i].text = a.skill ?? ""
+                demoSkills[id]?.items[i].struck = nil
+            }
             b.persona = b.persona ?? profiles[id]?.persona ?? (id == BotID.shutong ? "" : z ? "嘴碎，热心。" : "Chatty and kind.")
             b.style = b.style ?? profiles[id]?.style ?? ""
             let list = bots.map { $0.id == id ? b : $0 }
-            fakeReply(rid, stage: "bot", bot: BotReply(a.action, id: id, bot: b, memory: demoMemory[id] ?? [], bots: list, groups: groups))
+            fakeReply(rid, stage: "bot", bot: BotReply(a.action, id: id, bot: b, memory: demoMemory[id] ?? [], bots: list, groups: groups,
+                                                       skills: id == BotID.shutong ? nil : demoSkills[id] ?? BotSkills()))
         case "delete":
             fakeReply(rid, stage: "bot", bot: BotReply("delete", id: id, bots: bots.filter { $0.id != id }, groups: groups))
         case "chat":
@@ -1095,6 +1137,18 @@ final class BotsModel {
             }
             let say = (z ? "好嘞：" : "Aye: ") + text
             fakeReply(rid, stage: "bot", bot: BotReply("chat", id: id, say: say))
+            if text.contains("以后") || text.lowercased().contains("from now on") {            // 336：挨了说，记进本事本
+                let lesson = z ? "他嫌太啰嗦，下回三句以内" : "Too wordy for him: three sentences next time"
+                demoSkills[id, default: BotSkills()].items.append(BotSkill(kind: "经验", date: "2026-12-03", text: lesson))
+                Task {
+                    try? await Task.sleep(nanoseconds: 900_000_000)
+                    let data: [String: Any] = ["v": 1, "id": "bm-skill-\(rid)", "kind": BotPost.kind, "bot": id, "msg": "k\(rid.prefix(8))",
+                                               "text": (z ? "记下了：" : "Noted: ") + lesson, "strip": "skill", "at": ISOTime.string(Date())]
+                    if let j = try? JSONSerialization.data(withJSONObject: data), let d = try? JSONDecoder().decode(ButlerDelivery.self, from: j) {
+                        self.post(d, files: [:])
+                    }
+                }
+            }
         case "react":
             fakeReply(rid, stage: "bot", bot: BotReply("react", id: id, msg: a.msg, react: a.react))
         case "jobs", "job-on", "job-off", "job-delete":

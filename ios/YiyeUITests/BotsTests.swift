@@ -192,6 +192,38 @@ final class BotsTests: XCTestCase {
         shot("333-开会")
     }
 
+    /// 336：挨了说，聊天里一行「记下了」；资料页「本事」一栏：按类列、划掉的变淡、点开改、左滑删
+    func testSkills() {
+        launch("bots", lang: "zh-Hans")
+        tap("bots.row.bdemo0001", "336-点老厨子")
+        type("bots.input", "以后菜谱短一点", "336-输入框")
+        tap("bots.send", "336-发送")
+        check(containing("记下了：他嫌太啰嗦").waitForExistence(timeout: 8), "336-没有记下了", "挨了说该冒一行「记下了：…」")
+        shot("336-记下了")
+        tap("bots.title", "336-点名字")
+        let first = containing("先问今天几点下班")
+        check(reach(first), "336-没有本事", "资料页该列出本事本")
+        check(containing("他嫌太啰嗦，下回三句以内").exists, "336-新记的没进资料页", "")
+        check(any("bots.skills.foot").exists, "336-没有这行活", "本事一栏底下该写「这行活：…」")
+        shot("336-本事")
+        for _ in 0..<3 where !first.isHittable { app.swipeUp() }
+        first.tap()
+        let field = app.textFields["bots.skill.field"].firstMatch
+        let area = field.exists ? field : app.textViews["bots.skill.field"].firstMatch
+        check(area.waitForExistence(timeout: 4), "336-点开没有改的框", "")
+        area.typeText("，周末不问")
+        shot("336-改一条")
+        app.buttons["保存"].firstMatch.tap()
+        check(containing("先问今天几点下班，再定菜，周末不问").waitForExistence(timeout: 6), "336-没改上", "")
+        let lesson = containing("一顿饭三十分钟内做完")
+        for _ in 0..<3 where !lesson.isHittable { app.swipeUp() }
+        lesson.swipeLeft()
+        let del = app.buttons["删除"].firstMatch
+        check(del.waitForExistence(timeout: 4), "336-左滑没出删除", "")
+        del.tap()
+        check(lesson.waitForNonExistence(timeout: 6), "336-没删掉", "")
+    }
+
     // ---------------------------------------------------------------- 2. 拉群、@、陆续到的发言按序
     func testGroupMentionAndOrder() {
         launch("bots")

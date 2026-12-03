@@ -106,16 +106,18 @@ public struct BotAsk: Codable, Equatable, Sendable {
     public var job: String?
     /// 259 new / edit：文案风格（不带 = 不动，空串 = 清掉）
     public var style: String?
+    /// 336（v3.36）skill-edit：这一条改成什么（text 是原来那条）
+    public var skill: String?
 
     public init(_ action: String, id: String? = nil, name: String? = nil, desc: String? = nil, persona: String? = nil, gear: String? = nil,
                 text: String? = nil, history: [BotTalk]? = nil, members: [String]? = nil, chief: String? = nil, to: String? = nil,
-                msg: String? = nil, react: String? = nil, job: String? = nil, style: String? = nil) {
+                msg: String? = nil, react: String? = nil, job: String? = nil, style: String? = nil, skill: String? = nil) {
         self.action = action; self.id = id; self.name = name; self.desc = desc; self.persona = persona; self.gear = gear
         self.text = text; self.history = (history?.isEmpty ?? true) ? nil : history; self.members = members; self.chief = chief; self.to = to
-        self.msg = msg; self.react = react; self.job = job; self.style = style
+        self.msg = msg; self.react = react; self.job = job; self.style = style; self.skill = skill
     }
 
-    private enum CodingKeys: String, CodingKey { case action = "do", id, name, desc, persona, gear, text, history, members, chief, to, msg, react, job, style }
+    private enum CodingKeys: String, CodingKey { case action = "do", id, name, desc, persona, gear, text, history, members, chief, to, msg, react, job, style, skill }
 }
 
 /// 回信里 `bot` 那一块（stage = bot）
@@ -136,15 +138,17 @@ public struct BotReply: Codable, Equatable, Sendable {
     public var jobs: [BotJob]?
     /// 331（v3.34）：它把这件事转给了谁、那边说了什么（见 Relay331.swift）
     public var relay: BotRelay?
+    /// 336（v3.36）：它的本事本（memory / new / edit / skill-delete / skill-edit 的回信带）
+    public var skills: BotSkills?
 
     public init(_ action: String, id: String? = nil, say: String? = nil, quota: Bool? = nil, bot: BotCard? = nil, memory: [BotMemo]? = nil,
                 bots: [BotCard]? = nil, groups: [BotGroup]? = nil, msg: String? = nil, images: [String]? = nil, react: String? = nil,
-                jobs: [BotJob]? = nil, relay: BotRelay? = nil) {
+                jobs: [BotJob]? = nil, relay: BotRelay? = nil, skills: BotSkills? = nil) {
         self.action = action; self.id = id; self.say = say; self.quota = quota; self.bot = bot; self.memory = memory; self.bots = bots; self.groups = groups
-        self.msg = msg; self.images = images; self.react = react; self.jobs = jobs; self.relay = relay
+        self.msg = msg; self.images = images; self.react = react; self.jobs = jobs; self.relay = relay; self.skills = skills
     }
 
-    private enum CodingKeys: String, CodingKey { case action = "do", id, say, quota, bot, memory, bots, groups, msg, images, react, jobs, relay }
+    private enum CodingKeys: String, CodingKey { case action = "do", id, say, quota, bot, memory, bots, groups, msg, images, react, jobs, relay, skills }
 }
 
 /// 群里的一句发言；bot 是空串 = 系统的一行小字

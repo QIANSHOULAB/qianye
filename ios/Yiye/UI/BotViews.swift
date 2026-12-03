@@ -1048,6 +1048,9 @@ private struct BotProfileView: View {
     @State private var filled = ""
     @State private var filledStyle = ""
     @State private var asking = false
+    /// 336：点开改的那条
+    @State private var editing: BotSkill?
+    @State private var editText = ""
 
     private var t: Lang { app.lang }
     private var m: BotsModel { BotsModel.shared }
@@ -1086,6 +1089,7 @@ private struct BotProfileView: View {
                     }
                 }
                 if !scribe { jobsSection }
+                if !scribe { skillsSection(profile) }
                 Section(t.t("bots.memory")) {
                     if let profile {
                         if profile.memory.isEmpty { Text(t.t("bots.noMemory")).foregroundStyle(Color(Ink.text3)) }
@@ -1108,6 +1112,15 @@ private struct BotProfileView: View {
             }
             .scrollContentBackground(.hidden)
         }
+        .alert(t.t("bots.skillEdit"), isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            TextField("", text: $editText, axis: .vertical).accessibilityIdentifier("bots.skill.field")
+            Button(t.t("common.cancel"), role: .cancel) { editing = nil }
+            Button(t.t("bots.save")) {
+                if let e = editing { m.editSkill(id, e, to: editText) }
+                editing = nil
+            }
+            .accessibilityIdentifier("bots.skill.save")
+        }
         .confirmationDialog(t.f("bots.fireAsk", m.name(id)), isPresented: $asking, titleVisibility: .visible) {
             Button(t.t("bots.fireYes"), role: .destructive) { m.delete(id) }
             Button(t.t("common.cancel"), role: .cancel) {}
@@ -1124,6 +1137,41 @@ private struct BotProfileView: View {
             Text(t.t("bots.style"))
         } footer: {
             if let long { Text(t.f("bots.styleLong", String(long))).foregroundStyle(Color(Ink.danger)) }
+        }
+    }
+
+    /// 336：本事本。一条一行：那句话，底下小字「类别 · 月-日」；被顶掉的划掉变淡。左滑删，点开改。
+    /// 头上一句「这行活：……」，脚下一行整理过 / 出处（有才写）
+    @ViewBuilder private func skillsSection(_ profile: BotProfile?) -> some View {
+        Section {
+            if let profile {
+                let items = Skill336.sorted(profile.skills)
+                if items.isEmpty { Text(t.t("bots.noSkills")).font(.system(size: 14)).foregroundStyle(Color(Ink.text3)) }
+                ForEach(items) { item in
+                    Button {
+                        editText = item.text
+                        editing = item
+                    } label: {
+                        SkillRow(item: item, kind: t.t(Skill336.kindKey(item.kind)))
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing) {
+                        Button(t.t("note.delete"), role: .destructive) { m.deleteSkill(id, item) }
+                    }
+                }
+            } else {
+                Text(t.t("bots.loading")).foregroundStyle(Color(Ink.text3))
+            }
+        } header: {
+            Text(t.t("bots.skills"))
+        } footer: {
+            let s = profile?.skills
+            let foot = [s?.line, s?.tidied.map { t.f("bots.skillTidied", $0) }, s?.source.map { t.f("bots.skillSource", $0) }]
+                .compactMap { $0 }.filter { !$0.isEmpty }
+            if !foot.isEmpty {
+                Text(foot.joined(separator: "\n")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
+                    .accessibilityIdentifier("bots.skills.foot")
+            }
         }
     }
 
@@ -1165,6 +1213,25 @@ private struct BotProfileView: View {
         style = m.profiles[id]?.style ?? ""
         filled = persona
         filledStyle = style
+    }
+}
+
+/// 336：本事本的一条
+private struct SkillRow: View {
+    let item: BotSkill
+    let kind: String
+
+    var body: some View {
+        let gone = item.struck == true
+        VStack(alignment: .leading, spacing: 2) {
+            Text(item.text).font(.system(size: 15)).foregroundStyle(Color(gone ? Ink.text3 : Ink.text)).strikethrough(gone)
+            Text(item.date.isEmpty ? kind : kind + " · " + Skill336.shortDate(item.date))
+                .font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("bots.skill")
     }
 }
 

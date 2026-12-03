@@ -94,6 +94,7 @@ bots.newTitle	Hire one
 bots.noAnswer	No answer.
 bots.noJobs	None yet. In chat, tell it “每天晚上 9 点给我……”, then answer “对” to save it.
 bots.noMemory	Nothing yet
+bots.noSkills	Writing the first draft. Check back in a minute.
 bots.persona	Persona
 bots.personaHint	Temper and rules, as long as you like
 bots.picture	Picture
@@ -101,6 +102,10 @@ bots.placeholder	Say something
 bots.save	Save
 bots.saved	Saved.
 bots.scribeDesc	Tidies notes; hands chores to the handheld
+bots.skillEdit	Edit
+bots.skillSource	From: %@
+bots.skillTidied	Tidied: %@
+bots.skills	Skills
 bots.style	Writing style
 bots.styleHint	How it talks and writes. Paste the whole thing.
 bots.styleLong	Style too long: %@ characters, 8000 max.
@@ -450,6 +455,10 @@ shutong.tidyOne	Tidy: %@
 shutong.trashIt	Toss them
 shutong.undo	Undo this batch
 shutong.undone	Undone. Like it never happened.
+skill.bar	Your bar
+skill.check	Before handing in
+skill.how	How
+skill.lesson	Lesson
 sort.new	Newest edits
 sort.old	Oldest edits
 sort.title	Sort
