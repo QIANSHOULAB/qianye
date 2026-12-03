@@ -1004,6 +1004,74 @@
         }
       }
     },
+    "bots.gear.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gear"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "档位"
+          }
+        }
+      }
+    },
+    "bots.gear.slow.max": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinks hardest, several times slower, eats quota"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想到头，回话慢好几倍，费额度"
+          }
+        }
+      }
+    },
+    "bots.gear.slow.xhigh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinks harder, about twice as slow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想得更深，回话慢一倍左右"
+          }
+        }
+      }
+    },
+    "bots.gear.switched": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switched to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换成 %@"
+          }
+        }
+      }
+    },
     "bots.gone": {
       "extractionState": "manual",
       "localizations": {

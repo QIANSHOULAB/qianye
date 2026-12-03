@@ -63,6 +63,10 @@ bots.empty	No chat yet. Say hi.
 bots.fireAsk	Fire “%@”?
 bots.fireYes	Fire
 bots.forget	Forget
+bots.gear.label	Gear
+bots.gear.slow.max	Thinks hardest, several times slower, eats quota
+bots.gear.slow.xhigh	Thinks harder, about twice as slow
+bots.gear.switched	Switched to %@
 bots.gone	Gone
 bots.groupEmpty	Talk. @ someone to pick who answers.
 bots.groupLong	Group name too long: %@ characters, 20 max.

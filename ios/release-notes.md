@@ -1,3 +1,4 @@
+0.7.59：合伙人聊天页顶上多了个档位钮，点开挑 Opus 低到最高，挑哪档这个窗以后就照哪档想，超高、最高会提醒你慢多少；小书童、群里也有。定任务也不用去资料页填表了：跟它说「每天晚上九点推一个游戏」，它先总结给你看、问一句「这样加上？」，你回「行」就加。Pick how hard each partner thinks, right in the chat, and set up recurring tasks just by asking.
 0.7.58：合伙人那页不再半张脸见人。一点开就整页铺满，跟听力一个排场，左上「关」退出，不用再往上推；里面聊天、资料、招白工、灵感库照旧一层层点进去、左上返回。Partners now open full screen, just like Listen — tap Close to leave.
 0.7.57：戴耳机聊天，声音走耳机了。深聊、录音、语音便签的音频会话以前没带蓝牙选项，蓝牙耳机不在可选线路里，声音只能从手机喇叭出来；现在统一一处配，有耳机走耳机，没耳机才走喇叭，中途戴上摘下跟着系统换。Chats and voice notes now play through your headphones when worn, and only fall back to the speaker without them.
 0.7.56：机器人窗不再一点输入框就卡死。带图、带网址的长消息（试毒员端上来那种）挨着输入框时，键盘一弹整窗来回排版停不下来，现在只排最后一截、一次排好；发一句只算新的那一行，存记录挪到后台，点完马上能再点。ONE 自己装了个看门狗：卡过半秒就记下在哪、刚点了什么，寄给大管家；一天卡过 3 回，大管家自己派单来修。Bot chats no longer freeze when the keyboard comes up next to big picture posts, and ONE now reports its own hiccups.

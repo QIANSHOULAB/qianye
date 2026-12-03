@@ -42,6 +42,7 @@ struct ShutongSheet: View {
                     .onTapGesture { typing = false; BotsModel.shared.scribeProfile() }
                     .accessibilityIdentifier("shutong.title")
                     .accessibilityIdentifier("shutong.title")
+                BotGearMenu(window: BotID.shutong)                                       // 335
                 Spacer()
                 // 250：别的机器人、群、建新的
                 Button { typing = false; BotsModel.shared.listFromScribe() } label: {

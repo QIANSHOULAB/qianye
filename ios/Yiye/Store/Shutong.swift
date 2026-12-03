@@ -397,8 +397,9 @@ final class ShutongModel {
     private func askChat(text: String, line: UUID, round: Int, full: [String: String]?) {
         guard let app else { return }
         let rid = UUID().uuidString
-        let ask = ShutongAsk(mode: "chat", round: round, notes: catalog(), folders: folderInfo(), full: full,
+        var ask = ShutongAsk(mode: "chat", round: round, notes: catalog(), folders: folderInfo(), full: full,
                              history: history().dropLast().map { $0 }, autoFolders: allFolders().filter(\.auto).count)
+        ask.gear = BotsModel.shared.gears[BotID.shutong]                       // 335：聊天窗上选的档位
         let req = ButlerRequest.shutong(id: rid, text: text, ask: ask, at: ISOTime.string(Date()), app: ButlerService.appVersion)
         chatWait[rid] = (line: line, round: round, at: Date())
         if let i = lines.firstIndex(where: { $0.id == line }) { lines[i].rid = rid }
@@ -810,6 +811,13 @@ final class ShutongModel {
             return (z ? "机床相关的放进『机床』了。" : "Put the machine stuff in “Machines”.", acts)
         }
         return (z ? "你说的是哪几条？" : "Which ones do you mean?", [])
+    }
+
+    /// 335：换了档位，聊天里留一小行
+    func noteGear(_ text: String) {
+        load()
+        lines.append(ShutongLine(who: "note", text: text))
+        save()
     }
 
     func noteTitle(_ id: String?) -> String {

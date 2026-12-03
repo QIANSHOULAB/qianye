@@ -470,6 +470,11 @@ S = {
     "bots.loading": ("问大管家要名单…", "Fetching the roster…"),
     "bots.gone": ("找不到了", "Gone"),
     "bots.back": ("返回", "Back"),
+    # 335 聊天页换档位
+    "bots.gear.switched": ("换成 %@", "Switched to %@"),
+    "bots.gear.label": ("档位", "Gear"),
+    "bots.gear.slow.xhigh": ("想得更深，回话慢一倍左右", "Thinks harder, about twice as slow"),
+    "bots.gear.slow.max": ("想到头，回话慢好几倍，费额度", "Thinks hardest, several times slower, eats quota"),
  "lib.title": ("灵感库", "Inspiration"),
  "lib.all": ("全部", "All"),
  "lib.search": ("搜刺点、招式、站名", "Sting, move or site"),

@@ -40,6 +40,8 @@ private struct BotsStore: Codable {
     var bots: [BotCard] = []
     var groups: [BotGroup] = []
     var chats: [String: [BotRow]] = [:]
+    /// 335：聊天页上选的档位（窗 id → 「Opus 最高」）；老 bots.json 没有这一栏
+    var gears: [String: String]?
 }
 
 /// 250 机器人：建很多个小书童那样的机器人（各有名字、人设、记忆），单聊、拉群。大脑、人设、记忆都在大管家那头（pc-butler 249），
@@ -56,6 +58,8 @@ final class BotsModel {
     var bots: [BotCard] = []
     var groups: [BotGroup] = []
     var chats: [String: [BotRow]] = [:]
+    /// 335：聊天页上选的档位，窗 id → 「Opus 最高」（小书童窗是 "shutong"）；没选 = 照它自己的
+    var gears: [String: String] = [:]
     var inputs: [String: String] = [:]
     var profiles: [String: BotProfile] = [:]
     /// 正在办的："list"、"new"、机器人 / 群的 id
@@ -138,6 +142,7 @@ final class BotsModel {
         bots = s.bots
         groups = s.groups
         chats = s.chats
+        gears = s.gears ?? [:]
         // app 被杀过：还在等的那几句，回信来了照样认（按请求 id），超时的 tick 里收
         for (w, rows) in chats {
             for r in rows where r.line.who == "he" && r.line.state == "waiting" {
@@ -163,7 +168,7 @@ final class BotsModel {
         guard let file = file ?? clockFile else { return }
         // 287：主线程只抄一份（写时复制，抄的时候不花时间），编码、写盘挪到后台。几个窗各 200 条编成 JSON 再原子写盘，
         // 以前每点一下发送在主线程上做两遍
-        saver.write(BotsStore(bots: bots, groups: groups, chats: chats), to: file)
+        saver.write(BotsStore(bots: bots, groups: groups, chats: chats, gears: gears.isEmpty ? nil : gears), to: file)
     }
 
     private func dropPictures(_ rows: [BotRow]) {
@@ -543,6 +548,39 @@ final class BotsModel {
         chats[window]?.contains { $0.line.who == "he" && $0.line.state == "waiting" } ?? false
     }
 
+    /// 335：这个窗现在用的档位：他选过的，不然它自己的（群、小书童：Opus 高）
+    func gear(_ window: String) -> String {
+        if let g = gears[window] { return g }
+        if !BotID.isGroup(window), let g = card(window)?.gear, !g.isEmpty { return g }
+        return BotGear.fallback
+    }
+
+    /// 335：给人看的写法：中文照写（「Opus 最高」），英文「Opus Max」
+    func gearLabel(_ g: String) -> String {
+        guard app?.lang.isZh == false else { return g }
+        let en = ["低": "Low", "中": "Medium", "高": "High", "超高": "Extra high", "最高": "Max"]
+        var out = g
+        for (zh, e) in en.sorted(by: { $0.key.count > $1.key.count }) where out.hasSuffix(" " + zh) {
+            out = String(out.dropLast(zh.count)) + e
+            break
+        }
+        return out
+    }
+
+    /// 335：换档位，聊天里留一小行「换成 Opus 最高」；以后这个窗的每句都带上它
+    func setGear(_ window: String, _ effort: String) {
+        load()
+        let g = BotGear.pick(effort)
+        guard g != gear(window) else { return }
+        gears[window] = g
+        if window == BotID.shutong {
+            ShutongModel.shared.noteGear(f("bots.gear.switched", gearLabel(g)))
+        } else {
+            note(window, f("bots.gear.switched", gearLabel(g)))
+        }
+        save()
+    }
+
     func say(_ window: String) {
         SendClock.shared.tapped(window)                                     // 287：截图、UI 测试里掐表
         HangCrumbs.shared.did("点了发送")                                     // 287：卡住了报得出刚点了什么
@@ -574,10 +612,11 @@ final class BotsModel {
             // 群里有小书童、或者这句叫了它：带上便签目录，它才能收拾
             let scribe = self.group(window)?.members.contains(BotID.shutong) == true || BotMention.atScribe(text) || to == BotID.shutong
             let block = scribe ? ShutongModel.shared.groupAsk(round: round, full: full) : nil
-            req = ButlerRequest.group(id: rid, ask: BotAsk("say", id: window, text: text, history: history, to: to), shutong: block,
+            req = ButlerRequest.group(id: rid, ask: BotAsk("say", id: window, gear: gears[window], text: text, history: history, to: to), shutong: block,
                                       at: at, app: ButlerService.appVersion)
         } else {
-            req = ButlerRequest.bot(id: rid, ask: BotAsk("chat", id: window, text: text, history: history), at: at, app: ButlerService.appVersion)
+            req = ButlerRequest.bot(id: rid, ask: BotAsk("chat", id: window, gear: gears[window], text: text, history: history), at: at,
+                                    app: ButlerService.appVersion)
         }
         if round == 1 { chats[window]?[i].line.rid = rid }
         waits[rid] = Wait(action: group ? "say" : "chat", window: window, line: line, round: round)

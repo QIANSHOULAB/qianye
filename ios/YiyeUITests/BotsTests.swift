@@ -142,6 +142,24 @@ final class BotsTests: XCTestCase {
         check(app.buttons["小书童"].firstMatch.waitForExistence(timeout: 6), "330-没回主页", "关掉该回主页")
     }
 
+    // ---------------------------------------------------------------- 335 聊天页换档位
+    func testGearSwitch() {
+        launch("bots", lang: "zh-Hans")
+        tap("bots.row.bdemo0001", "335-点老厨子")
+        let chip = any("bots.gear")
+        check(chip.waitForExistence(timeout: 8) && hittable(chip), "335-没有档位钮", "聊天页顶上该有档位")
+        chip.tap()
+        let top = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Opus 最高")).firstMatch   // 带一行小字，读屏名可能连着
+        check(top.waitForExistence(timeout: 4), "335-菜单没出来", "点档位该列 Opus 低到最高")
+        check(app.buttons["Opus 低"].exists && !app.buttons["Sonnet 中"].exists, "335-列了别的模型", "只列 Opus")
+        sleep(1)
+        shot("335-档位菜单")
+        top.tap()
+        check(containing("换成 Opus 最高").waitForExistence(timeout: 6), "335-没留一行", "换了该在聊天里留「换成 Opus 最高」")
+        check(chip.label.contains("Opus 最高"), "335-钮上没变", "实际 \(chip.label)")
+        shot("335-换成最高")
+    }
+
     // ---------------------------------------------------------------- 2. 拉群、@、陆续到的发言按序
     func testGroupMentionAndOrder() {
         launch("bots")

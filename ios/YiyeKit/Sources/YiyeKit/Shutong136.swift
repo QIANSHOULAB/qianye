@@ -60,6 +60,8 @@ public struct ShutongAsk: Codable, Equatable, Sendable {
     public var folderCap: Int
     /// 137 开口说：上一句念了「要扔这几条，对吗？」，手机在等他点头（这一句是「对 / 不对」才算点头）
     public var confirming: Bool?
+    /// 335：聊天窗上选的档位（「Opus 最高」），没选不带
+    public var gear: String?
 
     public init(mode: String, round: Int = 1, target: String? = nil, notes: [ShutongCard], folders: [ShutongFolderInfo],
                 full: [String: String]? = nil, history: [ShutongTalk]? = nil, autoFolders: Int, folderCap: Int = ShutongPlan.folderCap,

@@ -63,6 +63,10 @@ bots.empty	还没聊过，打个招呼
 bots.fireAsk	开掉「%@」？
 bots.fireYes	开掉
 bots.forget	忘掉
+bots.gear.label	档位
+bots.gear.slow.max	想到头，回话慢好几倍，费额度
+bots.gear.slow.xhigh	想得更深，回话慢一倍左右
+bots.gear.switched	换成 %@
 bots.gone	找不到了
 bots.groupEmpty	开口吧。@ 谁谁回
 bots.groupLong	群名太长了：%@ 字，最多 20

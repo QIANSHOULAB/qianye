@@ -66,12 +66,15 @@ struct BotHeader: View {
     var make: BotMake?
     /// 258：寄过设计图的机器人，右上多一个进灵感库的
     var onLibrary: (() -> Void)?
+    /// 335：聊天窗标题后面的档位小钮（哪个窗）
+    var gearWindow: String?
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     init(title: String, back: Bool = true, onTitle: (() -> Void)? = nil, onBack: (() -> Void)? = nil, make: BotMake? = nil,
-         onLibrary: (() -> Void)? = nil) {                          // 258 起别的文件也用这条
+         onLibrary: (() -> Void)? = nil, gearWindow: String? = nil) {    // 258 起别的文件也用这条
         self.title = title; self.back = back; self.onTitle = onTitle; self.onBack = onBack; self.make = make; self.onLibrary = onLibrary
+        self.gearWindow = gearWindow
     }
 
     private var t: Lang { app.lang }
@@ -99,6 +102,7 @@ struct BotHeader: View {
             } else {
                 BarTitle(text: title)
             }
+            if let gearWindow { BotGearMenu(window: gearWindow).layoutPriority(1) }
             Spacer(minLength: 0)
             if let onLibrary {
                 Button(action: onLibrary) {
@@ -130,6 +134,49 @@ struct BotHeader: View {
         .frame(height: 52)
         .background(alignment: .bottom) { BarBackdrop() }                  // 330：跟听力的顶栏一个底
         .zIndex(2)
+    }
+}
+
+/// 335：聊天页顶上那个档位小钮：点开只列 Opus 低 → 最高，勾着现在的；超高、最高底下一行说慢多少
+struct BotGearMenu: View {
+    let window: String
+    @Environment(AppModel.self) private var app
+    private var t: Lang { app.lang }
+
+    var body: some View {
+        let m = BotsModel.shared
+        let now = m.gear(window)
+        let cur = BotGear.effort(of: now)
+        Menu {
+            Section(t.t("bots.gear.label")) {
+                ForEach(BotGear.efforts, id: \.self) { e in
+                    Button { m.setGear(window, e) } label: {
+                        if e == cur {
+                            Label(m.gearLabel(BotGear.pick(e)), systemImage: "checkmark")
+                        } else {
+                            Text(m.gearLabel(BotGear.pick(e)))
+                        }
+                        if BotGear.slow(e) { Text(t.t(e == "最高" ? "bots.gear.slow.max" : "bots.gear.slow.xhigh")) }
+                    }
+                    .accessibilityIdentifier("bots.gear.\(e)")
+                }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Text(m.gearLabel(now))
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .bold))
+            }
+            .foregroundStyle(Color(Ink.text2))
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(Capsule().fill(Color(Ink.text3).opacity(0.14)))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("\(t.t("bots.gear.label")) \(m.gearLabel(now))")
+        .accessibilityIdentifier("bots.gear")
     }
 }
 
@@ -287,7 +334,7 @@ private struct BotChatView: View {
         let toGallery: (() -> Void)? = gallery ? { typing = false; m.path.append(.library) } : nil
         let _ = SendClock.shared.count("body")                                     // 287：截图、UI 测试里数整窗重算几回
         VStack(spacing: 0) {
-            BotHeader(title: m.name(window), onTitle: { typing = false; m.openProfile(window) }, onLibrary: toGallery)
+            BotHeader(title: m.name(window), onTitle: { typing = false; m.openProfile(window) }, onLibrary: toGallery, gearWindow: window)
             ScrollViewReader { proxy in
                 ScrollView {
                     ChatStack(lazily: lazyStack) {                                    // 287：平时不懒排（见 ChatStack）
