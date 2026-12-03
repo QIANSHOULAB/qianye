@@ -2,25 +2,34 @@ import Foundation
 import XCTest
 @testable import YiyeKit
 
-/// 160：右滑扔——过七成松手就扔；线内弹回；过线、回线各轻震一下；垃圾桶过线后跟着纸条走
+/// 160：右滑扔——划过一半松手就扔（340）；线内弹回；过线、回线各轻震一下；垃圾桶过线后跟着纸条走
 final class Swipe160Tests: XCTestCase {
     let w = 370.0
 
-    func testReleaseAt80And55() {
+    func testReleaseAroundHalf() {
         let s = SwipeTrash(width: w)
         XCTAssertTrue(s.release(w * 0.8))           // 拖到 80% 松手：扔
-        XCTAssertFalse(s.release(w * 0.55))         // 55%：弹回
-        XCTAssertTrue(s.release(w * 0.7))           // 正好七成：扔
+        XCTAssertFalse(s.release(w * 0.45))         // 45%：弹回
+        XCTAssertTrue(s.release(w * 0.5))           // 正好一半：扔
     }
 
     func testOutThenBackStays() {
         var s = SwipeTrash(width: w)
         XCTAssertEqual(s.move(w * 0.3), .none)
+        XCTAssertEqual(s.move(w * 0.49), .none)     // 不到一半：不震
         XCTAssertEqual(s.move(w * 0.8), .crossed)   // 过线：震
         XCTAssertEqual(s.move(w * 0.85), .none)     // 还在线外：不再震
-        XCTAssertEqual(s.move(w * 0.5), .back)      // 拖回线内：再震一下
-        XCTAssertFalse(s.release(w * 0.5))          // 拖到 80% 再拖回 50% 松手：还在
+        XCTAssertEqual(s.move(w * 0.4), .back)      // 拖回线内：再震一下
+        XCTAssertFalse(s.release(w * 0.4))          // 拖到 80% 再拖回 40% 松手：还在
         XCTAssertFalse(s.past)
+    }
+
+    func testHalfwayTrashesShortOfHalfSnapsBack() {
+        var s = SwipeTrash(width: w)
+        XCTAssertEqual(s.move(w * 0.5), .crossed)   // 拖到一半：震
+        XCTAssertTrue(s.release(w * 0.5))           // 松手就扔
+        let short = SwipeTrash(width: w)
+        XCTAssertFalse(short.release(w * 0.5 - 1))  // 不到一半：弹回
     }
 
     func testBegins() {

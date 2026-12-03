@@ -9,7 +9,7 @@ import YiyeKit
 /// 右滑扔进废纸篓（留 3 天，底下给撤销）；左滑置顶、小耳机；长按一条进批量选，手指不抬往上往下划，划过的都选上。
 /// 长按（133）：不挂 SwiftUI 手势（0.7.8–0.7.12 的高优先长按把点按和左右滑都压住了），挂在列表底下的 UICollectionView 上，见 NoteListPress。
 /// 批量选里沿左边那一条（圆圈连同小木钉）往上往下划（135）：起手那条没选，划过的都选上；选了的，划过的都取消。见 NoteListSweep。
-/// 右滑扔（160）：拖过纸条宽的七成松手就扔，不用拉满、不用再点按钮。也挂在 UICollectionView 上，见 NoteListSwipe。
+/// 右滑扔（160）：拖过纸条宽的一半松手就扔，不用拉满、不用再点按钮。也挂在 UICollectionView 上，见 NoteListSwipe。
 struct ListScreen: View {
     @Environment(AppModel.self) private var app
     @Query(filter: #Predicate<Note> { $0.trashed == false && $0.kind != "listen" }, sort: \Note.modifiedAt, order: .reverse) private var notes: [Note]
@@ -410,7 +410,7 @@ struct RowTag: UIViewRepresentable {
     var sweepBegin: @MainActor (UUID) -> Void = { _ in }
     var sweepMove: @MainActor (UUID) -> Void = { _ in }
     var sweepEnd: @MainActor () -> Void = {}
-    /// 160：右滑过七成松手：扔这条；红底上的字
+    /// 160：右滑过一半松手：扔这条；红底上的字
     var trash: @MainActor (UUID) -> Void = { _ in }
     var trashTitle = ""
 
@@ -951,7 +951,7 @@ enum When {
 }
 
 // ---------------------------------------------------------------- 右滑扔（160）
-/// 往右拖一条纸条：纸条跟着手指走，左边露出红底、垃圾桶、「扔」；过了纸条宽的七成（SwipeTrash.line）轻震一下，垃圾桶从停在最左边
+/// 往右拖一条纸条：纸条跟着手指走，左边露出红底、垃圾桶、「扔」；过了纸条宽的一半（SwipeTrash.line）轻震一下，垃圾桶从停在最左边
 /// 改成跟着纸条左边走，一看就知道松手就扔；拖回线内再震一下。松手：线外纸条往右飞出去、这一行收起（app.delete：废纸篓留 3 天、
 /// 底下撤销照旧）；线内弹回原位。系统的 swipeActions 定不了这条线，所以跟长按（133）、左边划选（135）一样挂在 UICollectionView 上：
 /// - 只认往右、横比竖多、走过几点的拖（gestureRecognizerShouldBegin）；斜着往下、往左（系统的左滑）它都作废；

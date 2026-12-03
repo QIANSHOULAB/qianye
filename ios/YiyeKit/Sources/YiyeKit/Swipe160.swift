@@ -1,11 +1,11 @@
 import Foundation
 
-// 160 右滑扔便签（Song 11-25 15:12「这个删除到 70% 就能删除，不用拉满」）：拖过纸条宽的 70% 松手就扔，不用拉满、不用再点按钮。
+// 160 右滑扔便签（Song 11-25 15:12「这个删除到 70% 就能删除，不用拉满」）：拖过纸条宽的 70% 松手就扔，不用拉满、不用再点按钮。340（Song 12-03「划一半就可以」）改成一半。
 // 这里是纯算的那部分（能单测）：起不起手、过线没过线（震不震）、松手扔不扔、垃圾桶放哪；拖的手势在 app 的 ListScreen（NoteListSwipe）。
 
 public struct SwipeTrash: Equatable, Sendable {
-    /// 线：纸条宽的 70%（以后好调）
-    public static let line: Double = 0.7
+    /// 线：纸条宽的一半（340；以后好调）
+    public static let line: Double = 0.5
     /// 手指往右走过这么多点、横比竖多才算起手。iOS 26 的拖动识别器手指走 3 点就来问（11-25 CI 量的），门槛高了就永远起不来
     public static let start: Double = 2
 
