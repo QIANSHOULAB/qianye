@@ -28,15 +28,20 @@ struct SmartBar<Left: View, Center: View, Right: View>: View {
             .padding(.horizontal, 8)
         }
         .frame(height: 52)
-        .background(alignment: .bottom) {
-            ZStack(alignment: .bottom) {
-                LinearGradient(colors: [Color(Ink.barTop), Color(Ink.barBottom)], startPoint: .top, endPoint: .bottom)
-                Rectangle().fill(Color(Ink.barLine)).frame(height: 0.5)
-            }
-            .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
-            .ignoresSafeArea(edges: .top)
-        }
+        .background(alignment: .bottom) { BarBackdrop() }
         .zIndex(2)
+    }
+}
+
+/// 顶栏的底：渐变 + 底下一条细线，往上铺进状态栏（330 起合伙人那几页也用）
+struct BarBackdrop: View {
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            LinearGradient(colors: [Color(Ink.barTop), Color(Ink.barBottom)], startPoint: .top, endPoint: .bottom)
+            Rectangle().fill(Color(Ink.barLine)).frame(height: 0.5)
+        }
+        .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
+        .ignoresSafeArea(edges: .top)
     }
 }
 

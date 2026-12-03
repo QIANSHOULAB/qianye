@@ -1,3 +1,4 @@
+0.7.58：合伙人那页不再半张脸见人。一点开就整页铺满，跟听力一个排场，左上「关」退出，不用再往上推；里面聊天、资料、招白工、灵感库照旧一层层点进去、左上返回。Partners now open full screen, just like Listen — tap Close to leave.
 0.7.57：戴耳机聊天，声音走耳机了。深聊、录音、语音便签的音频会话以前没带蓝牙选项，蓝牙耳机不在可选线路里，声音只能从手机喇叭出来；现在统一一处配，有耳机走耳机，没耳机才走喇叭，中途戴上摘下跟着系统换。Chats and voice notes now play through your headphones when worn, and only fall back to the speaker without them.
 0.7.56：机器人窗不再一点输入框就卡死。带图、带网址的长消息（试毒员端上来那种）挨着输入框时，键盘一弹整窗来回排版停不下来，现在只排最后一截、一次排好；发一句只算新的那一行，存记录挪到后台，点完马上能再点。ONE 自己装了个看门狗：卡过半秒就记下在哪、刚点了什么，寄给大管家；一天卡过 3 回，大管家自己派单来修。Bot chats no longer freeze when the keyboard comes up next to big picture posts, and ONE now reports its own hiccups.
 0.7.55：深聊不再装聋。你说一句，大管家几秒内回一句：要么直接答，要么「我查一下，想好叫你」，要么「是跟我说吗？」；真没听清就让你再说一遍。收到了还没出声，手机先说「还在想」；10 秒没回执，嘟嘟两声告诉你信箱断了。Deep talk stops playing deaf: every sentence gets an answer within seconds.

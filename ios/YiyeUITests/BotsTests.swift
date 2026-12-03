@@ -46,7 +46,7 @@ final class BotsTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// 半屏里排在下面的行，没滚到就不存在：往上推几下（第一下先把半屏拉高）
+    /// 排在下面的行，没滚到就不存在：往上推几下
     private func reach(_ e: XCUIElement) -> Bool {
         if e.waitForExistence(timeout: 6) { return true }
         for _ in 0..<5 {
@@ -107,10 +107,39 @@ final class BotsTests: XCTestCase {
         yes.tap()
         check(any("bots.new").waitForExistence(timeout: 8), "B1-没回名单", "删完该回名单")
         check(!containing("Cheerful").exists, "B1-还在名单里", "删掉的机器人还在名单里")
-        app.buttons["Done"].firstMatch.tap()
+        tap("bots.close", "B1-名单没有关")                                // 330：跟听力一样左上「关」
         check(open.waitForExistence(timeout: 6), "B1-回主页", "关掉名单该回主页")
         open.tap()
         check(any("shutong.input").waitForExistence(timeout: 6), "B1-又是名单", "只剩小书童时点开该直接进它")
+    }
+
+    // ---------------------------------------------------------------- 330 整页盖满、左上「关」退出
+    func testFullPage() {
+        launch("bots", lang: "zh-Hans")
+        let close = any("bots.close")
+        check(close.waitForExistence(timeout: 10), "330-没有关", "名单左上该有「关」")
+        let high = app.windows.firstMatch.frame.height
+        check(close.frame.minY < high * 0.15, "330-不是整页", "「关」该在屏幕最上面，实际 y=\(close.frame.minY)")
+        let make = any("bots.new")
+        check(make.waitForExistence(timeout: 4) && make.frame.maxY > high * 0.8 && make.isHittable, "330-底下按钮没到底", "")
+        sleep(1)
+        shot("330-名单")
+        tap("bots.row.bdemo0001", "330-点第一个")
+        check(any("bots.input").waitForExistence(timeout: 8), "330-没进聊天窗", "")
+        check(any("bots.back").frame.minY < high * 0.15, "330-聊天窗不是整页", "")
+        sleep(1)
+        shot("330-聊天")
+        tap("bots.back", "330-聊天返回")
+        tap("bots.new", "330-新建")
+        check(any("bots.name").waitForExistence(timeout: 6), "330-新建页没出来", "")
+        sleep(1)
+        shot("330-新建合伙人")
+        tap("bots.back", "330-新建返回")
+        app.swipeDown()                                                       // 整页不该被往下拽掉
+        check(close.waitForExistence(timeout: 6), "330-一拽就没了", "整页只能点「关」退")
+        close.tap()
+        check(close.waitForNonExistence(timeout: 6), "330-关不掉", "")
+        check(app.buttons["小书童"].firstMatch.waitForExistence(timeout: 6), "330-没回主页", "关掉该回主页")
     }
 
     // ---------------------------------------------------------------- 2. 拉群、@、陆续到的发言按序

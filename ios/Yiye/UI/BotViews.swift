@@ -2,11 +2,10 @@ import SwiftUI
 import UIKit
 import YiyeKit
 
-/// 250 机器人：一张半屏，跟小书童那个聊天窗一个样子。名单（小书童排第一，下面是建的机器人，再下面是群）→ 聊天窗 → 资料页。
+/// 250 机器人：名单（小书童排第一，下面是建的机器人，再下面是群）→ 聊天窗 → 资料页。
+/// 330：整页盖满，跟听力一样（原来是半屏、要往上推）；左上「关」退出，里面一层层照旧往里点、左上返回或左边缘右滑往回退。
 struct BotsSheet: View {
     @Environment(AppModel.self) private var app
-    /// 252：提醒点进来看图，半屏直接拉满
-    @State private var detent: PresentationDetent = .medium
 
     var body: some View {
         @Bindable var m = BotsModel.shared
@@ -18,13 +17,8 @@ struct BotsSheet: View {
                 }
         }
         .tint(Color(Ink.accent))
-        .presentationDetents([.medium, .large], selection: $detent)
-        .presentationDragIndicator(.visible)
         .overlay(alignment: .bottom) { ToastView() }
-        .onAppear { m.load(); LibraryModel.shared.sync(); if m.focus != nil { detent = .large } }   // 258：顺手取灵感库新的
-        .onChange(of: m.focus) { _, f in if f != nil { detent = .large } }
-        // 256：新建页整张拉满，不用往上推；258：灵感库也是
-        .onChange(of: m.path.last) { _, r in if r == .newBot || r == .newGroup || r == .library { detent = .large } }
+        .onAppear { m.load(); LibraryModel.shared.sync() }                  // 258：顺手取灵感库新的
         .onDisappear {
             m.open = false; m.focus = nil; if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }
             HangCrumbs.shared.screen("便签列表")                                   // 287
@@ -134,6 +128,8 @@ struct BotHeader: View {
         }
         .padding(.horizontal, 16)
         .frame(height: 52)
+        .background(alignment: .bottom) { BarBackdrop() }                  // 330：跟听力的顶栏一个底
+        .zIndex(2)
     }
 }
 
@@ -174,7 +170,15 @@ private struct BotListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BotHeader(title: t.t("bots.title"), back: false)
+            SmartBar {                                                       // 330：跟听力一样，左上「关」
+                Button(t.t("listen.close")) { m.open = false }
+                    .buttonStyle(SmartButtonStyle())
+                    .accessibilityIdentifier("bots.close")
+            } center: {
+                BarTitle(text: t.t("bots.title"))
+            } right: {
+                EmptyView()
+            }
                 .onAppear { HangCrumbs.shared.screen("机器人名单") }                 // 287
             ScrollView {
                 VStack(spacing: 0) {
