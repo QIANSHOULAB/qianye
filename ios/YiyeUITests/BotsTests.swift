@@ -60,7 +60,10 @@ final class BotsTests: XCTestCase {
     private func tap(_ id: String, _ name: String) {
         let e = any(id)
         check(reach(e), name, "找不到「\(id)」")
-        for _ in 0..<3 where !e.isHittable { app.swipeUp() }
+        for _ in 0..<3 where !e.isHittable {
+            app.swipeUp(velocity: .slow)
+            if !e.exists { app.swipeDown(velocity: .slow); break }          // 336：页长了，推过头就回来
+        }
         e.tap()
     }
 
@@ -208,12 +211,14 @@ final class BotsTests: XCTestCase {
         shot("336-本事")
         for _ in 0..<3 where !first.isHittable { app.swipeUp() }
         first.tap()
-        let field = app.textFields["bots.skill.field"].firstMatch
-        let area = field.exists ? field : app.textViews["bots.skill.field"].firstMatch
+        let alert = app.alerts.firstMatch
+        check(alert.waitForExistence(timeout: 4), "336-点开没有弹框", "点一条本事该弹框改")
+        let area = alert.textFields.firstMatch
         check(area.waitForExistence(timeout: 4), "336-点开没有改的框", "")
+        area.tap()
         area.typeText("，周末不问")
         shot("336-改一条")
-        app.buttons["保存"].firstMatch.tap()
+        alert.buttons["保存"].firstMatch.tap()
         check(containing("先问今天几点下班，再定菜，周末不问").waitForExistence(timeout: 6), "336-没改上", "")
         let lesson = containing("一顿饭三十分钟内做完")
         for _ in 0..<3 where !lesson.isHittable { app.swipeUp() }

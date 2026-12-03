@@ -1113,7 +1113,7 @@ private struct BotProfileView: View {
             .scrollContentBackground(.hidden)
         }
         .alert(t.t("bots.skillEdit"), isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-            TextField("", text: $editText, axis: .vertical).accessibilityIdentifier("bots.skill.field")
+            TextField("", text: $editText).accessibilityIdentifier("bots.skill.field")
             Button(t.t("common.cancel"), role: .cancel) { editing = nil }
             Button(t.t("bots.save")) {
                 if let e = editing { m.editSkill(id, e, to: editText) }
