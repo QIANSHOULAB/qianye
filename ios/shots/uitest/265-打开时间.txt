@@ -4,82 +4,82 @@ settled = 看得见且推进 / 升起的动画收完；visible = 最新那条第
 frame = 打开这一下最长的一帧；first = 第一次排出来离底多远（点）；tv / fit / pic = 主线程建 UITextView、量字高、读图头花的毫秒
 
 ## 空窗对照（老厨子）（bdemo0001）
-- settled：816 / 764 / 794 / 749 / 812　中位 794
-- visible：232 / 213 / 224 / 174 / 254　中位 224
-- pushed：816 / 764 / 794 / 749 / 812　中位 794
-- frame：26 / 28 / 16 / 40 / 17　中位 26
+- settled：782 / 847 / 717 / 731 / 732　中位 732
+- visible：220 / 270 / 158 / 172 / 156　中位 172
+- pushed：782 / 847 / 717 / 731 / 732　中位 732
+- frame：18 / 16 / 49 / 16 / 20　中位 18
 - rows：0 / 0 / 0 / 0 / 0　中位 0
 
 ## 像素走私犯（bdemopx01）
-- settled：931 / 803 / 765 / 682 / 697　中位 765
-- visible：160 / 179 / 153 / 94 / 124　中位 153
-- pushed：931 / 803 / 765 / 682 / 697　中位 765
-- frame：408 / 285 / 242 / 159 / 198　中位 242
+- settled：782 / 815 / 751 / 716 / 683　中位 751
+- visible：121 / 195 / 167 / 125 / 116　中位 125
+- pushed：782 / 815 / 751 / 716 / 683　中位 751
+- frame：281 / 299 / 248 / 192 / 187　中位 248
 - first：0 / 0 / 0 / 0 / 0　中位 0
 - rows：6 / 6 / 6 / 6 / 6　中位 6
-- tv：30 / 42 / 34 / 17 / 20　中位 30
+- tv：24 / 37 / 28 / 18 / 21　中位 24
 - tvN：5 / 5 / 5 / 5 / 5　中位 5
-- fit：7 / 10 / 6 / 4 / 4　中位 6
+- fit：4 / 12 / 9 / 5 / 6　中位 6
 - fitN：5 / 5 / 5 / 5 / 5　中位 5
-- pic：5 / 10 / 9 / 2 / 5　中位 5
+- pic：3 / 5 / 8 / 5 / 6　中位 5
 - picN：10 / 10 / 10 / 10 / 10　中位 10
 
 ## 群（gdemoheavy）
-- settled：667 / 898 / 780 / 728 / 699　中位 728
-- visible：80 / 229 / 150 / 126 / 109　中位 126
-- pushed：667 / 898 / 780 / 728 / 699　中位 728
-- frame：142 / 346 / 262 / 214 / 184　中位 214
+- settled：765 / 782 / 679 / 715 / 781　中位 765
+- visible：160 / 190 / 90 / 123 / 177　中位 160
+- pushed：765 / 782 / 679 / 715 / 781　中位 765
+- frame：249 / 287 / 164 / 189 / 293　中位 249
 - first：0 / 0 / 0 / 0 / 0　中位 0
 - rows：11 / 11 / 11 / 11 / 11　中位 11
-- tv：21 / 43 / 37 / 35 / 29　中位 35
+- tv：38 / 49 / 22 / 38 / 52　中位 38
 - tvN：11 / 11 / 11 / 11 / 11　中位 11
-- fit：10 / 23 / 22 / 15 / 13　中位 15
+- fit：20 / 18 / 10 / 17 / 22　中位 18
 - fitN：124 / 124 / 124 / 124 / 124　中位 124
-- pic：0 / 5 / 1 / 1 / 1　中位 1
+- pic：1 / 2 / 1 / 0 / 1　中位 1
 - picN：2 / 2 / 2 / 2 / 2　中位 2
 
 ## 小书童（shutong）
-- settled：1599 / 2182 / 1616 / 1698 / 1566　中位 1616
-- visible：855 / 1217 / 847 / 894 / 827　中位 855
-- pushed：1599 / 2182 / 1616 / 1698 / 1566　中位 1616
-- handoff：664 / 719 / 671 / 666 / 649　中位 666
-- frame：422 / 955 / 420 / 513 / 395　中位 422
+- settled：1964 / 1630 / 1597 / 1699 / 1549　中位 1630
+- visible：1088 / 911 / 845 / 839 / 816　中位 845
+- pushed：1964 / 1630 / 1597 / 1699 / 1549　中位 1630
+- handoff：687 / 695 / 678 / 641 / 634　中位 678
+- frame：755 / 434 / 402 / 546 / 397　中位 434
 - first：0 / 0 / 0 / 0 / 0　中位 0
 - rows：30 / 30 / 30 / 30 / 30　中位 30
-- tv：45 / 89 / 52 / 63 / 41　中位 52
+- tv：61 / 62 / 42 / 43 / 45　中位 45
 - tvN：13 / 13 / 13 / 13 / 13　中位 13
-- fit：7 / 20 / 7 / 11 / 9　中位 9
+- fit：7 / 10 / 8 / 8 / 7　中位 8
 - fitN：17 / 17 / 17 / 17 / 17　中位 17
 
 ## 往上翻到顶（像素走私犯）
-- 最长一帧 286 ms；往前补了 7 回，正看着的那块最多挪了 0 点；排着 50 条
+- 最长一帧 284 ms；往前补了 5 回，正看着的那块最多挪了 0 点；排着 44 条
 
 ## App 原始记录
-open w=bdemo0001 visible=232 settled=816 pushed=816 handoff=-1 frame=26 first=-710 rows=0 
-open w=bdemopx01 visible=160 settled=931 pushed=931 handoff=-1 frame=408 first=0 rows=6 fit=7 fitN=5 pic=5 picN=10 tv=30 tvN=5 
-open w=gdemoheavy visible=80 settled=667 pushed=667 handoff=-1 frame=142 first=0 rows=11 fit=10 fitN=124 pic=0 picN=2 tv=21 tvN=11 
-open w=shutong visible=855 settled=1599 pushed=1599 handoff=664 frame=422 first=0 rows=30 fit=7 fitN=17 tv=45 tvN=13 
-open w=bdemo0001 visible=213 settled=764 pushed=764 handoff=-1 frame=28 first=-710 rows=0 
-open w=bdemopx01 visible=179 settled=803 pushed=803 handoff=-1 frame=285 first=0 rows=6 fit=10 fitN=5 pic=10 picN=10 tv=42 tvN=5 
-open w=gdemoheavy visible=229 settled=898 pushed=898 handoff=-1 frame=346 first=0 rows=11 fit=23 fitN=124 pic=5 picN=2 tv=43 tvN=11 
-open w=shutong visible=1217 settled=2182 pushed=2182 handoff=719 frame=955 first=0 rows=30 fit=20 fitN=17 tv=89 tvN=13 
-open w=bdemo0001 visible=224 settled=794 pushed=794 handoff=-1 frame=16 first=-710 rows=0 
-open w=bdemopx01 visible=153 settled=765 pushed=765 handoff=-1 frame=242 first=0 rows=6 fit=6 fitN=5 pic=9 picN=10 tv=34 tvN=5 
-open w=gdemoheavy visible=150 settled=780 pushed=780 handoff=-1 frame=262 first=0 rows=11 fit=22 fitN=124 pic=1 picN=2 tv=37 tvN=11 
-open w=shutong visible=847 settled=1616 pushed=1616 handoff=671 frame=420 first=0 rows=30 fit=7 fitN=17 tv=52 tvN=13 
-open w=bdemo0001 visible=174 settled=749 pushed=749 handoff=-1 frame=40 first=-710 rows=0 
-open w=bdemopx01 visible=94 settled=682 pushed=682 handoff=-1 frame=159 first=0 rows=6 fit=4 fitN=5 pic=2 picN=10 tv=17 tvN=5 
-open w=gdemoheavy visible=126 settled=728 pushed=728 handoff=-1 frame=214 first=0 rows=11 fit=15 fitN=124 pic=1 picN=2 tv=35 tvN=11 
-open w=shutong visible=894 settled=1698 pushed=1698 handoff=666 frame=513 first=0 rows=30 fit=11 fitN=17 tv=63 tvN=13 
-open w=bdemo0001 visible=254 settled=812 pushed=812 handoff=-1 frame=17 first=-710 rows=0 
-open w=bdemopx01 visible=124 settled=697 pushed=697 handoff=-1 frame=198 first=0 rows=6 fit=4 fitN=5 pic=5 picN=10 tv=20 tvN=5 
-open w=gdemoheavy visible=109 settled=699 pushed=699 handoff=-1 frame=184 first=0 rows=11 fit=13 fitN=124 pic=1 picN=2 tv=29 tvN=11 
-open w=shutong visible=827 settled=1566 pushed=1566 handoff=649 frame=395 first=0 rows=30 fit=9 fitN=17 tv=41 tvN=13 
-open w=bdemo0001 visible=332 settled=916 pushed=916 handoff=-1 frame=172 first=-710 rows=0 
-open w=bdemopx01 visible=277 settled=848 pushed=848 handoff=-1 frame=363 first=0 rows=6 fit=3 fitN=5 pic=7 picN=10 tv=19 tvN=5 
-scroll w=bdemopx01 frame=286 rows=50 top=0 jump=0 adds=7 off=838 
-scroll w=bdemopx01 frame=286 rows=50 top=0 jump=0 adds=7 off=553 
-scroll w=bdemopx01 frame=286 rows=50 top=0 jump=0 adds=7 off=455 
-scroll w=bdemopx01 frame=286 rows=50 top=0 jump=0 adds=7 off=419 
-scroll w=bdemopx01 frame=286 rows=50 top=0 jump=0 adds=7 off=406 
-scroll w=bdemopx01 frame=286 rows=50 top=0 jump=0 adds=7 off=403 
+open w=bdemo0001 visible=220 settled=782 pushed=782 handoff=-1 frame=18 first=-710 rows=0 
+open w=bdemopx01 visible=121 settled=782 pushed=782 handoff=-1 frame=281 first=0 rows=6 fit=4 fitN=5 pic=3 picN=10 tv=24 tvN=5 
+open w=gdemoheavy visible=160 settled=765 pushed=765 handoff=-1 frame=249 first=0 rows=11 fit=20 fitN=124 pic=1 picN=2 tv=38 tvN=11 
+open w=shutong visible=1088 settled=1964 pushed=1964 handoff=687 frame=755 first=0 rows=30 fit=7 fitN=17 tv=61 tvN=13 
+open w=bdemo0001 visible=270 settled=847 pushed=847 handoff=-1 frame=16 first=-710 rows=0 
+open w=bdemopx01 visible=195 settled=815 pushed=815 handoff=-1 frame=299 first=0 rows=6 fit=12 fitN=5 pic=5 picN=10 tv=37 tvN=5 
+open w=gdemoheavy visible=190 settled=782 pushed=782 handoff=-1 frame=287 first=0 rows=11 fit=18 fitN=124 pic=2 picN=2 tv=49 tvN=11 
+open w=shutong visible=911 settled=1630 pushed=1630 handoff=695 frame=434 first=0 rows=30 fit=10 fitN=17 tv=62 tvN=13 
+open w=bdemo0001 visible=158 settled=717 pushed=717 handoff=-1 frame=49 first=-710 rows=0 
+open w=bdemopx01 visible=167 settled=751 pushed=751 handoff=-1 frame=248 first=0 rows=6 fit=9 fitN=5 pic=8 picN=10 tv=28 tvN=5 
+open w=gdemoheavy visible=90 settled=679 pushed=679 handoff=-1 frame=164 first=0 rows=11 fit=10 fitN=124 pic=1 picN=2 tv=22 tvN=11 
+open w=shutong visible=845 settled=1597 pushed=1597 handoff=678 frame=402 first=0 rows=30 fit=8 fitN=17 tv=42 tvN=13 
+open w=bdemo0001 visible=172 settled=731 pushed=731 handoff=-1 frame=16 first=-710 rows=0 
+open w=bdemopx01 visible=125 settled=716 pushed=716 handoff=-1 frame=192 first=0 rows=6 fit=5 fitN=5 pic=5 picN=10 tv=18 tvN=5 
+open w=gdemoheavy visible=123 settled=715 pushed=715 handoff=-1 frame=189 first=0 rows=11 fit=17 fitN=124 pic=0 picN=2 tv=38 tvN=11 
+open w=shutong visible=839 settled=1699 pushed=1699 handoff=641 frame=546 first=0 rows=30 fit=8 fitN=17 tv=43 tvN=13 
+open w=bdemo0001 visible=156 settled=732 pushed=732 handoff=-1 frame=20 first=-710 rows=0 
+open w=bdemopx01 visible=116 settled=683 pushed=683 handoff=-1 frame=187 first=0 rows=6 fit=6 fitN=5 pic=6 picN=10 tv=21 tvN=5 
+open w=gdemoheavy visible=177 settled=781 pushed=781 handoff=-1 frame=293 first=0 rows=11 fit=22 fitN=124 pic=1 picN=2 tv=52 tvN=11 
+open w=shutong visible=816 settled=1549 pushed=1549 handoff=634 frame=397 first=0 rows=30 fit=7 fitN=17 tv=45 tvN=13 
+open w=bdemo0001 visible=483 settled=1072 pushed=1072 handoff=-1 frame=324 first=-710 rows=0 
+open w=bdemopx01 visible=398 settled=1015 pushed=1015 handoff=-1 frame=496 first=0 rows=6 fit=7 fitN=5 pic=8 picN=10 tv=31 tvN=5 
+scroll w=bdemopx01 frame=284 rows=38 top=0 jump=0 adds=5 off=924 
+scroll w=bdemopx01 frame=284 rows=38 top=0 jump=0 adds=5 off=903 
+scroll w=bdemopx01 frame=284 rows=38 top=0 jump=0 adds=5 off=896 
+scroll w=bdemopx01 frame=284 rows=38 top=0 jump=0 adds=5 off=876 
+scroll w=bdemopx01 frame=284 rows=38 top=0 jump=0 adds=5 off=475 
+scroll w=bdemopx01 frame=284 rows=44 top=0 jump=0 adds=5 off=3287 
