@@ -1,83 +1,79 @@
 # UI 测试：有红的（xcodebuild 退出码 65）
 
--[YiyeUITests.AlbumTests testInsertPhotosInTapOrder]' passed (119.940 seconds).
--[YiyeUITests.AlbumTests testScanPhotosAtCaret]' passed (113.179 seconds).
--[YiyeUITests.AlbumTests testScanPhotosIntoOneNewNote]' passed (90.039 seconds).
--[YiyeUITests.AskTests testAllow]' passed (13.889 seconds).
--[YiyeUITests.AskTests testRefuse]' passed (16.780 seconds).
--[YiyeUITests.BarkTests testLinkOpensTodos]' passed (12.051 seconds).
--[YiyeUITests.BarkTests testLinkScrollsToTheMessage]' passed (10.856 seconds).
--[YiyeUITests.BarkTests testSwitch]' passed (18.247 seconds).
--[YiyeUITests.BoardTests testBoardUpdatesInPlaceRebuildsAfterTrashAndSaysSo]' passed (25.955 seconds).
--[YiyeUITests.BotsTests testCreateChatForgetDelete]' passed (94.948 seconds).
--[YiyeUITests.BotsTests testFullPage]' passed (40.302 seconds).
--[YiyeUITests.BotsTests testGearSwitch]' passed (20.345 seconds).
--[YiyeUITests.BotsTests testGroupMentionAndOrder]' passed (61.562 seconds).
--[YiyeUITests.BotsTests testLibrary]' passed (113.215 seconds).
--[YiyeUITests.BotsTests testLinkOpensGroup]' passed (9.186 seconds).
--[YiyeUITests.BotsTests testMeeting]' passed (37.402 seconds).
--[YiyeUITests.BotsTests testNewBotPage]' passed (82.172 seconds).
--[YiyeUITests.BotsTests testPicturesReactAndJobs]' passed (40.231 seconds).
--[YiyeUITests.BotsTests testReactAndJobs]' passed (68.221 seconds).
--[YiyeUITests.BotsTests testRelayToScribe]' passed (53.622 seconds).
--[YiyeUITests.BotsTests testSkills]' passed (54.027 seconds).
--[YiyeUITests.BotsTests testStyleAndNewNames]' failed (134.352 seconds).
--[YiyeUITests.CallTests testAskThenHangUpByWords]' passed (19.108 seconds).
--[YiyeUITests.CallTests testHangUpButton]' passed (8.942 seconds).
--[YiyeUITests.CallTests testOtherWordsWithHangDontHangUp]' passed (13.311 seconds).
--[YiyeUITests.GuideTests testGuideCardOpensCircleTapAndDone]' passed (19.265 seconds).
--[YiyeUITests.GuideTests testRemoteDoubleTap]' passed (9.533 seconds).
--[YiyeUITests.LinkTests testHoldLinkInBubbleCopiesLink]' passed (18.894 seconds).
--[YiyeUITests.LinkTests testLongLinkWrapsAndOpens]' passed (16.247 seconds).
--[YiyeUITests.LinkTests testNoteLinkTapHoldAndStillTypes]' passed (19.625 seconds).
--[YiyeUITests.LinkTests testSelectPartOfBubbleAndCopy]' passed (18.351 seconds).
--[YiyeUITests.LinkTests testTodoNoteLinkOpens]' passed (13.018 seconds).
--[YiyeUITests.ListGestureTests testDiagonalScrollsNotTrashes]' passed (9.511 seconds).
--[YiyeUITests.ListGestureTests testLeftStripWhenNotSelecting]' passed (30.548 seconds).
--[YiyeUITests.ListGestureTests testListeningOpensText]' passed (18.048 seconds).
--[YiyeUITests.ListGestureTests testLongPressSelectsAndTapToggles]' passed (26.284 seconds).
--[YiyeUITests.ListGestureTests testLongPressThenDragSelectsRange]' passed (14.849 seconds).
--[YiyeUITests.ListGestureTests testNoTrashWhileSelecting]' passed (15.758 seconds).
--[YiyeUITests.ListGestureTests testRightSwipeClosesOpenLeftSwipe]' passed (14.796 seconds).
--[YiyeUITests.ListGestureTests testSearchThenTapOpensNote]' passed (14.358 seconds).
--[YiyeUITests.ListGestureTests testSweepFromSelectedDeselects]' passed (24.437 seconds).
--[YiyeUITests.ListGestureTests testSweepLeftStripSelectsRange]' passed (22.412 seconds).
--[YiyeUITests.ListGestureTests testSweepMiddleScrollsNotSelects]' passed (26.427 seconds).
--[YiyeUITests.ListGestureTests testSwipeLeftPins]' passed (16.839 seconds).
--[YiyeUITests.ListGestureTests testSwipeRightTrashesAndUndo]' passed (18.768 seconds).
--[YiyeUITests.ListGestureTests testSwipeShortSnapsBack]' failed (17.129 seconds).
--[YiyeUITests.ListGestureTests testTapOpensNote]' passed (9.751 seconds).
--[YiyeUITests.ListenLoopTests testLoopOnlyPickedDay]' passed (36.572 seconds).
--[YiyeUITests.ListenStarsTests testButlerMeaningAndSystemFallback]' passed (32.514 seconds).
--[YiyeUITests.ListenStarsTests testRateBanAndUndo]' passed (20.772 seconds).
--[YiyeUITests.ListenTextTests testDoubleTapSentence]' passed (30.748 seconds).
--[YiyeUITests.ListenTextTests testFollowSwitch]' passed (20.448 seconds).
--[YiyeUITests.ListenTextTests testNoLanguagePack]' passed (13.867 seconds).
--[YiyeUITests.ListenTextTests testTapWordThenClose]' passed (25.379 seconds).
--[YiyeUITests.OpenSpeedTests testHeavyWindowsOpenFast]' passed (288.446 seconds).
--[YiyeUITests.OpenSpeedTests testLinkToOldLineInHeavyWindow]' passed (12.823 seconds).
--[YiyeUITests.RemoteTests testFeedbackAskAndLastTime]' failed (22.545 seconds).
--[YiyeUITests.RemoteTests testPinchZoomTapAndReset]' passed (33.748 seconds).
--[YiyeUITests.RemoteTests testTapPressAndPassword]' passed (31.733 seconds).
--[YiyeUITests.RenameTests testHomeScreenName]' passed (11.932 seconds).
--[YiyeUITests.RenameTests testSettingsAndShareImage]' passed (24.730 seconds).
--[YiyeUITests.SendSpeedTests testSendRightAfterBowls]' failed (231.837 seconds).
--[YiyeUITests.ShutongTalkTests testTalkDoUndoThenBye]' passed (53.681 seconds).
--[YiyeUITests.ShutongTalkTests testTrashSayNo]' passed (22.999 seconds).
--[YiyeUITests.ShutongTalkTests testTrashSayYes]' passed (22.421 seconds).
--[YiyeUITests.ShutongTalkTests testTrashSilenceKeeps]' passed (22.743 seconds).
--[YiyeUITests.ShutongTests testChatReceiptThenUndo]' passed (27.467 seconds).
--[YiyeUITests.ShutongTests testNewVoiceNoteTidiedWithOriginalWords]' passed (57.838 seconds).
--[YiyeUITests.TodoTests testTodoArrivesDoneTrashesSwipeTellsButler]' failed (25.403 seconds).
--[YiyeUITests.TopBarTests testListenButtonOpensAndDotGoesAfterHearing]' passed (76.431 seconds).
--[YiyeUITests.TopBarTests testToolboxLostListenAndScribe]' passed (21.104 seconds).
+-[YiyeUITests.AlbumTests testInsertPhotosInTapOrder]' passed (80.842 seconds).
+-[YiyeUITests.AlbumTests testScanPhotosAtCaret]' passed (63.973 seconds).
+-[YiyeUITests.AlbumTests testScanPhotosIntoOneNewNote]' passed (66.097 seconds).
+-[YiyeUITests.AskTests testAllow]' passed (15.915 seconds).
+-[YiyeUITests.AskTests testRefuse]' passed (14.453 seconds).
+-[YiyeUITests.BarkTests testLinkOpensTodos]' passed (9.876 seconds).
+-[YiyeUITests.BarkTests testLinkScrollsToTheMessage]' passed (8.321 seconds).
+-[YiyeUITests.BarkTests testSwitch]' passed (17.770 seconds).
+-[YiyeUITests.BoardTests testBoardUpdatesInPlaceRebuildsAfterTrashAndSaysSo]' passed (23.241 seconds).
+-[YiyeUITests.BotsTests testCreateChatForgetDelete]' passed (80.259 seconds).
+-[YiyeUITests.BotsTests testFullPage]' passed (32.742 seconds).
+-[YiyeUITests.BotsTests testGearSwitch]' passed (19.495 seconds).
+-[YiyeUITests.BotsTests testGroupMentionAndOrder]' passed (46.395 seconds).
+-[YiyeUITests.BotsTests testLibrary]' passed (88.505 seconds).
+-[YiyeUITests.BotsTests testLinkOpensGroup]' passed (6.996 seconds).
+-[YiyeUITests.BotsTests testMeeting]' passed (20.862 seconds).
+-[YiyeUITests.BotsTests testNewBotPage]' passed (48.954 seconds).
+-[YiyeUITests.BotsTests testPicturesReactAndJobs]' passed (29.988 seconds).
+-[YiyeUITests.BotsTests testReactAndJobs]' passed (39.654 seconds).
+-[YiyeUITests.BotsTests testRelayToScribe]' passed (23.888 seconds).
+-[YiyeUITests.BotsTests testSkills]' passed (40.453 seconds).
+-[YiyeUITests.BotsTests testStyleAndNewNames]' passed (78.033 seconds).
+-[YiyeUITests.CallTests testAskThenHangUpByWords]' passed (15.870 seconds).
+-[YiyeUITests.CallTests testHangUpButton]' passed (7.085 seconds).
+-[YiyeUITests.CallTests testOtherWordsWithHangDontHangUp]' passed (11.745 seconds).
+-[YiyeUITests.GuideTests testGuideCardOpensCircleTapAndDone]' passed (18.197 seconds).
+-[YiyeUITests.GuideTests testRemoteDoubleTap]' passed (9.692 seconds).
+-[YiyeUITests.LinkTests testHoldLinkInBubbleCopiesLink]' passed (19.619 seconds).
+-[YiyeUITests.LinkTests testLongLinkWrapsAndOpens]' passed (16.276 seconds).
+-[YiyeUITests.LinkTests testNoteLinkTapHoldAndStillTypes]' passed (21.207 seconds).
+-[YiyeUITests.LinkTests testSelectPartOfBubbleAndCopy]' passed (18.156 seconds).
+-[YiyeUITests.LinkTests testTodoNoteLinkOpens]' passed (13.441 seconds).
+-[YiyeUITests.ListGestureTests testDiagonalScrollsNotTrashes]' passed (11.363 seconds).
+-[YiyeUITests.ListGestureTests testLeftStripWhenNotSelecting]' passed (26.281 seconds).
+-[YiyeUITests.ListGestureTests testListeningOpensText]' passed (11.946 seconds).
+-[YiyeUITests.ListGestureTests testLongPressSelectsAndTapToggles]' passed (23.341 seconds).
+-[YiyeUITests.ListGestureTests testLongPressThenDragSelectsRange]' passed (13.724 seconds).
+-[YiyeUITests.ListGestureTests testNoTrashWhileSelecting]' passed (15.972 seconds).
+-[YiyeUITests.ListGestureTests testRightSwipeClosesOpenLeftSwipe]' passed (14.552 seconds).
+-[YiyeUITests.ListGestureTests testSearchThenTapOpensNote]' passed (13.624 seconds).
+-[YiyeUITests.ListGestureTests testSweepFromSelectedDeselects]' passed (26.573 seconds).
+-[YiyeUITests.ListGestureTests testSweepLeftStripSelectsRange]' passed (19.807 seconds).
+-[YiyeUITests.ListGestureTests testSweepMiddleScrollsNotSelects]' passed (23.055 seconds).
+-[YiyeUITests.ListGestureTests testSwipeLeftPins]' passed (17.120 seconds).
+-[YiyeUITests.ListGestureTests testSwipeRightTrashesAndUndo]' passed (18.715 seconds).
+-[YiyeUITests.ListGestureTests testSwipeShortSnapsBack]' failed (22.997 seconds).
+-[YiyeUITests.ListGestureTests testTapOpensNote]' passed (10.052 seconds).
+-[YiyeUITests.ListenLoopTests testLoopOnlyPickedDay]' passed (37.164 seconds).
+-[YiyeUITests.ListenStarsTests testButlerMeaningAndSystemFallback]' passed (23.760 seconds).
+-[YiyeUITests.ListenStarsTests testRateBanAndUndo]' passed (19.226 seconds).
+-[YiyeUITests.ListenTextTests testDoubleTapSentence]' passed (20.201 seconds).
+-[YiyeUITests.ListenTextTests testFollowSwitch]' passed (14.408 seconds).
+-[YiyeUITests.ListenTextTests testNoLanguagePack]' passed (13.252 seconds).
+-[YiyeUITests.ListenTextTests testTapWordThenClose]' passed (21.393 seconds).
+-[YiyeUITests.OpenSpeedTests testHeavyWindowsOpenFast]' passed (253.105 seconds).
+-[YiyeUITests.OpenSpeedTests testLinkToOldLineInHeavyWindow]' passed (8.317 seconds).
+-[YiyeUITests.RemoteTests testFeedbackAskAndLastTime]' passed (22.041 seconds).
+-[YiyeUITests.RemoteTests testPinchZoomTapAndReset]' passed (25.127 seconds).
+-[YiyeUITests.RemoteTests testTapPressAndPassword]' passed (20.275 seconds).
+-[YiyeUITests.RenameTests testHomeScreenName]' passed (9.760 seconds).
+-[YiyeUITests.RenameTests testSettingsAndShareImage]' passed (18.147 seconds).
+-[YiyeUITests.SendSpeedTests testSendRightAfterBowls]' passed (99.568 seconds).
+-[YiyeUITests.ShutongTalkTests testTalkDoUndoThenBye]' passed (27.255 seconds).
+-[YiyeUITests.ShutongTalkTests testTrashSayNo]' passed (22.632 seconds).
+-[YiyeUITests.ShutongTalkTests testTrashSayYes]' passed (19.696 seconds).
+-[YiyeUITests.ShutongTalkTests testTrashSilenceKeeps]' passed (17.328 seconds).
+-[YiyeUITests.ShutongTests testChatReceiptThenUndo]' passed (23.396 seconds).
+-[YiyeUITests.ShutongTests testNewVoiceNoteTidiedWithOriginalWords]' passed (16.173 seconds).
+-[YiyeUITests.TodoTests testTodoArrivesDoneTrashesSwipeTellsButler]' passed (19.219 seconds).
+-[YiyeUITests.TopBarTests testListenButtonOpensAndDotGoesAfterHearing]' passed (35.056 seconds).
+-[YiyeUITests.TopBarTests testToolboxLostListenAndScribe]' passed (16.062 seconds).
 
-BotsTests.swift:62: error: -[YiyeUITests.BotsTests testStyleAndNewNames] : XCTAssertTrue failed - 259-小书童风格：找不到「bots.style」
-ListGestureTests.swift:244: error: -[YiyeUITests.ListGestureTests testSwipeShortSnapsBack] : XCTAssertTrue failed - 160-1-四成扔了：拖到四成松手，这条不该扔（右滑：no: dx 0 dy 0 sel 0 open 0）
-RemoteTests.swift:247: error: -[YiyeUITests.RemoteTests testFeedbackAskAndLastTime] : XCTAssertTrue failed - 240-07-问了没说在看：反馈栏是「点上了：右上角那个红按钮按下去了。下一步点右下角的「保存」。」
-SendSpeedTests.swift:131: error: -[YiyeUITests.SendSpeedTests testSendRightAfterBowls] : Failed to get matching snapshot: Timed out while evaluating UI query.
-TodoTests.swift:60: error: -[YiyeUITests.TodoTests testTodoArrivesDoneTrashesSwipeTellsButler] : XCTAssertTrue failed - T2-第二条没出现：寄来的「Reply A or B」不在列表里
+ListGestureTests.swift:250: error: -[YiyeUITests.ListGestureTests testSwipeShortSnapsBack] : XCTAssertTrue failed - 160-0-右滑没起手：拖了三次识别器都没起手（右滑：no: dx 0 dy 0 sel 0 open 0）
 
-	 Executed 72 tests, with 1 test skipped and 5 failures (0 unexpected) in 2836.398 (2836.569) seconds
-	 Executed 72 tests, with 1 test skipped and 5 failures (0 unexpected) in 2836.398 (2836.578) seconds
+	 Executed 72 tests, with 1 test skipped and 1 failure (0 unexpected) in 2079.822 (2079.908) seconds
+	 Executed 72 tests, with 1 test skipped and 1 failure (0 unexpected) in 2079.822 (2079.912) seconds
 ** TEST FAILED **
