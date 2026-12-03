@@ -4591,6 +4591,23 @@
         }
       }
     },
+    "meet.lead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lead"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "队长"
+          }
+        }
+      }
+    },
     "mirror.ask": {
       "extractionState": "manual",
       "localizations": {

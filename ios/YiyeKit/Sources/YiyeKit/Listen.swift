@@ -181,6 +181,8 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     public var item: String?
     /// 331（v3.34）：别的合伙人替他办完的（掌机卸完游戏）：谁办的、从哪个窗转过去的
     public var relay: BotRelay?
+    /// 333（v3.35）：这一句是在哪个群里说的（开会时掌机后来装好）；有它就进那个群，bot 是说话的那个
+    public var group: String?
     public init(v: Int = Butler.version, id: String, kind: String = "listen", title: String? = nil, text: String,
                 audio: String?, marks: [ListenMark]?, folder: String? = nil, at: String? = nil, note: String? = nil, request: String? = nil,
                 voice: ListenVoice? = nil, trans: ListenTrans? = nil) {

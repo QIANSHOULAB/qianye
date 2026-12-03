@@ -154,9 +154,11 @@ public struct GroupSay: Codable, Equatable, Sendable {
     /// 小书童的发言可以带动作、要全文（跟 v3.10 一样）
     public var acts: [ShutongAct]?
     public var need: [String]?
+    /// 333（v3.35）：开会里的一句：谁是队长、这句是看法 / 分活 / 交差 / 汇总 / 小条（见 Meet333.swift）
+    public var meet: GroupMeet?
 
-    public init(bot: String, text: String, acts: [ShutongAct]? = nil, need: [String]? = nil) {
-        self.bot = bot; self.text = text; self.acts = acts; self.need = need
+    public init(bot: String, text: String, acts: [ShutongAct]? = nil, need: [String]? = nil, meet: GroupMeet? = nil) {
+        self.bot = bot; self.text = text; self.acts = acts; self.need = need; self.meet = meet
     }
 }
 
@@ -218,13 +220,15 @@ public struct BotLine: Codable, Identifiable, Equatable, Sendable {
     public var item: String?
     /// 331：传话的小条（RelayStrip 的 rawValue；who 是空串，text 是那个合伙人的名字）
     public var relay: String?
+    /// 333：开会里的一句（小条、队长、交差、分工）
+    public var meet: GroupMeet?
 
     public init(id: UUID = UUID(), who: String, text: String, at: Date = Date(), rid: String? = nil, seq: Int? = nil, state: String = "",
                 msg: String? = nil, images: [String]? = nil, canReact: Bool? = nil, reaction: String? = nil, run: String? = nil,
-                item: String? = nil, relay: String? = nil) {
+                item: String? = nil, relay: String? = nil, meet: GroupMeet? = nil) {
         self.id = id; self.who = who; self.text = text; self.at = at; self.rid = rid; self.seq = seq; self.state = state
         self.msg = msg; self.images = images; self.canReact = canReact; self.reaction = reaction; self.run = run; self.item = item
-        self.relay = relay
+        self.relay = relay; self.meet = meet
     }
 }
 

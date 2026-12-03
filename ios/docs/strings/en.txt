@@ -274,6 +274,7 @@ md.quote	Quote
 md.spacing	Photo spacing
 md.spacingGap	A blank line around photos
 md.spacingSnug	Photos close together
+meet.lead	Lead
 mirror.ask	Keep a copy of every note in iCloud Drive: survives a new phone, and the butler picks up work there.
 mirror.choose	Choose folder
 mirror.failed	Can’t use that folder: %@

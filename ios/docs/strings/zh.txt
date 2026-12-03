@@ -274,6 +274,7 @@ md.quote	引用
 md.spacing	图片间距
 md.spacingGap	图片上下空一格
 md.spacingSnug	图片靠拢
+meet.lead	队长
 mirror.ask	每条笔记在 iCloud 云盘也存一份：换手机不丢，大管家也从那儿领活。
 mirror.choose	选文件夹
 mirror.failed	这个文件夹用不了：%@

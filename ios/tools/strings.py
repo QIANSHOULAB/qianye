@@ -468,6 +468,7 @@ S = {
     "relay.from": ("%@ 转来的", "From %@"),
     "relay.back": ("回给 %@", "Sent back to %@"),
     "relay.someone": ("合伙人", "a partner"),
+    "meet.lead": ("队长", "Lead"),
     "bots.thinkingGroup": ("群里在想…", "Thinking…"),
     "bots.placeholder": ("说点什么", "Say something"),
     "bots.empty": ("还没聊过，打个招呼", "No chat yet. Say hi."),

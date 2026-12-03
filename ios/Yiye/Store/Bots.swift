@@ -457,6 +457,7 @@ final class BotsModel {
     // ---------------------------------------------------------------- 252 定时活寄进窗的一句
     func post(_ d: ButlerDelivery, files: [String: Data]) {
         load()
+        if let g = Meet333.groupLines(d) { postGroup(d, g.window, g.lines); return }      // 333：开会时后来办完的，进群
         if d.relay != nil, let lines = Relay331.later(d) { postRelay(d, lines); return }      // 331：别人替他办完了
         guard let line = BotPost.line(d, images: keepPictures(d.images, files)) else { return }
         let id = line.who
@@ -480,6 +481,18 @@ final class BotsModel {
         if card(win) == nil { refresh(quiet: true) }
         if let app, app.demo == nil, UIApplication.shared.applicationState != .active, d.bark != true {
             ButlerNotice.post(title: d.relay?.doerName ?? name(win), body: d.text, id: d.id)
+        }
+    }
+
+    /// 333：开会里交出去的事后来办完了（掌机装好）：进那个群，「X 办好了」+ X 说的；X 自己窗里照 331 留一份
+    private func postGroup(_ d: ButlerDelivery, _ win: String, _ lines: [BotLine]) {
+        guard let last = lines.last, BotPost.slot(last, in: (chats[win] ?? []).map(\.line)) != nil else { return }
+        chats[win, default: []].append(contentsOf: lines.map { BotRow(line: $0) })
+        if let copy = Relay331.laterCopy(d), let doer = d.relay?.doer { keepCopy(doer, copy) }
+        save()
+        if group(win) == nil { refresh(quiet: true) }
+        if let app, app.demo == nil, UIApplication.shared.applicationState != .active, d.bark != true {
+            ButlerNotice.post(title: name(win), body: d.text, id: d.id)
         }
     }
 
@@ -785,7 +798,7 @@ final class BotsModel {
         if !says.isEmpty, let at = BotLog.slot(rid: r.id, seq: seq, in: rows.map(\.line)) {
             var add: [BotRow] = []
             for m in says {
-                if !m.text.isEmpty { add.append(BotRow(line: BotLine(who: m.bot, text: m.text, rid: r.id, seq: seq))) }
+                if !m.text.isEmpty { add.append(BotRow(line: BotLine(who: m.bot, text: m.text, rid: r.id, seq: seq, meet: m.meet))) }   // 333
                 guard m.bot == BotID.shutong else { continue }
                 if let n = m.need, !n.isEmpty, (w?.round ?? 2) < 2 { need = n }
                 for card in ShutongModel.shared.groupActs(m.acts ?? []) {
@@ -1097,6 +1110,8 @@ final class BotsModel {
     private func fakeGroup(_ rid: String, _ a: BotAsk, _ z: Bool) {
         let id = a.id ?? ""
         switch a.action {
+        case "say" where (a.text ?? "").contains("开会") || (a.text ?? "").lowercased().contains("meet"):
+            fakeMeeting(rid, id, z)
         case "say":
             let members = group(id)?.members ?? []
             let first = members.first ?? BotID.shutong
@@ -1123,6 +1138,51 @@ final class BotsModel {
             fakeReply(rid, stage: "group", group: GroupReply("delete", id: id, bots: bots, groups: groups.filter { $0.id != id }))
         default:
             fakeReply(rid, stage: "group", group: GroupReply("list", bots: bots, groups: groups))
+        }
+    }
+}
+
+extension BotsModel {
+    /// 333：假大管家开一次会：小条、队长先说、别人的看法、分活、两人交差、汇总；掌机装好那句过一会儿进群
+    fileprivate func fakeMeeting(_ rid: String, _ id: String, _ z: Bool) {
+        let members = group(id)?.members ?? []
+        let lead = members.dropFirst().first ?? members.first ?? BotID.shutong
+        let other = members.first ?? lead
+        let mid = "mdemo\(rid.prefix(4))"
+        func meet(_ role: String, icon: String? = nil, what: String? = nil, parts: [MeetPart]? = nil) -> GroupMeet {
+            GroupMeet(id: mid, role: role, icon: icon, chief: lead, what: what, parts: parts)
+        }
+        let pick = z ? "挑一款今晚玩的会员游戏" : "Pick a Game Pass game for tonight"
+        let install = z ? "把挑中的那款装到掌机上" : "Install it on the handheld"
+        let seqs: [[GroupSay]] = [
+            [GroupSay(bot: "", text: z ? "这次\(name(lead))当队长" : "\(name(lead)) leads this one", meet: meet("strip", icon: "chief")),
+             GroupSay(bot: lead, text: z ? "这次我当队长。先挑，再装，十分钟内给你结果。" : "I’ll lead. Pick first, install second, ten minutes.",
+                      meet: meet("chief"))],
+            [GroupSay(bot: other, text: z ? "今晚就二十分钟一局的，别上开放世界。" : "Short runs tonight. No open worlds.", meet: meet("view"))],
+            [GroupSay(bot: lead, text: z ? "这么分：\(name(other))挑，小书童装。" : "Here’s the split: \(name(other)) picks, the scribe installs.",
+                      meet: meet("plan", parts: [MeetPart(who: other, name: name(other), what: pick),
+                                                 MeetPart(who: BotID.shutong, name: BotsModel.scribeName, what: install)]))],
+            [GroupSay(bot: other, text: z ? "就它：《Hades》，一局二十分钟，会员里有。" : "Hades. Twenty-minute runs, in Game Pass.",
+                      meet: meet("report", what: pick)),
+             GroupSay(bot: BotID.shutong, text: z ? "转给掌机装《Hades》，装好在群里说。" : "The handheld is installing Hades. I’ll say when it’s done.",
+                      meet: meet("report", what: install))],
+            [GroupSay(bot: lead, text: z ? "挑了《Hades》，掌机在装，装好小书童在群里说。满意吗？" : "Hades it is, installing now. Happy with that?",
+                      meet: meet("sum", parts: [MeetPart(who: other, name: name(other), what: pick, state: "done"),
+                                                MeetPart(who: BotID.shutong, name: BotsModel.scribeName, what: install, state: "going")]))],
+        ]
+        Task {
+            for (n, says) in seqs.enumerated() {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                self.fakeReply(rid, stage: "group", group: GroupReply("say", id: id, seq: n + 1, done: n == seqs.count - 1, messages: says))
+            }
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            let data: [String: Any] = ["v": 1, "id": "bm-meet-\(rid)", "kind": BotPost.kind, "bot": BotID.shutong, "group": id,
+                                       "msg": "r\(rid.prefix(8))", "text": z ? "《Hades》装好了，掌机上直接玩。" : "Hades is installed. Ready on the handheld.",
+                                       "relay": ["by": BotID.shutong, "byName": BotsModel.scribeName, "from": id, "fromName": self.name(id),
+                                                 "state": "done"], "at": ISOTime.string(Date())]
+            if let j = try? JSONSerialization.data(withJSONObject: data), let d = try? JSONDecoder().decode(ButlerDelivery.self, from: j) {
+                self.post(d, files: [:])
+            }
         }
     }
 }

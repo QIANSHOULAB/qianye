@@ -178,6 +178,20 @@ final class BotsTests: XCTestCase {
         shot("331-小书童窗的记录")
     }
 
+    // ---------------------------------------------------------------- 333 群里开会：小条、队长、分工、交差、汇总，掌机装好回到群里
+    func testMeeting() {
+        launch("bots", lang: "zh-Hans")
+        tap("bots.row.gdemo0001", "333-点群")
+        type("bots.input", "开会：挑个今晚玩的游戏装上", "333-输入框")
+        tap("bots.send", "333-发送")
+        check(any("meet.strip.chief").waitForExistence(timeout: 8), "333-没有队长小条", "开会第一条该是「这次 X 当队长」")
+        check(any("meet.parts").waitForExistence(timeout: 8), "333-没有分工", "队长分活那句底下该列谁干哪块")
+        check(any("meet.lead").exists, "333-名字后没挂队长", "")
+        check(containing("满意吗").waitForExistence(timeout: 8), "333-没有汇总", "最后队长该问满不满意")
+        check(any("relay.done").waitForExistence(timeout: 8), "333-装好了没回群", "掌机装好那封该进这个群")
+        shot("333-开会")
+    }
+
     // ---------------------------------------------------------------- 2. 拉群、@、陆续到的发言按序
     func testGroupMentionAndOrder() {
         launch("bots")

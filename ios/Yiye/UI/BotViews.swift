@@ -238,6 +238,58 @@ struct RelayStripView: View {
     }
 }
 
+/// 333：开会的小条。居中一块淡底：图标 + 一句（这次 X 当队长 / 换 X 当队长 / 会停在这……），跟 331 的小条一个样
+struct MeetStripView: View {
+    let icon: String?
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: Meet333.symbol(icon)).font(.system(size: 11, weight: .semibold))
+            Text(text)
+                .font(.system(size: 12, weight: .medium))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Color(icon == "chief" ? Ink.accent : Ink.text2))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background { RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color(Ink.text3).opacity(0.10)) }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("meet.strip.\(icon ?? "")")
+    }
+}
+
+/// 333：队长分活、汇总底下的分工：小头像、谁、干哪块，右边进度（交差 ✓、在办 时钟、没办成 ✕）
+struct MeetPartsView: View {
+    let parts: [MeetPart]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(parts, id: \.self) { p in
+                HStack(alignment: .center, spacing: 7) {
+                    BotAvatar(id: p.who, name: p.name, size: 18)
+                    Text(p.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(Ink.text2)).lineLimit(1)
+                        .layoutPriority(1)
+                    Text(p.what).font(.system(size: 13)).foregroundStyle(Color(Ink.text2)).lineLimit(2)
+                    Spacer(minLength: 0)
+                    if let s = Meet333.stateSymbol(p.state) {
+                        Image(systemName: s).font(.system(size: 13)).foregroundStyle(Color(p.state == "done" ? Ink.accent : Ink.text3))
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background { RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(Ink.text3).opacity(0.08)) }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("meet.parts")
+    }
+}
+
 // ================================================================ 名单
 private struct BotListView: View {
     @Environment(AppModel.self) private var app
@@ -623,7 +675,13 @@ private struct BotBubble: View, Equatable {
         } else if line.who == "he" {
             mine
         } else if line.who.isEmpty {
-            if let k = line.relay { RelayStripView(kind: k, name: line.text) } else { small(line.text) }     // 331
+            if let k = line.relay {
+                RelayStripView(kind: k, name: line.text)                                                       // 331
+            } else if Meet333.isStrip(line.meet) {
+                MeetStripView(icon: line.meet?.icon, text: line.text)                                          // 333
+            } else {
+                small(line.text)
+            }
         } else {
             theirs
         }
@@ -671,7 +729,7 @@ private struct BotBubble: View, Equatable {
             HStack(alignment: .top, spacing: 8) {
                 BotAvatar(id: line.who, name: m.name(line.who), size: 28)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(m.name(line.who)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(Ink.text3))
+                    nameRow
                     said
                 }
             }
@@ -684,6 +742,23 @@ private struct BotBubble: View, Equatable {
         }
     }
 
+    /// 群里谁说的；333 开会时名字后面一小截：队长说的「· 队长」，交差的「· 这块干什么」
+    private var nameRow: some View {
+        HStack(spacing: 4) {
+            Text(m.name(line.who)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(Ink.text3))
+            switch Meet333.tag(line.meet, who: line.who) {
+            case .some(.lead):
+                Text("· " + t.t("meet.lead")).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(Ink.accent))
+                    .accessibilityIdentifier("meet.lead")
+            case .some(.part(let what)):
+                Text("· " + what).font(.system(size: 12)).foregroundStyle(Color(Ink.text3)).lineLimit(1)
+                    .accessibilityIdentifier("meet.part")
+            case .none:
+                EmptyView()
+            }
+        }
+    }
+
     /// 252：图在字上面，按顺序；258：能评的底下只有一个很淡的 👎
     private var said: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -692,6 +767,8 @@ private struct BotBubble: View, Equatable {
                 BotPicture(name: p.element, first: p.offset == 0, id: "\(line.msg ?? "").\(p.offset)") { see(names, p.offset) }
             }
             words(line.text)
+            let parts = Meet333.parts(line.meet)
+            if !parts.isEmpty { MeetPartsView(parts: parts) }                                    // 333：分工
             if line.canReact == true, line.msg != nil {
                 HStack(spacing: 4) {
                     thumbDown

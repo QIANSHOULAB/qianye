@@ -1,3 +1,4 @@
+0.7.61：合伙人群会开会了。往群里丢一件小活（「给我挑今晚玩的会员游戏，并装好」），先每人各说各的，再出一条「这次 X 当队长」，队长分活、底下列出谁干哪块，干完各自交差，队长最后汇总、问你满不满意；你中途一句「别装了，只挑」「换 Y 当队长」就照改。你的评价记进各人的记忆，下回照着改。掌机后来装好的，也回到这个群里说。Partner groups now hold meetings: views first, a lead splits the work, everyone reports back, and the lead asks if you’re happy.
 0.7.60：合伙人学会了甩锅，正经的那种。跟试毒员说「把 LIMBO 卸了」，它不再让你去 @小书童，自己转过去；聊天里出一条「转给 小书童」，小书童的话接在后面，掌机卸完回一条「小书童 办好了」，还在原来那个窗。小书童窗里也留一份「御用试毒员 转来的」。小书童反过来也能转：找它推荐游戏，它交给试毒员。谁都办不了的，只回一句，不踢皮球。Partners now pass jobs to whoever can do them, and the answer comes back to the chat you started in.
 0.7.59：合伙人聊天页顶上多了个档位钮，点开挑 Opus 低到最高，挑哪档这个窗以后就照哪档想，超高、最高会提醒你慢多少；小书童、群里也有。定任务也不用去资料页填表了：跟它说「每天晚上九点推一个游戏」，它先总结给你看、问一句「这样加上？」，你回「行」就加。Pick how hard each partner thinks, right in the chat, and set up recurring tasks just by asking.
 0.7.58：合伙人那页不再半张脸见人。一点开就整页铺满，跟听力一个排场，左上「关」退出，不用再往上推；里面聊天、资料、招白工、灵感库照旧一层层点进去、左上返回。Partners now open full screen, just like Listen — tap Close to leave.
