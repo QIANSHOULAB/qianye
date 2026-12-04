@@ -11,7 +11,11 @@ import Foundation
 // 284（Song 12-01「深聊里每句都回」）：大管家那头不再判门，每句都回一封出声的信（say：前台自己答 / 「是跟我说吗？」；ack：
 // 前台的应声，带录音；failed：没听清……）。手机这头两个钟按信箱实测定（12-01 真信箱：got 0.7–1.4 秒，第一声 3.8–6.7 秒，前台冷起
 // 来要 12–19 秒）：寄出 10 秒没回执 = 断了（嘟嘟 +「信箱不通，在重连」）；got 之后 12 秒还没出声 =「还在想」（一句只说一回）。
+// 346（Song 12-04「深聊还是半天不反应」）：说完到第一声要 4～8 秒（录音寄上去 1.5～10 秒 + 前台 1.4～7 秒）。got 一到手机就知道大管家
+// 收到了：got 之后 1 秒还没出声，先「嗯」一声（一句一回；他正在说、正在放声音就不嗯），回答照常到。
 public struct DeepBeat: Equatable, Sendable {
+    /// 346：got 之后这么久还没出声：先「嗯」
+    public static let mmWait: TimeInterval = 1
     /// 寄出去这么久没等到大管家的回执（got 或别的任何一封）：算信箱不通（273 是 15 秒，284 按实测改 10 秒）
     public static let gotWait: TimeInterval = 10
     /// 284：got 之后这么久还没出声（say / ack / answer / failed ……都没来）：说一句「还在想」
@@ -46,6 +50,8 @@ public struct DeepBeat: Equatable, Sendable {
     public private(set) var thinking: [String: Date] = [:]
     /// 284：got 了、还没出声的：id → got 的时刻
     public private(set) var quietSince: [String: Date] = [:]
+    /// 346：got 了、还没「嗯」也没出声的：id → got 的时刻
+    public private(set) var mmSince: [String: Date] = [:]
     /// 断着（寄不出去、等不到回执），下一封回信先说「连上了」
     public private(set) var broken = false
     private var lastTick: Date?
@@ -63,6 +69,7 @@ public struct DeepBeat: Equatable, Sendable {
     public mutating func reply(_ id: String, stage: String?, at now: Date) -> [Sound] {
         inFlight[id] = nil
         quietSince[id] = nil
+        mmSince[id] = nil
         var out: [Sound] = []
         if broken {
             broken = false
@@ -71,6 +78,7 @@ public struct DeepBeat: Equatable, Sendable {
         switch stage {
         case "got":
             quietSince[id] = now
+            mmSince[id] = now
         case "ack":
             if thinking.isEmpty { lastTick = now }             // 第一声「嘀」在「嗯」之后 20 秒
             thinking[id] = now
@@ -90,6 +98,7 @@ public struct DeepBeat: Equatable, Sendable {
     public mutating func lost(_ id: String, words: String, at now: Date) -> [Sound] {
         inFlight[id] = nil
         quietSince[id] = nil
+        mmSince[id] = nil
         broken = true
         return [.trouble(words: say(words, now), id: id)]
     }
@@ -102,6 +111,12 @@ public struct DeepBeat: Equatable, Sendable {
             broken = true
             out.append(.trouble(words: say(Deep.saysMailDown, now), id: id))
         }
+        var mm = false
+        for (id, t) in mmSince where now.timeIntervalSince(t) >= Self.mmWait {
+            mmSince[id] = nil                                  // 一句一回；他在说、在放声音就不嗯了（回答马上要到）
+            if !quiet { mm = true }
+        }
+        if mm { out.append(.mm) }                              // 几句同时到点只嗯一声
         for (id, t) in quietSince.sorted(by: { $0.value < $1.value }) where now.timeIntervalSince(t) >= Self.replyWait {
             quietSince[id] = nil                               // 一句只说一回；之后照常等（回答晚到照样念）
             out.append(.still)

@@ -56,8 +56,8 @@ final class Beat273Tests: XCTestCase {
         b.sent("q", at: at(0))
         _ = b.reply("q", stage: "got", at: at(2))
         let all = run(&b, from: 3, to: 900)
-        XCTAssertEqual(all.map(\.0), [14])
-        XCTAssertEqual(all.first?.1, .still)
+        XCTAssertEqual(all.map(\.0), [3, 14], "346：got 后 1 秒先嗯")
+        XCTAssertEqual(all.map(\.1), [.mm, .still])
     }
 
     /// 寄出 10 秒没回执（284 按实测从 15 改 10）：嘟嘟 + 信箱不通；之后大管家回信了：先说「连上了」

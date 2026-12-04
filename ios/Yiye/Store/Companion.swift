@@ -1016,7 +1016,13 @@ extension Companion {
         if let line = VoiceprintLine.of(r.timing) { voiceprintLine = line }
         _ = judge.reply(r.id, stage: r.stage)             // 271：回了一封：连得上
         for s in beat.reply(r.id, stage: r.stage, at: Date()) where s == .back { playBeat(s) }   // 273：断过：「连上了」
-        if r.stage == "got" { return }                     // 273：大管家收到了（不出声），录音留着等它判
+        if r.stage == "got" {                              // 273：大管家收到了，录音留着等它判
+            Task { [weak self] in                          // 346：到点马上看一眼（不等每秒那下）：1 秒还没出声就「嗯」
+                try? await Task.sleep(nanoseconds: UInt64((DeepBeat.mmWait + 0.05) * 1_000_000_000))
+                self?.beatTick()
+            }
+            return
+        }
         let clip = heldClips.removeValue(forKey: r.id)
         switch r.stage {
         case "ack":
@@ -1617,6 +1623,7 @@ final class Ear: @unchecked Sendable {
         cutter.gate.endSilenceMs = on ? Deep.endSilenceMs : 800
         cutter.maxSeconds = on ? Deep.maxSeconds : 20
         cutter.gate.maxMs = cutter.maxSeconds * 1000
+        cutter.gate.followMs = on ? Deep.followMs : 0     // 346：说着话背景吵起来，也能判说完
         lock.unlock()
     }
 

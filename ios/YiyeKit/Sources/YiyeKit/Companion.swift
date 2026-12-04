@@ -116,6 +116,12 @@ public struct VoiceGate: Sendable {
     public var strictMargin: Double = 18
     public var strictFloor: Double = -38
     public var strictStartMs: Double = 500
+    /// 346 说话时底噪也跟着走（Song 12-04「深聊还是半天不反应」：他开口以后周围吵起来，背景一直比开口前的底噪高 12 分贝，
+    /// 手机以为他还在说，录满 60 秒才寄）。followMs > 0 时：开口以后另记最近 followMs 里的音量，记满了，取排在 followPct 的那个当
+    /// 「说话时的底噪」，比它高 followMargin 才算还在说。真说话字缝里音量会掉下去，这个数抬不起来；背景一直响才抬。0 = 不跟（陪玩）。
+    public var followMs: Double = 0
+    public var followPct: Double = 0.05
+    public var followMargin: Double = 10
 
     public private(set) var noise: Double = -60
     public private(set) var speaking = false
@@ -125,11 +131,29 @@ public struct VoiceGate: Sendable {
     private var loudMs: Double = 0
     private var quietMs: Double = 0
     private var spokeMs: Double = 0
+    private var sdbs: [Double] = []
+    private var smss: [Double] = []
+    private var sheldMs: Double = 0
 
     public init() {}
 
     public mutating func reset() {
         speaking = false; loudMs = 0; quietMs = 0; spokeMs = 0
+        sdbs = []; smss = []; sheldMs = 0
+    }
+
+    /// 346：说着话这会儿算「还在说」的线
+    private mutating func speakingBar(_ db: Double, _ ms: Double) -> Double {
+        let bar = max(noise + margin, floorMin)
+        guard followMs > 0 else { return bar }
+        sdbs.append(db); smss.append(ms); sheldMs += ms
+        while sdbs.count > 1, sheldMs - smss[0] >= followMs {
+            sheldMs -= smss.removeFirst()
+            sdbs.removeFirst()
+        }
+        guard sheldMs >= followMs * 0.98 else { return bar }
+        let sorted = sdbs.sorted()
+        return max(bar, sorted[Int(Double(sorted.count - 1) * followPct)] + followMargin)
     }
 
     private mutating func track(_ db: Double, _ ms: Double) {
@@ -157,11 +181,12 @@ public struct VoiceGate: Sendable {
                 speaking = true
                 spokeMs = loudMs
                 quietMs = 0
+                sdbs = []; smss = []; sheldMs = 0
                 return .start
             }
             return nil
         }
-        let loud = db > max(noise + margin, floorMin)
+        let loud = db > speakingBar(db, ms)
         spokeMs += ms
         quietMs = loud ? 0 : quietMs + ms
         if quietMs >= endSilenceMs || spokeMs >= maxMs {
@@ -434,6 +459,8 @@ public enum Deep {
     public static let endSilenceMs: Double = 1_500
     /// 一句最长 60 秒
     public static let maxSeconds: Double = 60
+    /// 346：开口以后说话时的底噪看最近 5 秒（VoiceGate.followMs）：背景吵起来也能判说完
+    public static let followMs: Double = 5_000
     /// 30 分钟一句没问（没有「收到」）就退出深聊；话题号也是 30 分钟
     public static let idle: TimeInterval = 30 * 60
     /// 大管家收到以后 15 分钟没回：念「大管家没想出来，再问一次？」（它想 10 分钟、写到一半的再给 3 分钟收尾，加上配音和路上）

@@ -31,7 +31,7 @@ final class Beat284Tests: XCTestCase {
         var b = DeepBeat()
         b.sent("q", at: at(0))
         _ = b.reply("q", stage: "got", at: at(1))
-        XCTAssertTrue(run(&b, from: 2, to: 3).isEmpty)
+        XCTAssertEqual(run(&b, from: 2, to: 3).map(\.1), [.mm], "346：got 后 1 秒还没出声先嗯，只嗯一回")
         XCTAssertEqual(b.reply("q", stage: "say", at: at(4)), [], "say 本身由 App 念，这里不加声")
         XCTAssertTrue(run(&b, from: 5, to: 600).isEmpty, "说完就完，不嘀、不还在想")
     }
@@ -42,8 +42,8 @@ final class Beat284Tests: XCTestCase {
         b.sent("q", at: at(0))
         _ = b.reply("q", stage: "got", at: at(1))
         let s1 = run(&b, from: 2, to: 19)
-        XCTAssertEqual(s1.map(\.0), [13])
-        XCTAssertEqual(s1.first?.1, .still)
+        XCTAssertEqual(s1.map(\.0), [2, 13])
+        XCTAssertEqual(s1.map(\.1), [.mm, .still])
         XCTAssertEqual(b.reply("q", stage: "say", at: at(20)), [])
         XCTAssertTrue(run(&b, from: 21, to: 300).isEmpty)
     }
@@ -88,8 +88,8 @@ final class Beat284Tests: XCTestCase {
         _ = b.reply("a", stage: "say", at: at(5))
         _ = b.reply("c", stage: "say", at: at(9))
         let all = run(&b, from: 6, to: 40)
-        XCTAssertEqual(all.map(\.0), [15], "b 在第 3 秒 got，第 15 秒还没出声")
-        XCTAssertEqual(all.first?.1, .still)
+        XCTAssertEqual(all.map(\.0), [6, 15], "b、c 同时到点只嗯一声；b 在第 3 秒 got，第 15 秒还没出声")
+        XCTAssertEqual(all.map(\.1), [.mm, .still])
     }
 
     /// 挂断（清账）后一切不响
