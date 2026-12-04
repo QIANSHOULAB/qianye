@@ -1,3 +1,4 @@
+0.7.66：小书童顶上的「开口说」不再被挤成「开…」，三个字一个不少。The Talk button on Scribe now shows its full label.
 0.7.65：小书童也是整页了。一点开铺满整屏，不再半张脸、底下还透出项目待办；左上「关」退出，跟听力、合伙人一个排场。Scribe now opens full screen too — tap Close to leave.
 0.7.64：深聊不再一口气听你一分钟。说着话周围吵起来，以前手机当你还在说，录满 60 秒才寄；现在背景一直响也能听出你说完了。大管家一收到，先「嗯」一声，回答随后到。Deep talk now knows when you are done even if the room gets loud, and says “mm” as soon as the butler hears you.
 0.7.63：扔便签省力了。往右划过一半松手就扔，原来要划到七成；废纸篓照样留 3 天，底下照样能撤销。Swipe a note halfway to the right to trash it.

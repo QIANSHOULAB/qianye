@@ -55,7 +55,7 @@ struct ShutongSheet: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(t.t("bots.title"))
                 .accessibilityIdentifier("shutong.bots")
-                talkButton
+                talkButton.fixedSize()                                                   // 347：不然挤成「开…」
                 Button(t.t("common.done")) { m.open = false; dismiss() }.buttonStyle(PlainTextButtonStyle()).fixedSize()
             }
             .padding(.horizontal, 8)
