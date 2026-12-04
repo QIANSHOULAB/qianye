@@ -56,7 +56,7 @@ final class Beat273Tests: XCTestCase {
         b.sent("q", at: at(0))
         _ = b.reply("q", stage: "got", at: at(2))
         let all = run(&b, from: 3, to: 900)
-        XCTAssertEqual(all.map(\.0), [3, 14], "346：got 后 1 秒先嗯")
+        XCTAssertEqual(all.map(\.0), [3, 14], "346：got 后先嗯")
         XCTAssertEqual(all.map(\.1), [.mm, .still])
     }
 

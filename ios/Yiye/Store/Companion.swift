@@ -1017,7 +1017,7 @@ extension Companion {
         _ = judge.reply(r.id, stage: r.stage)             // 271：回了一封：连得上
         for s in beat.reply(r.id, stage: r.stage, at: Date()) where s == .back { playBeat(s) }   // 273：断过：「连上了」
         if r.stage == "got" {                              // 273：大管家收到了，录音留着等它判
-            Task { [weak self] in                          // 346：到点马上看一眼（不等每秒那下）：1 秒还没出声就「嗯」
+            Task { [weak self] in                          // 346：到点马上看一眼（不等每秒那下）：0.3 秒还没出声就「嗯」
                 try? await Task.sleep(nanoseconds: UInt64((DeepBeat.mmWait + 0.05) * 1_000_000_000))
                 self?.beatTick()
             }

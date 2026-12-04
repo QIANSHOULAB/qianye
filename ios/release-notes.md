@@ -1,4 +1,4 @@
-0.7.64：深聊不再一口气听你一分钟。说着话周围吵起来，以前手机当你还在说，录满 60 秒才寄；现在背景一直响也能听出你说完了。大管家收到了一秒还没出声，先「嗯」一声，回答随后到。Deep talk now knows when you are done even if the room gets loud, and says “mm” a second after the butler hears you.
+0.7.64：深聊不再一口气听你一分钟。说着话周围吵起来，以前手机当你还在说，录满 60 秒才寄；现在背景一直响也能听出你说完了。大管家一收到，先「嗯」一声，回答随后到。Deep talk now knows when you are done even if the room gets loud, and says “mm” as soon as the butler hears you.
 0.7.63：扔便签省力了。往右划过一半松手就扔，原来要划到七成；废纸篓照样留 3 天，底下照样能撤销。Swipe a note halfway to the right to trash it.
 0.7.62：合伙人有了本事本，越干越懂你。新建一个合伙人，它自己照人设写好第一版：这行活怎么干、你的标准、交活前自查；每回接活先翻一遍。你夸它骂它、说「以后别这样」，它自己记一条，聊天里冒一行「记下了：…」；满了自己合并。资料页多一栏「本事」：左滑删，点开改。Partners now keep a skills book: drafted from their persona, read before every job, and grown each time you praise or correct them.
 0.7.61：合伙人群会开会了。往群里丢一件小活（「给我挑今晚玩的会员游戏，并装好」），先每人各说各的，再出一条「这次 X 当队长」，队长分活、底下列出谁干哪块，干完各自交差，队长最后汇总、问你满不满意；你中途一句「别装了，只挑」「换 Y 当队长」就照改。你的评价记进各人的记忆，下回照着改。掌机后来装好的，也回到这个群里说。Partner groups now hold meetings: views first, a lead splits the work, everyone reports back, and the lead asks if you’re happy.

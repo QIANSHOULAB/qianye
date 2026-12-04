@@ -12,10 +12,10 @@ import Foundation
 // 前台的应声，带录音；failed：没听清……）。手机这头两个钟按信箱实测定（12-01 真信箱：got 0.7–1.4 秒，第一声 3.8–6.7 秒，前台冷起
 // 来要 12–19 秒）：寄出 10 秒没回执 = 断了（嘟嘟 +「信箱不通，在重连」）；got 之后 12 秒还没出声 =「还在想」（一句只说一回）。
 // 346（Song 12-04「深聊还是半天不反应」）：说完到第一声要 4～8 秒（录音寄上去 1.5～10 秒 + 前台 1.4～7 秒）。got 一到手机就知道大管家
-// 收到了：got 之后 1 秒还没出声，先「嗯」一声（一句一回；他正在说、正在放声音就不嗯），回答照常到。
+// 收到了：got 之后 0.3 秒还没出声，先「嗯」一声（一句一回；他正在说、正在放声音就不嗯），回答照常到。
 public struct DeepBeat: Equatable, Sendable {
     /// 346：got 之后这么久还没出声：先「嗯」
-    public static let mmWait: TimeInterval = 1
+    public static let mmWait: TimeInterval = 0.3
     /// 寄出去这么久没等到大管家的回执（got 或别的任何一封）：算信箱不通（273 是 15 秒，284 按实测改 10 秒）
     public static let gotWait: TimeInterval = 10
     /// 284：got 之后这么久还没出声（say / ack / answer / failed ……都没来）：说一句「还在想」

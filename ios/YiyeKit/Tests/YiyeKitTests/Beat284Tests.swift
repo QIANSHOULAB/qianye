@@ -31,7 +31,7 @@ final class Beat284Tests: XCTestCase {
         var b = DeepBeat()
         b.sent("q", at: at(0))
         _ = b.reply("q", stage: "got", at: at(1))
-        XCTAssertEqual(run(&b, from: 2, to: 3).map(\.1), [.mm], "346：got 后 1 秒还没出声先嗯，只嗯一回")
+        XCTAssertEqual(run(&b, from: 2, to: 3).map(\.1), [.mm], "346：got 后还没出声先嗯，只嗯一回")
         XCTAssertEqual(b.reply("q", stage: "say", at: at(4)), [], "say 本身由 App 念，这里不加声")
         XCTAssertTrue(run(&b, from: 5, to: 600).isEmpty, "说完就完，不嘀、不还在想")
     }

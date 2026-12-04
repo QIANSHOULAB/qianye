@@ -82,26 +82,27 @@ final class Gate346Tests: XCTestCase {
         XCTAssertEqual(Deep.followMs, 5_000)
     }
 
-    /// 346：got 之后 1 秒还没出声，先嗯一声；回答 1 秒内就到的不嗯
+    /// 346：got 之后 0.3 秒还没出声，先嗯一声；回答先到的不嗯
     func testMmAfterGot() {
         let t0 = Date(timeIntervalSince1970: 1_800_000_000)
         var b = DeepBeat()
         b.sent("q", at: t0)
         _ = b.reply("q", stage: "got", at: t0.addingTimeInterval(0.8))
-        XCTAssertEqual(b.tick(at: t0.addingTimeInterval(1.5), quiet: false), [])
-        XCTAssertEqual(b.tick(at: t0.addingTimeInterval(1.85), quiet: false), [.mm])
+        XCTAssertEqual(DeepBeat.mmWait, 0.3)
+        XCTAssertEqual(b.tick(at: t0.addingTimeInterval(0.9), quiet: false), [])
+        XCTAssertEqual(b.tick(at: t0.addingTimeInterval(1.15), quiet: false), [.mm])
         XCTAssertEqual(b.tick(at: t0.addingTimeInterval(2.9), quiet: false), [], "一句只嗯一回")
 
         var c = DeepBeat()
         c.sent("q", at: t0)
         _ = c.reply("q", stage: "got", at: t0.addingTimeInterval(0.8))
-        _ = c.reply("q", stage: "say", at: t0.addingTimeInterval(1.6))
-        XCTAssertEqual(c.tick(at: t0.addingTimeInterval(1.85), quiet: false), [], "回答先到了：不嗯")
+        _ = c.reply("q", stage: "say", at: t0.addingTimeInterval(1.0))
+        XCTAssertEqual(c.tick(at: t0.addingTimeInterval(1.15), quiet: false), [], "回答先到了：不嗯")
 
         var d = DeepBeat()
         d.sent("q", at: t0)
         _ = d.reply("q", stage: "got", at: t0.addingTimeInterval(0.8))
-        XCTAssertEqual(d.tick(at: t0.addingTimeInterval(1.85), quiet: true), [], "他又开口了：不嗯")
+        XCTAssertEqual(d.tick(at: t0.addingTimeInterval(1.15), quiet: true), [], "他又开口了：不嗯")
         XCTAssertEqual(d.tick(at: t0.addingTimeInterval(2.85), quiet: false), [], "过了点就不补")
     }
 }
