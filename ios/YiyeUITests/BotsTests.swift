@@ -228,6 +228,28 @@ final class BotsTests: XCTestCase {
         check(lesson.waitForNonExistence(timeout: 6), "336-没删掉", "")
     }
 
+    // ---------------------------------------------------------------- 347 小书童也是整页
+    func testScribeFullPage() {
+        launch("list", lang: "zh-Hans")
+        let open = app.buttons["小书童"].firstMatch
+        check(open.waitForExistence(timeout: 8), "347-没有书童按钮", "主页顶栏找不到「小书童」")
+        open.tap()
+        let close = any("shutong.close")
+        check(close.waitForExistence(timeout: 8), "347-没有关", "小书童左上该有「关」")
+        let high = app.windows.firstMatch.frame.height
+        check(close.frame.minY < high * 0.15, "347-不是整页", "「关」该在屏幕最上面，实际 y=\(close.frame.minY)")
+        let input = any("shutong.input")
+        check(input.waitForExistence(timeout: 4) && input.frame.maxY > high * 0.8 && input.isHittable, "347-输入框没到底", "")
+        check(any("shutong.bots").isHittable && any("shutong.talk").isHittable && any("bots.gear").isHittable, "347-顶栏挤没了", "")
+        sleep(1)
+        shot("347-小书童")
+        app.swipeDown()                                                       // 整页不该被往下拽掉
+        check(close.waitForExistence(timeout: 4) && close.isHittable, "347-一拽就没了", "整页只能点「关」「好了」退")
+        close.tap()
+        check(close.waitForNonExistence(timeout: 6), "347-关不掉", "")
+        check(open.waitForExistence(timeout: 6) && open.isHittable, "347-没回主页", "关掉该回主页")
+    }
+
     // ---------------------------------------------------------------- 2. 拉群、@、陆续到的发言按序
     func testGroupMentionAndOrder() {
         launch("bots")

@@ -66,17 +66,11 @@ final class LinkTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    /// 小书童聊天窗拉到最高
+    /// 打开小书童聊天窗（347 起整页，不用再拽顶栏拉高）
     private func openLinksChat() -> XCUIElement {
         launch("shutong-links")
         let login = bubble("oauth/authorize")
         check(login.waitForExistence(timeout: 12), "L1-没有气泡", "小书童里找不到带网址的那条大管家的话")
-        let title = app.staticTexts["Scribe"].firstMatch
-        if title.exists {
-            let from = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -420)))
-            usleep(900_000)
-        }
         return login
     }
 

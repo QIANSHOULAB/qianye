@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import YiyeKit
 
-/// 136 书童的聊天窗：从下面升起半屏。能打字，能按住说（大管家用 SenseVoice 认，认出的字先放进输入框给他看一眼）。
+/// 136 书童的聊天窗：347 起整页盖满，跟听力、合伙人一样（左上「关」退出）。能打字，能按住说（大管家用 SenseVoice 认，认出的字先放进输入框给他看一眼）。
 /// 他说的靠右，书童说的靠左；一批动作一张回执，上面「撤销这一批」；扔、合并的先列成清单，划掉不想动的，点「照办」才做。
 struct ShutongSheet: View {
     @Environment(AppModel.self) private var app
@@ -32,18 +32,19 @@ struct ShutongSheet: View {
         @Bindable var remote = RemoteModel.shared
         let from = ChatSpan.start(m.lines, from: firstID)
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "studentdesk")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Color(Ink.accent))
+            HStack(spacing: 4) {
+                Button(t.t("listen.close")) { m.open = false; dismiss() }          // 347：跟听力一样，左上「关」
+                    .buttonStyle(SmartButtonStyle())
+                    .fixedSize()
+                    .accessibilityIdentifier("shutong.close")
+                    .padding(.trailing, 4)
                 // 250：点名字进小书童的资料页（它记得的）；还是一行字（UI 测试拿它拖窗）
                 BarTitle(text: t.t("shutong.name"))
                     .contentShape(Rectangle())
                     .onTapGesture { typing = false; BotsModel.shared.scribeProfile() }
                     .accessibilityIdentifier("shutong.title")
-                    .accessibilityIdentifier("shutong.title")
                 BotGearMenu(window: BotID.shutong)                                       // 335
-                Spacer()
+                Spacer(minLength: 0)
                 // 250：别的机器人、群、建新的
                 Button { typing = false; BotsModel.shared.listFromScribe() } label: {
                     Image(systemName: "person.2")
@@ -55,10 +56,12 @@ struct ShutongSheet: View {
                 .accessibilityLabel(t.t("bots.title"))
                 .accessibilityIdentifier("shutong.bots")
                 talkButton
-                Button(t.t("common.done")) { m.open = false; dismiss() }.buttonStyle(PlainTextButtonStyle())
+                Button(t.t("common.done")) { m.open = false; dismiss() }.buttonStyle(PlainTextButtonStyle()).fixedSize()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 8)
             .frame(height: 52)
+            .background(alignment: .bottom) { BarBackdrop() }                  // 347：跟听力的顶栏一个底
+            .zIndex(2)
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -102,8 +105,7 @@ struct ShutongSheet: View {
             if ShutongTalker.shared.on { talkBar } else { inputBar(m) }
         }
         .background(PaperBackground().ignoresSafeArea())
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .overlay(alignment: .bottom) { ToastView() }                        // 347：整页盖住了主页的提示条，自己带一条
         .onAppear { m.load(); m.markRead(); HangCrumbs.shared.screen("小书童窗") }   // 158：开了窗，大管家的话都算看过；287
         .onDisappear { HangCrumbs.shared.screen("便签列表"); m.open = false; BarkModel.shared.focus = nil; if m.recording { m.stopRecording() }; ShutongTalker.shared.stop() }
         .fullScreenCover(isPresented: $remote.guideOpen) { RemoteSheet() }     // 197：从带路卡上开遥控，叠在小书童上面（240 盖满）
