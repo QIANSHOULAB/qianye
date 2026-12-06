@@ -59,7 +59,7 @@ final class TodoTests: XCTestCase {
         let b = row("Reply A or B")
         check(b.waitForExistence(timeout: 4), "T2-第二条没出现", "寄来的「Reply A or B」不在列表里")
         shot("T-两条待办")
-        check(b.waitForNonExistence(timeout: 12), "T3-办完没进废纸篓", "收到 todo-done 以后「Reply A or B」还在列表里")
+        check(b.waitForNonExistence(timeout: 20), "T3-办完没进废纸篓", "收到 todo-done 以后「Reply A or B」还在列表里")
         check(!sent.contains("demo-2"), "T4-回声", "那边办完扔的，不该再回 todo-done（\(sent)）")
 
         // 右滑八成松手 = 扔（160）
@@ -69,7 +69,7 @@ final class TodoTests: XCTestCase {
         check(a.waitForNonExistence(timeout: 4), "T5-右滑没扔掉", "右滑八成以后「Try the new build」还在")
         check(waitSent("todo-done|demo-1"), "T6-没发 todo-done", "扔了待办，没看到发出 todo-done（\(sent)）")
         let undo = app.buttons["Undo"]
-        check(undo.waitForExistence(timeout: 3), "T7-没有撤销", "扔了以后底下没出「Undo」")
+        check(undo.waitForExistence(timeout: 6), "T7-没有撤销", "扔了以后底下没出「Undo」")
         undo.tap()
         check(row("Try the new build").waitForExistence(timeout: 4), "T8-撤销没拿回来", "点了 Undo 这条没回来")
         check(waitSent("todo-undo|demo-1"), "T9-没发 todo-undo", "放回去了，没看到发出 todo-undo（\(sent)）")

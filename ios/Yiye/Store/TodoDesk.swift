@@ -185,7 +185,7 @@ final class TodoDesk {
         Self.tag?.accessibilityLabel = line
     }
 
-    /// -YiyeScreen todo：两条待办寄到，6 秒后第二条「那边办完了」
+    /// -YiyeScreen todo：两条待办寄到，10 秒后第二条「那边办完了」
     func demo(zh: Bool) {
         let at = ISOTime.string(Date().addingTimeInterval(86_400))       // 排在 Demo 便签（今天 9:41）前面
         func letter(_ kind: String, _ todo: String, _ title: String, _ text: String) -> ButlerDelivery {
@@ -199,7 +199,7 @@ final class TodoDesk {
             self.receive(letter("todo", "demo-1", zh ? "真机试新版" : "Try the new build",
                                 zh ? "https://example.com/todo-195\n1. 打开\n2. 点一下" : "https://example.com/todo-195\n1. Open it\n2. Tap once"))
             self.receive(letter("todo", "demo-2", zh ? "回 A 还是 B" : "Reply A or B", zh ? "聊天里回一个字" : "One letter in the chat"))
-            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
             self.receive(letter("todo-done", "demo-2", "", ""))
         }
     }
