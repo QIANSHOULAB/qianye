@@ -1,3 +1,4 @@
+0.7.67：听力原文页底下加了播放/暂停。上一句、播放/暂停、下一句挨着，播放/暂停在中间最大；单句循环缩成一个图标，跟着放照旧。点暂停再点播放接着放，单句循环锁着也接着循环。开的不是正在放的那篇，点播放就放这篇、从选中的那句起。The lyrics page now has a play/pause button in the middle of the bottom row.
 0.7.66：小书童顶上的「开口说」不再被挤成「开…」，三个字一个不少。The Talk button on Scribe now shows its full label.
 0.7.65：小书童也是整页了。一点开铺满整屏，不再半张脸、底下还透出项目待办；左上「关」退出，跟听力、合伙人一个排场。Scribe now opens full screen too — tap Close to leave.
 0.7.64：深聊不再一口气听你一分钟。说着话周围吵起来，以前手机当你还在说，录满 60 秒才寄；现在背景一直响也能听出你说完了。大管家一收到，先「嗯」一声，回答随后到。Deep talk now knows when you are done even if the room gets loud, and says “mm” as soon as the butler hears you.

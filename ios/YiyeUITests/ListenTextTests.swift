@@ -38,6 +38,11 @@ final class ListenTextTests: XCTestCase {
         return XCTWaiter().wait(for: [ex], timeout: timeout) == .completed
     }
 
+    private func waitLabel(_ e: XCUIElement, _ v: String, _ timeout: TimeInterval) -> Bool {
+        let ex = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", v), object: e)
+        return XCTWaiter().wait(for: [ex], timeout: timeout) == .completed
+    }
+
     private func waitGone(_ e: XCUIElement, _ timeout: TimeInterval) -> Bool {
         let ex = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: e)
         return XCTWaiter().wait(for: [ex], timeout: timeout) == .completed
@@ -115,5 +120,25 @@ final class ListenTextTests: XCTestCase {
         check(app.buttons["listen.card.retry"].exists, "222-33-没有再翻一次", "应该给「再翻一次」")
         check(app.buttons["listen.card.known"].exists, "222-34-按钮没了", "翻不了也能标词")
         shot("222-翻不了")
+    }
+
+    /// 353：原文页底下的播放/暂停：放着显示暂停，点一下停、再点接着放；两边（播放页）状态一样
+    func testSheetPlayPause() {
+        launch()
+        let b = app.buttons["listen.sheetPlay"]
+        check(b.waitForExistence(timeout: 10), "353-01-没有播放钮", "底下那排没有播放/暂停")
+        check(b.label == "Pause", "353-02-放着没显示暂停", "在放的这篇应该显示暂停：\(b.label)")
+        shot("353-原文页底栏")
+        b.tap()
+        check(waitLabel(b, "Play", 5), "353-03-点暂停没变播放", "暂停后应该显示播放：\(b.label)")
+        b.tap()
+        check(waitLabel(b, "Pause", 5), "353-04-点播放没变暂停", "再点应该接着放：\(b.label)")
+        let loop = app.buttons["listen.loopOne"]
+        check(loop.exists, "353-05-单句循环没了", "底下那排还要有单句循环")
+        loop.tap()
+        check(waitValue(loop, "on", 5), "353-06-循环没开", "点单句循环应该亮")
+        b.tap()
+        b.tap()
+        check(loop.value as? String == "on", "353-07-暂停后循环没了", "暂停再播放，单句循环还应锁着")
     }
 }

@@ -508,21 +508,34 @@ struct TextSheet: View {
             .id(i)
     }
 
-    /// 底下那排：上一句、单句循环、下一句、跟着放
+    /// 底下那排：上一句、播放/暂停、下一句、单句循环（只有图标）、跟着放（353：播放/暂停居中、最大）
     private var bar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 6) {
             Button { close(); hold.clear(); player.previousSentence() } label: { Image(systemName: "backward.fill").font(.system(size: 18)).hit44() }
                 .buttonStyle(.plain)
                 .accessibilityLabel(t.t("listen.prevSentence"))
-            Button { if mine { player.toggleSentenceLoop() } } label: {
-                Label(t.t("listen.loopOne"), systemImage: "repeat.1")
-                    .font(.system(size: 15, weight: .medium))
-                    .lineLimit(1)
+            Button { togglePlay() } label: {
+                Image(systemName: mine && player.playing ? "pause.fill" : "play.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(Circle().fill(Color(Ink.accent)))
             }
-            .buttonStyle(SmartButtonStyle(prominent: mine && player.locked != nil))
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("listen.sheetPlay")
+            .accessibilityLabel(mine && player.playing ? t.t("voice.pause") : t.t("voice.play"))
             Button { close(); hold.clear(); player.nextSentence() } label: { Image(systemName: "forward.fill").font(.system(size: 18)).hit44() }
                 .buttonStyle(.plain)
                 .accessibilityLabel(t.t("listen.nextSentence"))
+            Button { if mine { player.toggleSentenceLoop() } } label: {
+                Image(systemName: "repeat.1")
+                    .font(.system(size: 16, weight: .medium))
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(SmartButtonStyle(prominent: mine && player.locked != nil))
+            .accessibilityIdentifier("listen.loopOne")
+            .accessibilityLabel(t.t("listen.loopOne"))
+            .accessibilityValue(mine && player.locked != nil ? "on" : "off")
             Button {
                 app.settings.listenFollow.toggle()
                 hold.clear()
@@ -538,7 +551,18 @@ struct TextSheet: View {
         }
         .foregroundStyle(Color(Ink.text2))
         .padding(.horizontal, 10)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
+    }
+
+    /// 353：放着就暂停，停着就接着放（单句循环锁着也接着循环）；不是正在放的这篇：从选中的那句放，没选就从头
+    private func togglePlay() {
+        if mine {
+            player.playing ? player.pause() : player.resume()
+            return
+        }
+        let line = pick?.line
+        start()
+        if let line, !track.marks.isEmpty { player.jump(to: line) }
     }
 
     // ---------------------------------------------------------------- 点词、点句、卡片
