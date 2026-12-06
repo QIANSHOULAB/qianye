@@ -258,13 +258,13 @@ final class AudioPlayback {
 
     var current: String?
     var playing = false
-    var position: TimeInterval = 0
+    var position: TimeInterval = 0 { didSet { refreshSentence() } }
     var duration: TimeInterval = 0
     var rate: Float = 1 { didSet { player?.rate = rate; nowPlaying() } }
 
     /// 播放列表（写字页那条只放一篇的，列表里就它一个）
-    var queue: [Track] = []
-    var index = 0
+    var queue: [Track] = [] { didSet { refreshSentence() } }
+    var index = 0 { didSet { refreshSentence() } }
     /// 列表模式：每篇放几遍（0 = 一直放）
     var repeatTarget = 3
     /// 这篇已经放完几遍
@@ -279,7 +279,13 @@ final class AudioPlayback {
 
     var track: Track? { queue.indices.contains(index) ? queue[index] : nil }
     var marks: [ListenMark] { track?.marks ?? [] }
-    var sentence: Int? { Listen.index(at: position, in: marks) }
+    /// 354：正在放第几句。存下来、只在换句的时候才变：原文页每行都读它，以前它是 position 算出来的，
+    /// 一秒 20 次的进度刷新把整页每一行都重算一遍，滑着滑着就卡
+    private(set) var sentence: Int?
+    private func refreshSentence() {
+        let s = Listen.index(at: position, in: marks)
+        if s != sentence { sentence = s }
+    }
 
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var store: AttachmentStore?

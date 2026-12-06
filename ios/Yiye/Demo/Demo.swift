@@ -49,6 +49,21 @@ enum Demo {
         return "\(MirrorFolder.attachName)/\(name)"
     }
 
+    /// 354：72 句的长稿（有长有短，长的折三四行），原文页滑动卡不卡就拿它量
+    static let longStory: String = {
+        let a = ["The central bank held rates steady on Wednesday.",
+                 "Prices of fresh vegetables rose for the third month in a row, and many families said they now buy less meat and more rice.",
+                 "A small factory in the south hired forty new workers.",
+                 "Engineers say the new bridge will open before the winter holiday if the weather stays dry.",
+                 "Many people were surprised.",
+                 "The mayor promised to plant ten thousand trees along the river over the next five years, but critics asked who will water them.",
+                 "Oil fell two percent.",
+                 "On Thursday the museum showed a painting that had been lost for almost a hundred years, and a long line of visitors waited outside in the cold."]
+        var out = ["# A long week in the news"]
+        for i in 0..<72 { out.append(a[i % a.count]) }
+        return out.joined(separator: "\n")
+    }()
+
     /// 225：假的大管家译文（只给第一篇的头两句；第三句起没有，走系统翻译兜底）
     static let fakeTrans = ListenTrans(lines: [
         .init(s: "Bitcoin falls below $62,000", zh: "比特币跌破 6.2 万美元", w: ["bitcoin": "比特币（一种加密货币）", "falls": "跌", "below": "低于"]),
@@ -159,7 +174,8 @@ enum Demo {
             "# Google leads the AI race\nGoogle released Gemini 4 last week. Many testers say it is the best AI model right now. On Polymarket, people give Google an 88 percent chance to have the best model at the end of the year.",
         ]
         var listenFirst: UUID?
-        for (k, text) in stories.enumerated() {
+        for (k, story) in stories.enumerated() {
+            let text = k == 0 && cfg.screen == "listen-long" ? Demo.longStory : story        // 354：72 句的长稿，量原文页滑动卡不卡
             let n = add(text, ago: Double(60 * (20 + k * 30)), folder: english, kind: "listen")
             let eight = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: now) ?? now
             n.createdAt = k < 2 ? eight.addingTimeInterval(-Double(k + 1)) : eight.addingTimeInterval(-86_400 - 1)
@@ -296,8 +312,8 @@ enum Demo {
             app.changeLoop { $0 = ListenLoop(on: true, lit: [today, twoDaysKey], litDay: today) }
             app.listening = ListenOpen(startNote: listenFirst)
         // 222：listen-word / listen-line 打开原文后自己开一张词卡 / 句卡（TextSheet 里读 demo.screen）
-        case "listen-text", "listen-word", "listen-line", "listen-trans":
-            if cfg.screen == "listen-trans" { app.settings.listenFollow = false }      // UI 测试照位置点第二、三句，别自己滚走
+        case "listen-text", "listen-word", "listen-line", "listen-trans", "listen-long":
+            if cfg.screen == "listen-trans" || cfg.screen == "listen-long" { app.settings.listenFollow = false }      // UI 测试照位置点第二、三句，别自己滚走
             app.listening = ListenOpen(startNote: listenFirst, showText: true)
         case "listen-rate":
             app.settings.listenRepeat = 0                  // UI 测试跑得慢也别自己跳到下一篇

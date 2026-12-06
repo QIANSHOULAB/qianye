@@ -1,3 +1,4 @@
+0.7.68：听力原文页上下滑动不卡了。以前一滑，每一句每一帧都把整句重新排一遍版，放着音时连进度刷新也拖着整页一起重画，长稿一滑就掉帧；现在量好的高度记着用，进度只刷它自己那一行。点词、点两下整句、长按拖选、跟着放都照旧。Scrolling the lyrics page is smooth now, playing or paused.
 0.7.67：听力原文页底下加了播放/暂停。上一句、播放/暂停、下一句挨着，播放/暂停在中间最大；单句循环缩成一个图标，跟着放照旧。点暂停再点播放接着放，单句循环锁着也接着循环。开的不是正在放的那篇，点播放就放这篇、从选中的那句起。The lyrics page now has a play/pause button in the middle of the bottom row.
 0.7.66：小书童顶上的「开口说」不再被挤成「开…」，三个字一个不少。The Talk button on Scribe now shows its full label.
 0.7.65：小书童也是整页了。一点开铺满整屏，不再半张脸、底下还透出项目待办；左上「关」退出，跟听力、合伙人一个排场。Scribe now opens full screen too — tap Close to leave.

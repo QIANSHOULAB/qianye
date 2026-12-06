@@ -343,16 +343,27 @@ struct SentenceText: UIViewRepresentable {
         tv.attributedText = s
     }
 
+    /// 354：高度按「字 + 宽度」记下来。SwiftUI 滑动时每帧、每一行都来问一回「你多高」，以前每问一回就把整句重新排一遍版，
+    /// 72 句的长稿一滑每帧要排 72 回，主线程被占满、掉帧；字和宽度没变就直接回上回量好的
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: SentenceTextView, context: Context) -> CGSize? {
         let w = proposal.width ?? 320
+        let c = context.coordinator
+        if c.sizeW == w, c.sizeText == text { return CGSize(width: w, height: c.sizeH) }
         let s = uiView.sizeThatFits(CGSize(width: w, height: .greatestFiniteMagnitude))
-        return CGSize(width: w, height: ceil(s.height))
+        c.sizeW = w
+        c.sizeText = text
+        c.sizeH = ceil(s.height)
+        return CGSize(width: w, height: c.sizeH)
     }
 
     final class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         var parent: SentenceText?
         weak var tv: SentenceTextView?
         var lastText = ""
+        /// 354：上回量好的高度（按字和宽度）
+        var sizeW: CGFloat = -1
+        var sizeText = ""
+        var sizeH: CGFloat = 0
         var lastColor: UIColor?
         var lastPicked: NSRange?
         private var taps = TapCount()

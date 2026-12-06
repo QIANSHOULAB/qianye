@@ -153,9 +153,15 @@ struct PlaylistScreen: View {
                             .foregroundStyle(Color(Ink.text))
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
-                        Text(on ? passLine(total) : VoiceText.clock(total))
-                            .font(.system(size: 13).monospacedDigit())
-                            .foregroundStyle(on ? Color(Ink.accent) : Color(Ink.text3))
+                        if on {
+                            PassLine(total: total)          // 354：进度自己读，不拖着整张列表一秒重画 20 回
+                                .font(.system(size: 13).monospacedDigit())
+                                .foregroundStyle(Color(Ink.accent))
+                        } else {
+                            Text(VoiceText.clock(total))
+                                .font(.system(size: 13).monospacedDigit())
+                                .foregroundStyle(Color(Ink.text3))
+                        }
                     }
                     Spacer(minLength: 0)
                 }
@@ -274,10 +280,18 @@ struct PlaylistScreen: View {
         }
     }
 
-    private func passLine(_ total: TimeInterval) -> String {
+}
+
+/// 354：列表里正在放的那行的「0:12 / 0:45 · 第 1 遍 / 3」。读进度的只有它，一秒刷 20 回只重画这一行字
+private struct PassLine: View {
+    let total: TimeInterval
+    @Environment(AppModel.self) private var app
+    private var player: AudioPlayback { AudioPlayback.shared }
+
+    var body: some View {
         let n = player.passes + 1
         let of = player.repeatTarget == 0 ? "∞" : "\(player.repeatTarget)"
-        return "\(VoiceText.clock(player.position)) / \(VoiceText.clock(total))  ·  " + t.f("listen.pass", n) + " / \(of)"
+        Text("\(VoiceText.clock(player.position)) / \(VoiceText.clock(total))  ·  " + app.lang.f("listen.pass", n) + " / \(of)")
     }
 }
 
@@ -311,6 +325,24 @@ private struct PlaylistCard: ViewModifier {
     }
 }
 
+/// 354：播放条上的「0:12 ▬▬▬ 0:45」：读进度的只有它
+private struct PlayerProgress: View {
+    let path: String
+    @Environment(AppModel.self) private var app
+    private var player: AudioPlayback { AudioPlayback.shared }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(VoiceText.clock(player.position)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+            ProgressLine(position: player.position, total: player.duration) { f in
+                player.seek(path, to: f, store: app.attachments)
+            }
+            .frame(height: 28)
+            Text(VoiceText.clock(player.duration)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+        }
+    }
+}
+
 /// 底下的播放条：上一篇、放/停、下一篇，进度，每篇几遍、倍速
 struct PlayerBar: View {
     let tracks: [Track]
@@ -334,14 +366,7 @@ struct PlayerBar: View {
                 if let v = app.shelf.voice(for: tr) {            // 225：谁配的、打几星
                     VoiceStars(voice: v, note: tr.note, tag: "bar")
                 }
-                HStack(spacing: 8) {
-                    Text(VoiceText.clock(player.position)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
-                    ProgressLine(position: player.position, total: player.duration) { f in
-                        player.seek(tr.path, to: f, store: app.attachments)
-                    }
-                    .frame(height: 28)
-                    Text(VoiceText.clock(player.duration)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
-                }
+                PlayerProgress(path: tr.path)               // 354：进度条自己读进度，不拖着整个播放条一秒重画 20 回
             }
             HStack(spacing: 28) {
                 Button { player.previousTrack() } label: { Image(systemName: "backward.end.fill").font(.system(size: 20)).hit44() }
@@ -704,6 +729,7 @@ struct TextSheet: View {
 
     // ---------------------------------------------------------------- 跟着放
     private func scrolled(_ old: ScrollPhase, _ new: ScrollPhase) {
+        HitchProbe.shared.phase(new)             // 354：测试里量滑动卡不卡，平时不跑
         switch new {
         case .interacting:
             close()             // 一滚，卡片就跟字对不上了
