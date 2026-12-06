@@ -142,44 +142,56 @@ final class ListenTextTests: XCTestCase {
         check(loop.value as? String == "on", "353-07-暂停后循环没了", "暂停再播放，单句循环还应锁着")
     }
 
+    /// 卡片会盖住它下面的句子：挑一句没被卡片盖住的（不是 avoid 那句），回它开头那个词上的一点
+    private func clearWord(avoid: Int) -> XCUICoordinate? {
+        var card = word.frame.union(meaning.frame).union(play.frame)
+        card = card.insetBy(dx: -30, dy: -30)
+        for i in 0...4 where i != avoid {
+            let tv = app.textViews["listen.line.\(i)"]
+            if tv.exists, tv.isHittable, !tv.frame.intersects(card) {
+                return tv.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 28, dy: 17))
+            }
+        }
+        return nil
+    }
+
     /// 356：卡片开着，点框外（别句的词、点两下、长按）只收卡片；再点一下才照常出新卡片；底下按钮一下就生效
     func testCardOpenTapOutsideOnlyCloses() {
         launch()
-        let other = app.textViews["listen.line.2"]
-        check(other.waitForExistence(timeout: 10), "356-00-没有第三句", "原文页里找不到第三句")
-        let otherWord = other.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 28, dy: 17))
         let loopCard = app.buttons["listen.card.loop"]
 
         // 点别句的词：只收
         firstWord().tap()
         check(word.waitForExistence(timeout: 5), "356-01-没出卡片", "点词应该出卡片")
-        otherWord.tap()
+        guard let other = clearWord(avoid: 1) else { return check(false, "356-00-没有没被盖住的句", "找不到卡片外的句子") }
+        other.tap()
         check(waitGone(word, 5), "356-02-没收", "卡片开着点别句的词应该收卡片")
         sleep(1)
         check(!word.exists && !loopCard.exists, "356-03-冒出新卡片", "收卡片的这一下不该弹新卡片")
-        otherWord.tap()
+        other.tap()
         check(word.waitForExistence(timeout: 5), "356-04-再点没卡片", "下一下才照常弹那个词的卡片")
-        check(word.label != "Bitcoin", "356-05-词不对", "该是第三句的词：\(word.label)")
+        check(word.label != "Bitcoin", "356-05-词不对", "该是别句的词：\(word.label)")
 
         // 开着点两下别句：只收
-        firstWord().doubleTap()
-        check(waitGone(word, 5), "356-06-点两下没收", "卡片开着点两下别句应该收卡片")
+        guard let third = clearWord(avoid: -1) else { return check(false, "356-05b-没有第二句", "找不到另一句") }
+        third.doubleTap()
+        check(waitGone(word, 5), "356-06-点两下没收", "卡片开着点两下别处应该收卡片")
         sleep(1)
         check(!word.exists && !loopCard.exists, "356-07-点两下冒出新卡片", "点两下收卡片后不该再出卡片")
 
         // 开着长按别句：只收，没有选中
-        otherWord.tap()
+        firstWord().tap()
         check(word.waitForExistence(timeout: 5), "356-08-没出卡片", "点词应该出卡片")
-        firstWord().press(forDuration: 1.2)
+        guard let far = clearWord(avoid: 1) else { return check(false, "356-08b-没有句", "找不到卡片外的句子") }
+        far.press(forDuration: 1.2)
         check(waitGone(word, 5), "356-09-长按没收", "卡片开着长按别句应该收卡片")
         sleep(1)
         check(!word.exists && !loopCard.exists, "356-10-长按冒出新卡片", "长按收卡片后不该出卡片")
         check(!app.menuItems["Copy"].exists, "356-11-冒出系统菜单", "长按收卡片时不该选中、弹菜单")
 
-        // 卡片没开：点词、点两下照旧
+        // 卡片没开：点词照旧；底下按钮一下就生效、顺手收卡片
         firstWord().tap()
         check(word.waitForExistence(timeout: 5), "356-12-没开时点词没卡片", "卡片没开时点词照旧")
-        // 卡片里的按钮照旧；底下按钮一下就生效、顺手收卡片
         check(play.exists, "356-13-没有从这句放", "卡片里要有「从这句放」")
         let loop = app.buttons["listen.loopOne"]
         loop.tap()

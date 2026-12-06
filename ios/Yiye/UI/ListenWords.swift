@@ -408,8 +408,8 @@ struct SentenceText: UIViewRepresentable {
         @objc func tapped(_ g: UITapGestureRecognizer) {
             guard let p = parent, let tv else { return }
             p.onTouch()
-            if p.cardOpen || CACurrentMediaTime() - swallowAt < 0.5 {
-                if p.cardOpen { p.onTap(.blank) }
+            // 356：刚吃掉一下，紧跟着的第二下也吃掉
+            if CACurrentMediaTime() - swallowAt < 0.5 {
                 swallowAt = CACurrentMediaTime()
                 taps = TapCount()
                 tv.selectedTextRange = nil
@@ -417,7 +417,16 @@ struct SentenceText: UIViewRepresentable {
             }
             let at = g.location(in: tv)
             // 点两下要先认：这时候系统多半已经顺手选上了一个词（CI 模拟器上就是这样），不能当成「收掉选中」
-            if taps.tap(x: Double(at.x), y: Double(at.y), at: CACurrentMediaTime()) == 2 {
+            let count = taps.tap(x: Double(at.x), y: Double(at.y), at: CACurrentMediaTime())
+            // 356：卡片开着，这一下只收卡片（点两下的第二下不算：那张卡片是第一下弹出来的）
+            if count == 1, p.cardOpen {
+                p.onTap(.blank)
+                swallowAt = CACurrentMediaTime()
+                taps = TapCount()
+                tv.selectedTextRange = nil
+                return
+            }
+            if count == 2 {
                 doubleAt = CACurrentMediaTime()
                 tv.selectedTextRange = nil
                 p.onTap(.sentence)
