@@ -1,62 +1,17 @@
 hang 1s
-  0 libswiftCore.dylib $sSS21_builtinStringLiteral17utf8CodeUnitCount7isASCIISSBp_BwBi1_tcfC +0
-  1 Yiye.debug.dylib $s4Yiye9HeavyDemoO6scribeySayAA11ShutongLineVGSbFZAFSiXEfU_ +856
-  2 Yiye.debug.dylib $s4Yiye9HeavyDemoO6scribeySayAA11ShutongLineVGSbFZAFSiXEfU_TA +36
-  3 Yiye.debug.dylib $sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF +1012
-  4 Yiye.debug.dylib $s4Yiye9HeavyDemoO6scribeySayAA11ShutongLineVGSbFZ +328
-  5 Yiye.debug.dylib $s4Yiye8RootViewV4bodyQrvgyyYacfU11_TY2_ +552
-  6 libswift_Concurrency.dylib _ZN5swift34runJobInEstablishedExecutorContextEPNS_3JobE +372
-back after 1.0s
-hang 1s
   0 libsystem_kernel.dylib writev +8
   1 libsystem_trace.dylib _os_trace_writev +92
   2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
   3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
   4 libsystem_trace.dylib _os_log +156
   5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +636
-  7 XCTAutomationSupport -[XCElementSnapshot placeholderValue] +112
-  8 XCTAutomationSupport -[XCElementSnapshot identifiers] +344
-  9 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  10 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  11 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  12 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  13 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  14 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  15 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  16 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  17 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  19 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  20 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  21 CoreFoundation __CFRunLoopDoBlocks +340
-  22 CoreFoundation __CFRunLoopRun +2280
-  23 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  24 GraphicsServices GSEventRunModal +116
-  25 UIKitCore -[UIApplication _run] +776
-  26 UIKitCore UIApplicationMain +120
-  27 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  28 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  29 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  30 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  31 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  32 0x102e0b0e4
-  33 0x102b844e4
-  34 0x0
-hang 3s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCElementSnapshot elementType] +932
-  7 XCTAutomationSupport -[XCElementSnapshot identifiers] +276
-  8 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  9 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  10 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  11 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  12 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
+  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
+  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
+  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
+  9 XCTAutomationSupport -[XCElementSnapshot children] +124
+  10 XCTAutomationSupport -[XCElementSnapshot childEnumerator] +16
+  11 XCTAutomationSupport -[XCTElementSnapshotDescendantsEnumerator nextObject] +140
+  12 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +40
   13 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
   14 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
   15 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
@@ -75,251 +30,136 @@ hang 3s
   28 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
   29 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
   30 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  31 0x102e0b0e4
-  32 0x102b844e4
+  31 0x10081b0e4
+  32 0x10094c4e4
   33 0x0
-back after 3.8s
-hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +636
-  7 XCTAutomationSupport -[XCElementSnapshot children] +124
-  8 XCTAutomationSupport -[XCElementSnapshot childEnumerator] +16
-  9 XCTAutomationSupport -[XCTElementSnapshotDescendantsEnumerator nextObject] +140
-  10 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +40
-  11 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  12 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  13 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  14 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  15 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  16 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  17 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  18 CoreFoundation __CFRunLoopDoBlocks +340
-  19 CoreFoundation __CFRunLoopRun +2280
-  20 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  21 GraphicsServices GSEventRunModal +116
-  22 UIKitCore -[UIApplication _run] +776
-  23 UIKitCore UIApplicationMain +120
-  24 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  25 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  26 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  27 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  28 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  29 0x102e0b0e4
-  30 0x102b844e4
-  31 0x0
-back after 2.9s
-hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
-  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
-  9 XCTAutomationSupport -[XCElementSnapshot value] +204
-  10 XCTAutomationSupport -[XCElementSnapshot truncatedValueString] +52
-  11 XCTAutomationSupport -[XCElementSnapshot identifiers] +292
-  12 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  13 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  14 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  15 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  16 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  18 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  19 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  20 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  21 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  22 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  23 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  24 CoreFoundation __CFRunLoopDoBlocks +340
-  25 CoreFoundation __CFRunLoopRun +2280
-  26 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  27 GraphicsServices GSEventRunModal +116
-  28 UIKitCore -[UIApplication _run] +776
-  29 UIKitCore UIApplicationMain +120
-  30 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  31 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  32 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  33 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  34 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  35 0x102e0b0e4
-  36 0x102b844e4
-  37 0x0
 hang 3s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
-  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
-  9 XCTAutomationSupport -[XCElementSnapshot identifier] +68
-  10 XCTAutomationSupport -[XCElementSnapshot identifiers] +512
-  11 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  12 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  13 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  14 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  15 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  19 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  20 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  21 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  22 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  23 CoreFoundation __CFRunLoopDoBlocks +340
-  24 CoreFoundation __CFRunLoopRun +2280
-  25 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  26 GraphicsServices GSEventRunModal +116
-  27 UIKitCore -[UIApplication _run] +776
-  28 UIKitCore UIApplicationMain +120
-  29 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  30 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  31 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  32 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  33 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  34 0x102e0b0e4
-  35 0x102b844e4
-  36 0x0
-back after 5.5s
-hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +496
-  7 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  8 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  9 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  10 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  11 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  12 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  13 CoreFoundation __CFRunLoopDoBlocks +340
-  14 CoreFoundation __CFRunLoopRun +2280
-  15 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  16 GraphicsServices GSEventRunModal +116
-  17 UIKitCore -[UIApplication _run] +776
-  18 UIKitCore UIApplicationMain +120
-  19 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  20 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  21 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  22 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  23 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  24 0x102e0b0e4
-  25 0x102b844e4
-  26 0x0
-hang 3s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_error_impl +20
-  6 XCTAutomationSupport +[XCElementSnapshot elementTypeForAccessibilityElement:usingAXAttributes_iOS:useLegacyElementType:] +912
-  7 XCTAutomationSupport -[XCElementSnapshot elementType] +1056
-  8 XCTAutomationSupport -[XCElementSnapshot identifiers] +408
-  9 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  10 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  11 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  12 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  13 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  14 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  15 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  16 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  17 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  19 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  20 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  21 CoreFoundation __CFRunLoopDoBlocks +340
-  22 CoreFoundation __CFRunLoopRun +2280
-  23 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  24 GraphicsServices GSEventRunModal +116
-  25 UIKitCore -[UIApplication _run] +776
-  26 UIKitCore UIApplicationMain +120
-  27 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  28 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  29 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  30 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  31 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  32 0x102e0b0e4
-  33 0x102b844e4
-  34 0x0
-back after 3.0s
-hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
-  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
-  9 XCTAutomationSupport -[XCElementSnapshot identifier] +68
-  10 XCTAutomationSupport -[XCElementSnapshot identifiers] +512
-  11 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  12 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  13 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  14 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  15 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  19 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  20 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  21 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  22 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  23 CoreFoundation __CFRunLoopDoBlocks +340
-  24 CoreFoundation __CFRunLoopRun +2280
-  25 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  26 GraphicsServices GSEventRunModal +116
-  27 UIKitCore -[UIApplication _run] +776
-  28 UIKitCore UIApplicationMain +120
-  29 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  30 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  31 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  32 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  33 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  34 0x102e0b0e4
-  35 0x102b844e4
-  36 0x0
-hang 3s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +1076
-  7 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  8 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  9 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  10 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  11 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  12 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  13 CoreFoundation __CFRunLoopDoBlocks +340
-  14 CoreFoundation __CFRunLoopRun +2280
-  15 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  16 GraphicsServices GSEventRunModal +116
-  17 UIKitCore -[UIApplication _run] +776
-  18 UIKitCore UIApplicationMain +120
-  19 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  20 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  21 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  22 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  23 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  24 0x102e0b0e4
-  25 0x102b844e4
-  26 0x0
-back after 3.2s
+  0 libobjc.A.dylib objc_msgSend +52
+  1 UIKitCore -[UIImageConfiguration _applyConfigurationValuesTo:] +44
+  2 UIKitCore -[UIImageConfiguration configurationByApplyingConfiguration:] +64
+  3 UIKitCore __78-[_UIAssetManager imageNamed:configuration:cachingOptions:attachCatalogImage:]_block_invoke_2 +96
+  4 UIKitCore __88-[_UIAssetManager _performLookUpObjectForTraitCollection:outNamedLookup:objectAccessor:]_block_invoke +84
+  5 UIKitCore -[UITraitCollection _enumerateThemeAppearanceNamesForLookup:] +192
+  6 UIKitCore -[_UIAssetManager _performLookUpObjectForTraitCollection:outNamedLookup:objectAccessor:] +196
+  7 UIKitCore -[_UIAssetManager _lookUpObjectForTraitCollection:objectAccessor:] +32
+  8 UIKitCore __78-[_UIAssetManager imageNamed:configuration:cachingOptions:attachCatalogImage:]_block_invoke +788
+  9 UIKitCore -[_UIAssetManager imageNamed:configuration:cachingOptions:attachCatalogImage:] +312
+  10 UIKitCore -[_UIAssetManager imageNamed:configuration:] +224
+  11 UIKitCore _UIImageWithNameAndTraitCollection +312
+  12 UIKitCore _UIImageWithName +44
+  13 UIKitCore _GetTextFieldClearButtonWithCustomColorContrastSettings +160
+  14 UIKitCore -[UITextField _clearButtonImageForState:] +220
+  15 UIKitCore -[UITextField defaultClearButtonImageForState:] +108
+  16 UIKitCore -[_UITextFieldClearButton _defaultImageForState:withConfiguration:] +92
+  17 UIKitCore -[UIButton _imageForState:applyingConfiguration:usesImageForNormalState:] +344
+  18 UIKitCore -[UITextField _clearButtonSize:] +100
+  19 UIKitCore -[UITextField clearButtonRectForBounds:] +76
+  20 UIKitCore -[UITextField _availableTextRectForBounds:forEditing:] +604
+  21 UIKitCore -[UITextField _intrinsicSizeWithinSize:] +120
+  22 UIKitCore -[UIView(UIConstraintBasedLayout) intrinsicContentSize] +116
+  23 UIKitCore block_destroy_helper.2 +6988
+  24 UIKitCore block_destroy_helper.2 +6828
+  25 UIKitCore block_destroy_helper.2 +9588
+  26 UIKitCore block_destroy_helper.2 +9380
+  27 SwiftUICore $s7SwiftUI08ViewLeafC0V12layoutTraitsAA07_LayoutF0VyFAFyXEfU_ +160
+  28 SwiftUICore $s7SwiftUI08ViewLeafC0V12layoutTraitsAA07_LayoutF0VyF +48
+  29 SwiftUICore $s7SwiftUI08ViewLeafC0V12sizeThatFits2in11environment7contextSo6CGSizeVAA13_ProposedSizeV_14AttributeGraph0N0VyAA17EnvironmentValuesVGAL14AnyRuleContextVtFyyXEfU_ +308
+  30 SwiftUICore $s7SwiftUI08ViewLeafC0V12sizeThatFits2in11environment7contextSo6CGSizeVAA13_ProposedSizeV_14AttributeGraph0N0VyAA17EnvironmentValuesVGAL14AnyRuleContextVtF +196
+  31 SwiftUICore $s7SwiftUI24PlatformViewLayoutEngine33_6401BBC0F2663213443101ED0E1CE437LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +928
+  32 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  33 SwiftUICore $s7SwiftUI11LayoutProxyV10dimensions2inAA14ViewDimensionsVAA13_ProposedSizeV_tF +228
+  34 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV6resize_8proposal5proxyyAC5ChildAELLVz_AA16ProposedViewSizeVAA0D7SubviewVtF +92
+  35 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV19sizeChildrenIdeally2in21minorProposalForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0U0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16vwx6V_tF12y22Graphics7CGFloatVSgAC5U10AELLVXEfU_AOTf1ncn_nTf4dnn_n +108
+  36 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV14placeChildren12in21minorProposalForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0T0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16uvw6V_tF12x9Graphics7z6VSgAC5T10AELLVXEfU_AOTf1ncn_n +104
+  37 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV13placeChildren2inyAA16ProposedViewSizeV_tF +204
+  38 SwiftUICore $s7SwiftUI12VStackLayoutVAA0D0A2aDP12sizeThatFits8proposal8subviews5cacheSo6CGSizeVAA16ProposedViewSizeV_AA0D8SubviewsV5CacheQzztFTWTm +88
+  39 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFAFyXEfU_ +164
+  40 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +712
+  41 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  42 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  43 SwiftUICore $s7SwiftUI16_AlignmentLayoutV12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0M17AndSpacingContextVAA0D5ProxyVtF +144
+  44 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  45 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  46 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  47 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  48 SwiftUICore $s7SwiftUI16_FixedSizeLayoutVAA05UnaryE0A2aDP12sizeThatFits2in7context5childSo6CGSizeVAA09_ProposedD0V_AA0D17AndSpacingContextVAA0E5ProxyVtFTW +108
+  49 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  50 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  51 SwiftUICore $s7SwiftUI12LayoutEnginePAAE14lengthThatFits_2in12CoreGraphics7CGFloatVAA13_ProposedSizeV_AA4AxisOtF +72
+  52 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC14lengthThatFits_2in12CoreGraphics7CGFloatVAA13_ProposedSizeV_AA4AxisOtF +76
+  53 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV10prioritize_12proposedSizeySryAC5ChildAELLVG_AA012ProposedViewP0VtF +800
+  54 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV46sizeChildrenGenerallyWithConcreteMajorProposal2in05minorT8ForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0X0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16yz36SizeV_tF12CoreGraphics7CGFloatVSgAC5X10AELLVXEfU_AOTf1ncn_n +136
+  55 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV14placeChildren12in21minorProposalForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0T0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16uvw6V_tF12x9Graphics7z6VSgAC5T10AELLVXEfU_AOTf1ncn_n +128
+  56 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV13placeChildren2inyAA16ProposedViewSizeV_tF +204
+  57 SwiftUICore $s7SwiftUI12VStackLayoutVAA0D0A2aDP12sizeThatFits8proposal8subviews5cacheSo6CGSizeVAA16ProposedViewSizeV_AA0D8SubviewsV5CacheQzztFTWTm +88
+  58 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFAFyXEfU_ +164
+  59 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +712
+  60 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  61 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  62 SwiftUICore $s7SwiftUI14_PaddingLayoutV12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0M17AndSpacingContextVAA0D5ProxyVtF +204
+  63 SwiftUICore $s7SwiftUI14_PaddingLayoutVAA05UnaryD0A2aDP12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0N17AndSpacingContextVAA0D5ProxyVtFTW +40
+  64 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  65 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  66 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  67 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  68 SwiftUICore $s7SwiftUI12_FrameLayoutV12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0M17AndSpacingContextVAA0D5ProxyVtF +148
+  69 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  70 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  71 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  72 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  73 SwiftUICore $s7SwiftUI14_PaddingLayoutV12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0M17AndSpacingContextVAA0D5ProxyVtF +204
+  74 SwiftUICore $s7SwiftUI14_PaddingLayoutVAA05UnaryD0A2aDP12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0N17AndSpacingContextVAA0D5ProxyVtFTW +40
+  75 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  76 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  77 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  78 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  79 SwiftUICore $s7SwiftUI14_PaddingLayoutV12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0M17AndSpacingContextVAA0D5ProxyVtF +204
+  80 SwiftUICore $s7SwiftUI14_PaddingLayoutVAA05UnaryD0A2aDP12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0N17AndSpacingContextVAA0D5ProxyVtFTW +40
+  81 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  82 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  83 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  84 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  85 SwiftUICore $s7SwiftUI14_PaddingLayoutV12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0M17AndSpacingContextVAA0D5ProxyVtF +204
+  86 SwiftUICore $s7SwiftUI14_PaddingLayoutVAA05UnaryD0A2aDP12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0N17AndSpacingContextVAA0D5ProxyVtFTW +40
+  87 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  88 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  89 SwiftUICore $s7SwiftUI12LayoutEnginePAAE14lengthThatFits_2in12CoreGraphics7CGFloatVAA13_ProposedSizeV_AA4AxisOtF +72
+  90 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC14lengthThatFits_2in12CoreGraphics7CGFloatVAA13_ProposedSizeV_AA4AxisOtF +76
+  91 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV10prioritize_12proposedSizeySryAC5ChildAELLVG_AA012ProposedViewP0VtF +800
+  92 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV46sizeChildrenGenerallyWithConcreteMajorProposal2in05minorT8ForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0X0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16yz36SizeV_tF12CoreGraphics7CGFloatVSgAC5X10AELLVXEfU_AOTf1ncn_n +136
+  93 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV14placeChildren12in21minorProposalForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0T0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16uvw6V_tF12x9Graphics7z6VSgAC5T10AELLVXEfU_AOTf1ncn_n +128
+  94 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV13placeChildren2inyAA16ProposedViewSizeV_tF +204
+  95 SwiftUICore $s7SwiftUI12VStackLayoutVAA0D0A2aDP12sizeThatFits8proposal8subviews5cacheSo6CGSizeVAA16ProposedViewSizeV_AA0D8SubviewsV5CacheQzztFTWTm +88
+  96 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFAFyXEfU_ +164
+  97 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +712
+  98 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  99 SwiftUICore $s7SwiftUI11LayoutProxyV10dimensions2inAA14ViewDimensionsVAA13_ProposedSizeV_tF +228
+  100 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV6resize_8proposal5proxyyAC5ChildAELLVz_AA16ProposedViewSizeVAA0D7SubviewVtF +92
+  101 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV46sizeChildrenGenerallyWithConcreteMajorProposal2in05minorT8ForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0X0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16yz36SizeV_tF12CoreGraphics7CGFloatVSgAC5X10AELLVXEfU_AOTf1ncn_n +736
+  102 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV14placeChildren12in21minorProposalForChildyAA16ProposedViewSizeV_12CoreGraphics7CGFloatVSgAC0T0AELLVXEtF03$s7a4UI11cd3V23e22Implementation33_00690ghijklm26LLV13placeChildren2inyAA16uvw6V_tF12x9Graphics7z6VSgAC5T10AELLVXEfU_AOTf1ncn_n +128
+  103 SwiftUICore $s7SwiftUI11StackLayoutV23UnmanagedImplementation33_00690F480F8D293143B214DBE6D72CD0LLV13placeChildren2inyAA16ProposedViewSizeV_tF +204
+  104 SwiftUICore $s7SwiftUI12VStackLayoutVAA0D0A2aDP12sizeThatFits8proposal8subviews5cacheSo6CGSizeVAA16ProposedViewSizeV_AA0D8SubviewsV5CacheQzztFTWTm +88
+  105 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFAFyXEfU_ +164
+  106 SwiftUICore $s7SwiftUI16ViewLayoutEngineV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +712
+  107 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  108 SwiftUICore $s7SwiftUI11LayoutProxyV4size2inSo6CGSizeVAA13_ProposedSizeV_tF +224
+  109 SwiftUICore $s7SwiftUI16_FlexFrameLayoutV12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0N17AndSpacingContextVAA0E5ProxyVtF +352
+  110 SwiftUICore $s7SwiftUI16_FlexFrameLayoutVAA05UnaryE0A2aDP12sizeThatFits2in7context5childSo6CGSizeVAA13_ProposedSizeV_AA0O17AndSpacingContextVAA0E5ProxyVtFTW +56
+  111 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLV12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVFTm +944
+  112 SwiftUICore $s7SwiftUI17UnaryLayoutEngine33_1C3B77B617AD058A6802F719E38F5D79LLVyxGAA0dE0A2aFP7spacingAA7SpacingVyFTW +16
+  113 SwiftUICore $s7SwiftUI15LayoutEngineBox33_91FCB5522C30220AE13689E45789FEF2LLC12sizeThatFitsySo6CGSizeVAA13_ProposedSizeVF +76
+  114 SwiftUICore $s7SwiftUI12RootGeometryV5valueAA04ViewD0Vvg +548
+  115 SwiftUICore $s14AttributeGraph0A0VyACyxGqd__c5ValueQyd__RszAA4RuleRd__lufcADSPyqd__GXEfU_ySv_So11AGAttributeatcyXEfU_ySv_AJtcfu_7SwiftUI12ViewGeometryV_AK04RootI0VTt1g5 +52
+  116 AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv +488
+  117 AttributeGraph _ZN2AG8Subgraph6updateEj +952
+  118 SwiftUICore $s7SwiftUI9GraphHostC14runTransaction_2do2idyAA0F0VSg_yyXEs6UInt32VSgtF03$s7a3UI9cD97C17flushTransactionsyyFyycAA16AsyncTransaction33_F9F204BD2F8DB167A76F17F3FB1B3335LLVYbcfu_yycfu0_AA0pF001_rstuvwxyZ5B3335LLVTf1ncnn_nTf4nnng_nTm +352
+  119 SwiftUICore $s7SwiftUI9GraphHostC17flushTransactionsyyF +176
+  120 SwiftUI $s7SwiftUI14_UIHostingViewC14_renderForTest8intervalySd_tFyAA9GraphHostCXEfU_ +20
+  121 SwiftUICore $s7SwiftUI25ViewGraphRootValueUpdaterPAAE06updateD04bodyqd__qd__AA0D4HostCXE_tlFqd__AA0cD0CXEfU_TA +20
+  122 SwiftUICore $s7SwiftUI25ViewGraphRootValueUpdaterPAAE07_updatecD04bodyqd__Sgqd__AA0cD0CXE_tlF +200
+  123 SwiftUICore $s7SwiftUI25ViewGraphRootValueUpdaterPAAE06updateD04bodyqd__qd__AA0D4HostCXE_tlF +136
+  124 SwiftUI $s7SwiftUI14_UIHostingViewC16beginTransactionyyFyycfU_yycfU_yyXEfU_ +144
+  125 SwiftUI $s7SwiftUI14_UIHostingViewC16beginTransactionyyFyycfU_yycfU_yyXEfU_TA +20
+  126 SwiftUICore $s7SwiftUI6UpdateO6ensureyxxyKXEKlFZxyKXEfU_ +48
+  127 SwiftUICore $s7SwiftUI6UpdateO6ensureyxxyKXEKlFZ +96
+back after 3.1s
