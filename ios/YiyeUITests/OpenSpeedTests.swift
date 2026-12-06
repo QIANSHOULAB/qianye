@@ -181,6 +181,9 @@ final class OpenSpeedTests: XCTestCase {
         XCTAssertTrue(v >= 0 && v <= goalVisible, "265-像素走私犯最新那条 \(Int(v)) ms 才排上，要 ≤ \(Int(goalVisible))")
         XCTAssertTrue(over <= goalOver, "265-像素走私犯比空窗多 \(Int(over)) ms，要 ≤ \(Int(goalOver))")
         XCTAssertTrue((scroll["jump"] ?? 0) <= 80, "265-往前补的时候看着的那块挪了 \(Int(scroll["jump"] ?? -1)) 点")
+        // 357：小书童跟别的合伙人一样推进来，不再收了名单、等 0.6 秒、再升起（以前比空窗多 700 毫秒上下）
+        let scribe = median(col("shutong", "settled")) - median(col(empty, "settled"))
+        XCTAssertTrue(scribe >= -200 && scribe <= 450, "357-小书童比空窗多 \(Int(scribe)) ms，要 ≤ 450（改前约 720）")
     }
 
     // ---------------------------------------------------------------- 3

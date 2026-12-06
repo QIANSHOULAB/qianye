@@ -58,8 +58,11 @@ final class ShutongModel {
     static let catalogMax = 400
 
     @ObservationIgnored weak var app: AppModel?
-    /// 聊天窗开着
-    var open = false
+    /// 聊天窗开着。357 起小书童的聊天页是合伙人那摞页里的一页，开关、读都转给 BotsModel（别处照旧 open = true / false）
+    var open: Bool {
+        get { BotsModel.shared.scribeOpen }
+        set { if newValue { BotsModel.shared.openScribe() } else { BotsModel.shared.closeScribe() } }
+    }
     var lines: [ShutongLine] = []
     var input = ""
     /// 按住说话：在录 / 录完在等大管家认字

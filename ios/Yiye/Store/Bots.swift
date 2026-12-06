@@ -118,6 +118,7 @@ final class BotsModel {
     }
 
     @ObservationIgnored private var waits: [String: Wait] = [:]
+    @ObservationIgnored private var listAt: Date?
     /// 287：存聊天记录在后台写
     @ObservationIgnored private let saver = BotsSaver()
     @ObservationIgnored private var loaded = false
@@ -219,7 +220,22 @@ final class BotsModel {
     /// 主页顶栏那个按钮
     func openFromBar() {
         load()
-        if onlyScribe { ShutongModel.shared.open = true } else { showList() }
+        if onlyScribe { openScribe() } else { showList() }
+    }
+
+    /// 357：小书童的聊天页是合伙人这摞页里的一页（.chat("shutong")），不再是单独一张整页盖板。
+    /// 从外面直接进它（主页按钮只有它一个时、提醒、纸条）：升起这张整页，里面已经推好小书童；左上返回回名单
+    func openScribe() {
+        load()
+        if path != [.chat(BotID.shutong)] { path = [.chat(BotID.shutong)] }
+        if !open { open = true }
+    }
+
+    /// 小书童的聊天页正开在这张整页里
+    var scribeOpen: Bool { open && path.contains(.chat(BotID.shutong)) }
+
+    func closeScribe() {
+        if scribeOpen { open = false }
     }
 
     /// 打开名单（顺手跟大管家拉一次）
@@ -230,42 +246,17 @@ final class BotsModel {
         refresh()
     }
 
-    /// 从小书童窗里去名单：一次只开得出一张，先收那张
-    func listFromScribe() {
-        ShutongModel.shared.open = false
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            self.showList()
-        }
-    }
-
-    /// 从小书童窗顶上点名字：它的资料页
+    /// 从小书童窗顶上点名字：它的资料页（357：同一摞里往里推）
     func scribeProfile() {
-        ShutongModel.shared.open = false
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            self.load()
-            self.path = [.profile(BotID.shutong)]
-            self.open = true
-            self.askProfile(BotID.shutong)
-        }
+        openProfile(BotID.shutong)
     }
 
-    /// 名单里点了一个：小书童开它自己的窗，别的在这张里往里走
+    /// 名单里点了一个：都在这一摞里往里推，从右边进（357：小书童也一样，不再收了再开）
     func openWindow(_ id: String) {
         load()
         OpenClock.shared.start(id)                                           // 265：截图、UI 测试里掐表
         HangCrumbs.shared.did("点开「\(name(id))」")
-        if id == BotID.shutong {
-            open = false
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 600_000_000)
-                OpenClock.shared.handedOff()
-                ShutongModel.shared.open = true
-            }
-        } else {
-            path.append(.chat(id))
-        }
+        path.append(.chat(id))
     }
 
     /// 从提醒点进来；252：带 msg 就滚到那一句
@@ -291,7 +282,14 @@ final class BotsModel {
     func refresh(quiet: Bool = false) {
         listError = nil
         guard !waits.values.contains(where: { $0.action == "list" }) else { return }
+        listAt = Date()
         send(BotAsk("list"), window: quiet ? "quiet" : "list")
+    }
+
+    /// 357：名单回到眼前（比如从小书童返回）：半分钟内拉过就不再拉
+    func refreshIfOld() {
+        if let t = listAt, Date().timeIntervalSince(t) < 30 { return }
+        refresh(quiet: true)
     }
 
     // ---------------------------------------------------------------- 建、改、删

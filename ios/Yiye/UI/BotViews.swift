@@ -31,7 +31,8 @@ private struct BotRoutePage: View {
 
     var body: some View {
         switch route {
-        case .chat(let id): BotChatView(window: id)
+        case .chat(let id):
+            if id == BotID.shutong { ShutongSheet() } else { BotChatView(window: id) }       // 357：小书童也是这一摞里的一页
         case .profile(let id):
             if BotID.isGroup(id) { GroupProfileView(id: id) } else { BotProfileView(id: id) }
         case .newBot: NewBotView()
@@ -307,7 +308,7 @@ private struct BotListView: View {
             } right: {
                 EmptyView()
             }
-                .onAppear { HangCrumbs.shared.screen("机器人名单") }                 // 287
+                .onAppear { HangCrumbs.shared.screen("机器人名单"); m.refreshIfOld() }                 // 287；357：从小书童返回也看一眼有没有新的
             ScrollView {
                 VStack(spacing: 0) {
                     if m.busy.contains("list") && m.others.isEmpty && m.groups.isEmpty { hint(t.t("bots.loading")) }

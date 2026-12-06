@@ -79,7 +79,7 @@ final class BotsTests: XCTestCase {
         check(open.waitForExistence(timeout: 8), "B1-没有书童按钮", "主页顶栏找不到「Scribe」")
         open.tap()
         check(any("shutong.input").waitForExistence(timeout: 6), "B1-没直接进小书童", "只有小书童时点开该直接进它的聊天窗")
-        tap("shutong.bots", "B1-没有机器人图标")
+        tap("bots.back", "B1-没有返回")                                   // 357：小书童是名单那摞页里的一页，左上返回回名单
         tap("bots.new", "B1-名单没出来")
         type("bots.name", "Pip", "B1-名字框")
         type("bots.persona", "Cheerful. Makes tea.", "B1-人设框")      // 256：说明不填
@@ -234,20 +234,66 @@ final class BotsTests: XCTestCase {
         let open = app.buttons["小书童"].firstMatch
         check(open.waitForExistence(timeout: 8), "347-没有书童按钮", "主页顶栏找不到「小书童」")
         open.tap()
-        let close = any("shutong.close")
-        check(close.waitForExistence(timeout: 8), "347-没有关", "小书童左上该有「关」")
+        let back = any("bots.back")                                           // 357：左上是返回（回名单），整张收掉走右上「好了」
+        check(back.waitForExistence(timeout: 8), "347-没有返回", "小书童左上该有返回")
         let high = app.windows.firstMatch.frame.height
-        check(close.frame.minY < high * 0.15, "347-不是整页", "「关」该在屏幕最上面，实际 y=\(close.frame.minY)")
+        check(back.frame.minY < high * 0.15, "347-不是整页", "返回该在屏幕最上面，实际 y=\(back.frame.minY)")
         let input = any("shutong.input")
         check(input.waitForExistence(timeout: 4) && input.frame.maxY > high * 0.8 && input.isHittable, "347-输入框没到底", "")
-        check(any("shutong.bots").isHittable && any("shutong.talk").isHittable && any("bots.gear").isHittable, "347-顶栏挤没了", "")
+        check(any("bots.done").isHittable && any("shutong.talk").isHittable && any("bots.gear").isHittable, "347-顶栏挤没了", "")
         sleep(1)
         shot("347-小书童")
         app.swipeDown()                                                       // 整页不该被往下拽掉
-        check(close.waitForExistence(timeout: 4) && close.isHittable, "347-一拽就没了", "整页只能点「关」「好了」退")
-        close.tap()
-        check(close.waitForNonExistence(timeout: 6), "347-关不掉", "")
+        let done = any("bots.done")
+        check(done.waitForExistence(timeout: 4) && done.isHittable, "347-一拽就没了", "整页只能点「好了」退")
+        done.tap()
+        check(done.waitForNonExistence(timeout: 6), "347-关不掉", "")
         check(open.waitForExistence(timeout: 6) && open.isHittable, "347-没回主页", "关掉该回主页")
+    }
+
+    // ---------------------------------------------------------------- 357 小书童是合伙人那摞页里的一页：点它从右边推进来，返回回名单
+    func testScribeIsAPageInTheStack() {
+        launch("bots", lang: "zh-Hans")
+        tap("bots.row.shutong", "357-点小书童")
+        check(any("shutong.input").waitForExistence(timeout: 8), "357-没进小书童", "名单里点小书童该进它的聊天页")
+        let high = app.windows.firstMatch.frame.height
+        let back = any("bots.back")
+        check(back.waitForExistence(timeout: 4) && back.frame.minY < high * 0.15, "357-没有返回", "左上该是返回，跟别的合伙人一样")
+        shot("357-小书童推进来")
+        // 点名字进资料页，再返回：回到小书童的聊天，不是名单
+        tap("shutong.title", "357-点名字")
+        check(any("bots.style").waitForExistence(timeout: 8), "357-没进资料页", "")
+        tap("bots.back", "357-资料页返回")
+        check(any("shutong.input").waitForExistence(timeout: 6), "357-资料页返回没回聊天", "小书童的资料页返回该回它的聊天页")
+        // 返回 → 名单（同一摞页）
+        tap("bots.back", "357-返回名单")
+        check(any("bots.row.shutong").waitForExistence(timeout: 6) && any("bots.close").exists, "357-没回名单", "")
+        // 再进，从左边缘右滑也能退
+        tap("bots.row.shutong", "357-再点小书童")
+        check(any("shutong.input").waitForExistence(timeout: 8), "357-再进没进去", "")
+        sleep(1)
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5))
+        let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        check(any("bots.row.shutong").waitForExistence(timeout: 6), "357-右滑没退回名单", "")
+        // 「好了」整张收掉，回主页
+        tap("bots.row.shutong", "357-第三次点小书童")
+        check(any("shutong.input").waitForExistence(timeout: 8), "357-第三次没进去", "")
+        tap("bots.done", "357-好了")
+        check(app.buttons["小书童"].firstMatch.waitForExistence(timeout: 6), "357-没回主页", "点「好了」整张收掉回主页")
+    }
+
+    /// 357：只有小书童一个时，主页那颗书童按钮点开直接是它的聊天页；左上返回是只有它一行的名单
+    func testScribeOnlyOpensDirectly() {
+        launch("list", lang: "zh-Hans")
+        let open = app.buttons["小书童"].firstMatch
+        check(open.waitForExistence(timeout: 8), "357-没有书童按钮", "")
+        open.tap()
+        check(any("shutong.input").waitForExistence(timeout: 8), "357-没直接进小书童", "")
+        tap("bots.back", "357-返回")
+        check(any("bots.row.shutong").waitForExistence(timeout: 6), "357-返回没到名单", "")
+        tap("bots.close", "357-名单关")
+        check(open.waitForExistence(timeout: 6) && open.isHittable, "357-没回主页", "")
     }
 
     // ---------------------------------------------------------------- 2. 拉群、@、陆续到的发言按序
