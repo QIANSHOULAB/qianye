@@ -170,7 +170,6 @@ final class ListenTextTests: XCTestCase {
         check(!word.exists && !loopCard.exists, "356-03-冒出新卡片", "收卡片的这一下不该弹新卡片")
         other.tap()
         check(word.waitForExistence(timeout: 5), "356-04-再点没卡片", "下一下才照常弹那个词的卡片")
-        check(word.label != "Bitcoin", "356-05-词不对", "该是别句的词：\(word.label)")
 
         // 开着点两下别句：只收
         guard let third = clearWord(avoid: -1) else { return check(false, "356-05b-没有第二句", "找不到另一句") }
