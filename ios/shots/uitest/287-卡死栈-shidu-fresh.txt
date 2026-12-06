@@ -1,126 +1,13 @@
 hang 1s
-  0 libsystem_kernel.dylib mach_msg2_trap +8
-  1 libsystem_kernel.dylib mach_msg2_internal +72
-  2 libsystem_kernel.dylib mach_msg_overwrite +484
-  3 libsystem_kernel.dylib mach_msg +20
-  4 libsystem_notify.dylib notify_check +804
-  5 libsystem_c.dylib notify_check_tz +40
-  6 libsystem_c.dylib tzsetwall_basic +72
-  7 libsystem_c.dylib localtime_r +48
-  8 libsystem_trace.dylib os_trace_blob_add_localtime +84
-  9 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +364
-  10 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  11 libsystem_trace.dylib _os_log +156
-  12 libsystem_trace.dylib _os_log_impl +20
-  13 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +264
-  14 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  15 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
-  16 XCTAutomationSupport -[XCElementSnapshot placeholderValue] +112
-  17 XCTAutomationSupport -[XCElementSnapshot identifiers] +344
-  18 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  19 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  20 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  21 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  22 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  23 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  24 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  25 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  26 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  27 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  28 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  29 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  30 CoreFoundation __CFRunLoopDoBlocks +340
-  31 CoreFoundation __CFRunLoopRun +2280
-  32 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  33 GraphicsServices GSEventRunModal +116
-  34 UIKitCore -[UIApplication _run] +776
-  35 UIKitCore UIApplicationMain +120
-  36 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  37 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  38 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  39 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  40 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  41 0x1042bf0e4
-  42 0x1045404e4
-  43 0x0
-back after 1.1s
+  0 libswiftCore.dylib $sSS21_builtinStringLiteral17utf8CodeUnitCount7isASCIISSBp_BwBi1_tcfC +0
+  1 Yiye.debug.dylib $s4Yiye9HeavyDemoO6scribeySayAA11ShutongLineVGSbFZAFSiXEfU_ +856
+  2 Yiye.debug.dylib $s4Yiye9HeavyDemoO6scribeySayAA11ShutongLineVGSbFZAFSiXEfU_TA +36
+  3 Yiye.debug.dylib $sSlsE3mapySayqd__Gqd__7ElementQzqd_0_YKXEqd_0_YKs5ErrorRd_0_r0_lF +1012
+  4 Yiye.debug.dylib $s4Yiye9HeavyDemoO6scribeySayAA11ShutongLineVGSbFZ +328
+  5 Yiye.debug.dylib $s4Yiye8RootViewV4bodyQrvgyyYacfU11_TY2_ +552
+  6 libswift_Concurrency.dylib _ZN5swift34runJobInEstablishedExecutorContextEPNS_3JobE +372
+back after 1.0s
 hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
-  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  8 XCTAutomationSupport -[XCElementSnapshot elementType] +200
-  9 XCTAutomationSupport -[XCElementSnapshot identifiers] +276
-  10 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  11 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  12 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  13 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  14 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  15 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  17 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  18 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  19 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  20 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  21 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  22 CoreFoundation __CFRunLoopDoBlocks +340
-  23 CoreFoundation __CFRunLoopRun +2280
-  24 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  25 GraphicsServices GSEventRunModal +116
-  26 UIKitCore -[UIApplication _run] +776
-  27 UIKitCore UIApplicationMain +120
-  28 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  29 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  30 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  31 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  32 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  33 0x1042bf0e4
-  34 0x1045404e4
-  35 0x0
-back after 2.4s
-hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
-  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
-  9 XCTAutomationSupport -[XCElementSnapshot label] +80
-  10 XCTAutomationSupport -[XCElementSnapshot identifiers] +168
-  11 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  12 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  13 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  14 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  15 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  19 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  20 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  21 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  22 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  23 CoreFoundation __CFRunLoopDoBlocks +340
-  24 CoreFoundation __CFRunLoopRun +2280
-  25 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  26 GraphicsServices GSEventRunModal +116
-  27 UIKitCore -[UIApplication _run] +776
-  28 UIKitCore UIApplicationMain +120
-  29 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  30 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  31 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  32 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  33 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  34 0x1042bf0e4
-  35 0x1045404e4
-  36 0x0
-hang 3s
   0 libsystem_kernel.dylib writev +8
   1 libsystem_trace.dylib _os_trace_writev +92
   2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
@@ -128,175 +15,34 @@ hang 3s
   4 libsystem_trace.dylib _os_log +156
   5 libsystem_trace.dylib _os_log_impl +20
   6 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +636
-  7 XCTAutomationSupport -[XCElementSnapshot value] +204
-  8 XCTAutomationSupport -[XCElementSnapshot truncatedValueString] +52
-  9 XCTAutomationSupport -[XCElementSnapshot identifiers] +292
-  10 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  11 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  12 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  13 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  14 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  15 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  17 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  18 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  19 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  20 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  21 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  22 CoreFoundation __CFRunLoopDoBlocks +340
-  23 CoreFoundation __CFRunLoopRun +2280
-  24 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  25 GraphicsServices GSEventRunModal +116
-  26 UIKitCore -[UIApplication _run] +776
-  27 UIKitCore UIApplicationMain +120
-  28 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  29 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  30 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  31 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  32 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  33 0x1042bf0e4
-  34 0x1045404e4
-  35 0x0
-back after 3.8s
-hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +1216
-  7 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  8 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  9 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  10 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  11 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  12 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  13 CoreFoundation __CFRunLoopDoBlocks +340
-  14 CoreFoundation __CFRunLoopRun +2280
-  15 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  16 GraphicsServices GSEventRunModal +116
-  17 UIKitCore -[UIApplication _run] +776
-  18 UIKitCore UIApplicationMain +120
-  19 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  20 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  21 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  22 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  23 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  24 0x1042bf0e4
-  25 0x1045404e4
-  26 0x0
-hang 3s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +636
-  7 XCTAutomationSupport -[XCElementSnapshot children] +124
-  8 XCTAutomationSupport -[XCElementSnapshot childEnumerator] +16
-  9 XCTAutomationSupport -[XCTElementSnapshotDescendantsEnumerator nextObject] +140
-  10 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +40
-  11 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  12 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  13 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  14 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  15 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  16 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  17 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  18 CoreFoundation __CFRunLoopDoBlocks +340
-  19 CoreFoundation __CFRunLoopRun +2280
-  20 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  21 GraphicsServices GSEventRunModal +116
-  22 UIKitCore -[UIApplication _run] +776
-  23 UIKitCore UIApplicationMain +120
-  24 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  25 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  26 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  27 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  28 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  29 0x1042bf0e4
-  30 0x1045404e4
-  31 0x0
-hang 8s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
-  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
-  9 XCTAutomationSupport -[XCElementSnapshot value] +204
-  10 XCTAutomationSupport -[XCElementSnapshot placeholderValue] +56
-  11 XCTAutomationSupport -[XCElementSnapshot identifiers] +344
-  12 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  13 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  14 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  15 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  16 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  18 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  19 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  20 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  21 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  22 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  23 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  24 CoreFoundation __CFRunLoopDoBlocks +340
-  25 CoreFoundation __CFRunLoopRun +2280
-  26 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  27 GraphicsServices GSEventRunModal +116
-  28 UIKitCore -[UIApplication _run] +776
-  29 UIKitCore UIApplicationMain +120
-  30 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  31 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  32 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  33 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  34 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  35 0x1042bf0e4
-  36 0x1045404e4
-  37 0x0
-back after 9.4s
-hang 1s
-  0 libsystem_kernel.dylib writev +8
-  1 libsystem_trace.dylib _os_trace_writev +92
-  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
-  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
-  4 libsystem_trace.dylib _os_log +156
-  5 libsystem_trace.dylib _os_log_impl +20
-  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +264
-  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
-  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
-  9 XCTAutomationSupport -[XCElementSnapshot label] +80
-  10 XCTAutomationSupport -[XCElementSnapshot identifiers] +168
-  11 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
-  12 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
-  13 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
-  14 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
-  15 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
-  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
-  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
-  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
-  19 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
-  20 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
-  21 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
-  22 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
-  23 CoreFoundation __CFRunLoopDoBlocks +340
-  24 CoreFoundation __CFRunLoopRun +2280
-  25 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
-  26 GraphicsServices GSEventRunModal +116
-  27 UIKitCore -[UIApplication _run] +776
-  28 UIKitCore UIApplicationMain +120
-  29 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
-  30 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
-  31 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
-  32 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
-  33 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  34 0x1042bf0e4
-  35 0x1045404e4
-  36 0x0
+  7 XCTAutomationSupport -[XCElementSnapshot placeholderValue] +112
+  8 XCTAutomationSupport -[XCElementSnapshot identifiers] +344
+  9 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
+  10 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
+  11 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
+  12 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
+  13 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
+  14 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  15 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  16 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  17 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  19 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  20 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  21 CoreFoundation __CFRunLoopDoBlocks +340
+  22 CoreFoundation __CFRunLoopRun +2280
+  23 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  24 GraphicsServices GSEventRunModal +116
+  25 UIKitCore -[UIApplication _run] +776
+  26 UIKitCore UIApplicationMain +120
+  27 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  28 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  29 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  30 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  31 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  32 0x102e0b0e4
+  33 0x102b844e4
+  34 0x0
 hang 3s
   0 libsystem_kernel.dylib writev +8
   1 libsystem_trace.dylib _os_trace_writev +92
@@ -329,7 +75,251 @@ hang 3s
   28 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
   29 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
   30 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
-  31 0x1042bf0e4
-  32 0x1045404e4
+  31 0x102e0b0e4
+  32 0x102b844e4
   33 0x0
-back after 4.6s
+back after 3.8s
+hang 1s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_impl +20
+  6 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +636
+  7 XCTAutomationSupport -[XCElementSnapshot children] +124
+  8 XCTAutomationSupport -[XCElementSnapshot childEnumerator] +16
+  9 XCTAutomationSupport -[XCTElementSnapshotDescendantsEnumerator nextObject] +140
+  10 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +40
+  11 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  12 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  13 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  14 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  15 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  16 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  17 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  18 CoreFoundation __CFRunLoopDoBlocks +340
+  19 CoreFoundation __CFRunLoopRun +2280
+  20 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  21 GraphicsServices GSEventRunModal +116
+  22 UIKitCore -[UIApplication _run] +776
+  23 UIKitCore UIApplicationMain +120
+  24 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  25 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  26 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  27 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  28 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  29 0x102e0b0e4
+  30 0x102b844e4
+  31 0x0
+back after 2.9s
+hang 1s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_impl +20
+  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
+  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
+  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
+  9 XCTAutomationSupport -[XCElementSnapshot value] +204
+  10 XCTAutomationSupport -[XCElementSnapshot truncatedValueString] +52
+  11 XCTAutomationSupport -[XCElementSnapshot identifiers] +292
+  12 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
+  13 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
+  14 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
+  15 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
+  16 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
+  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  18 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  19 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  20 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  21 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  22 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  23 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  24 CoreFoundation __CFRunLoopDoBlocks +340
+  25 CoreFoundation __CFRunLoopRun +2280
+  26 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  27 GraphicsServices GSEventRunModal +116
+  28 UIKitCore -[UIApplication _run] +776
+  29 UIKitCore UIApplicationMain +120
+  30 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  31 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  32 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  33 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  34 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  35 0x102e0b0e4
+  36 0x102b844e4
+  37 0x0
+hang 3s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_impl +20
+  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
+  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
+  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
+  9 XCTAutomationSupport -[XCElementSnapshot identifier] +68
+  10 XCTAutomationSupport -[XCElementSnapshot identifiers] +512
+  11 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
+  12 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
+  13 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
+  14 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
+  15 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
+  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  19 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  20 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  21 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  22 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  23 CoreFoundation __CFRunLoopDoBlocks +340
+  24 CoreFoundation __CFRunLoopRun +2280
+  25 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  26 GraphicsServices GSEventRunModal +116
+  27 UIKitCore -[UIApplication _run] +776
+  28 UIKitCore UIApplicationMain +120
+  29 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  30 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  31 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  32 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  33 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  34 0x102e0b0e4
+  35 0x102b844e4
+  36 0x0
+back after 5.5s
+hang 1s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_impl +20
+  6 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +496
+  7 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  8 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  9 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  10 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  11 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  12 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  13 CoreFoundation __CFRunLoopDoBlocks +340
+  14 CoreFoundation __CFRunLoopRun +2280
+  15 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  16 GraphicsServices GSEventRunModal +116
+  17 UIKitCore -[UIApplication _run] +776
+  18 UIKitCore UIApplicationMain +120
+  19 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  20 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  21 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  22 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  23 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  24 0x102e0b0e4
+  25 0x102b844e4
+  26 0x0
+hang 3s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_error_impl +20
+  6 XCTAutomationSupport +[XCElementSnapshot elementTypeForAccessibilityElement:usingAXAttributes_iOS:useLegacyElementType:] +912
+  7 XCTAutomationSupport -[XCElementSnapshot elementType] +1056
+  8 XCTAutomationSupport -[XCElementSnapshot identifiers] +408
+  9 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
+  10 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
+  11 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
+  12 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
+  13 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
+  14 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  15 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  16 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  17 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  19 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  20 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  21 CoreFoundation __CFRunLoopDoBlocks +340
+  22 CoreFoundation __CFRunLoopRun +2280
+  23 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  24 GraphicsServices GSEventRunModal +116
+  25 UIKitCore -[UIApplication _run] +776
+  26 UIKitCore UIApplicationMain +120
+  27 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  28 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  29 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  30 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  31 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  32 0x102e0b0e4
+  33 0x102b844e4
+  34 0x0
+back after 3.0s
+hang 1s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_impl +20
+  6 XCTAutomationSupport -[XCTAccessibilityFramework attributesForElement:attributes:error:] +524
+  7 XCTAutomationSupport -[XCTAutomationSession attributesForElement:attributes:error:] +76
+  8 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +264
+  9 XCTAutomationSupport -[XCElementSnapshot identifier] +68
+  10 XCTAutomationSupport -[XCElementSnapshot identifiers] +512
+  11 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
+  12 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
+  13 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
+  14 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +300
+  15 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
+  16 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  17 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  18 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  19 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  20 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  21 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  22 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  23 CoreFoundation __CFRunLoopDoBlocks +340
+  24 CoreFoundation __CFRunLoopRun +2280
+  25 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  26 GraphicsServices GSEventRunModal +116
+  27 UIKitCore -[UIApplication _run] +776
+  28 UIKitCore UIApplicationMain +120
+  29 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  30 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  31 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  32 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  33 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  34 0x102e0b0e4
+  35 0x102b844e4
+  36 0x0
+hang 3s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_impl +20
+  6 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +1076
+  7 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  8 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  9 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  10 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  11 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  12 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  13 CoreFoundation __CFRunLoopDoBlocks +340
+  14 CoreFoundation __CFRunLoopRun +2280
+  15 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  16 GraphicsServices GSEventRunModal +116
+  17 UIKitCore -[UIApplication _run] +776
+  18 UIKitCore UIApplicationMain +120
+  19 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  20 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  21 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  22 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  23 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  24 0x102e0b0e4
+  25 0x102b844e4
+  26 0x0
+back after 3.2s
