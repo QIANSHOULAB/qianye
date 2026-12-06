@@ -399,6 +399,8 @@ struct SentenceText: UIViewRepresentable {
                 p.onTouch()
                 p.onTap(.blank)             // 页面那头：卡片开着时 .blank 就是收卡片
             case .ended, .cancelled, .failed:
+                // 抬手时点按识别器没有时长上限，也会跟着触发一下：算这一按的尾巴，吞掉
+                if tv.blocking { swallowAt = CACurrentMediaTime() }
                 tv.blocking = false
             default:
                 break
@@ -408,8 +410,8 @@ struct SentenceText: UIViewRepresentable {
         @objc func tapped(_ g: UITapGestureRecognizer) {
             guard let p = parent, let tv else { return }
             p.onTouch()
-            // 356：刚吃掉一下，紧跟着的第二下也吃掉
-            if CACurrentMediaTime() - swallowAt < 0.5 {
+            // 356：刚吃掉一下，紧跟着的第二下也吃掉；长按收卡片那一按抬手时的点按也算
+            if tv.blocking || CACurrentMediaTime() - swallowAt < 0.5 {
                 swallowAt = CACurrentMediaTime()
                 taps = TapCount()
                 tv.selectedTextRange = nil
