@@ -1,0 +1,41 @@
+hang 1s
+  0 libsystem_kernel.dylib mach_msg2_trap +8
+  1 libsystem_kernel.dylib mach_msg2_internal +72
+  2 libsystem_kernel.dylib mach_msg_overwrite +484
+  3 libsystem_kernel.dylib mach_msg +20
+  4 libsystem_notify.dylib notify_check +804
+  5 libsystem_c.dylib notify_check_tz +40
+  6 libsystem_c.dylib tzsetwall_basic +72
+  7 libsystem_c.dylib localtime_r +48
+  8 libsystem_trace.dylib os_trace_blob_add_localtime +84
+  9 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +364
+  10 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  11 libsystem_trace.dylib _os_log +156
+  12 libsystem_trace.dylib _os_log_impl +20
+  13 XCTAutomationSupport -[XCElementSnapshot _fetchSimpleValueForKey:] +636
+  14 XCTAutomationSupport -[XCElementSnapshot children] +124
+  15 XCTAutomationSupport -[XCElementSnapshot childEnumerator] +16
+  16 XCTAutomationSupport -[XCTElementSnapshotDescendantsEnumerator nextObject] +140
+  17 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +40
+  18 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  19 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  20 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  21 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  22 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  23 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  24 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  25 CoreFoundation __CFRunLoopDoBlocks +340
+  26 CoreFoundation __CFRunLoopRun +2280
+  27 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  28 GraphicsServices GSEventRunModal +116
+  29 UIKitCore -[UIApplication _run] +776
+  30 UIKitCore UIApplicationMain +120
+  31 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  32 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  33 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  34 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  35 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  36 0x10272b0e4
+  37 0x1028004e4
+  38 0x0
+back after 1.2s
