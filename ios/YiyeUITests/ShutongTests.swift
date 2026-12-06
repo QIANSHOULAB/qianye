@@ -49,7 +49,8 @@ final class ShutongTests: XCTestCase {
         check(field.waitForExistence(timeout: 5), "S1-没有输入框", "书童聊天窗没升起来")
         field.tap()
         field.typeText("Put the machine stuff together")
-        app.buttons["Send"].firstMatch.tap()
+        // 357：键盘右下角那个「send」键读屏名也是 Send（还排在前面），按 id 点 App 自己的发送钮
+        app.buttons["shutong.send"].firstMatch.tap()
 
         let undo = app.buttons["Undo this batch"].firstMatch
         check(undo.waitForExistence(timeout: 8), "S1-没有回执", "发了一句，假大脑回了动作，聊天窗里没出「Undo this batch」")

@@ -227,6 +227,7 @@ struct ShutongSheet: View {
             .buttonStyle(.plain)
             .disabled(!canSend)
             .accessibilityLabel(t.t("shutong.send"))
+            .accessibilityIdentifier("shutong.send")
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
