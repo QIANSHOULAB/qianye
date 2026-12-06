@@ -33,7 +33,7 @@ struct ShutongSheet: View {
         let from = ChatSpan.start(m.lines, from: firstID)
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                Button { typing = false; dismiss() } label: {                       // 357：跟别的合伙人一样，左上返回回名单
+                Button { typing = false; dismiss(); BotsModel.shared.refreshIfOld() } label: {   // 357：跟别的合伙人一样，左上返回回名单（顺手看一眼名单有没有新的）
                     Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color(Ink.accent)).hit44()
                 }
                 .buttonStyle(.plain)

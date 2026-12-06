@@ -308,7 +308,7 @@ private struct BotListView: View {
             } right: {
                 EmptyView()
             }
-                .onAppear { HangCrumbs.shared.screen("机器人名单"); m.refreshIfOld() }                 // 287；357：从小书童返回也看一眼有没有新的
+                .onAppear { HangCrumbs.shared.screen("机器人名单") }                 // 287
             ScrollView {
                 VStack(spacing: 0) {
                     if m.busy.contains("list") && m.others.isEmpty && m.groups.isEmpty { hint(t.t("bots.loading")) }
