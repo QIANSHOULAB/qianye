@@ -282,8 +282,13 @@ enum SentenceTap {
 /// 系统自带的点、点两下选词关掉（点归一叶笺管）；长按拖选照旧
 final class SentenceTextView: UITextView {
     weak var ownTap: UIGestureRecognizer?
+    weak var ownPress: UIGestureRecognizer?
+    /// 356：卡片开着，或这一按是拿来收卡片的：系统的选词、长按拖选一概不开始
+    var cardOpen = false
+    var blocking = false
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         if g is UITapGestureRecognizer, g !== ownTap { return false }
+        if cardOpen || blocking, g !== ownTap, g !== ownPress { return false }
         return super.gestureRecognizerShouldBegin(g)
     }
 }
@@ -302,6 +307,8 @@ struct SentenceText: UIViewRepresentable {
     let onTouch: () -> Void
     /// 长按选着字没有
     let onSelecting: (Bool) -> Void
+    /// 356：卡片开着。开着时在这一句上碰一下（点、点两下、长按）只收卡片
+    var cardOpen = false
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -320,6 +327,12 @@ struct SentenceText: UIViewRepresentable {
         tap.delegate = context.coordinator
         tv.ownTap = tap
         tv.addGestureRecognizer(tap)
+        // 356：比系统长按（0.5 秒）早到，卡片开着时先把系统的拖选挡掉
+        let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pressed(_:)))
+        press.minimumPressDuration = 0.3
+        press.delegate = context.coordinator
+        tv.ownPress = press
+        tv.addGestureRecognizer(press)
         context.coordinator.tv = tv
         return tv
     }
@@ -327,6 +340,7 @@ struct SentenceText: UIViewRepresentable {
     func updateUIView(_ tv: SentenceTextView, context: Context) {
         let c = context.coordinator
         c.parent = self
+        tv.cardOpen = cardOpen
         // 放音时整张表每秒刷新好几回：字、颜色、标的词没变就别重设，免得选中的词被清掉
         guard c.lastText != text || c.lastColor != color || c.lastPicked != picked else { return }
         c.lastText = text
@@ -372,9 +386,35 @@ struct SentenceText: UIViewRepresentable {
         private var doubleAt: TimeInterval = 0
         private var justDouble: Bool { CACurrentMediaTime() - doubleAt < 0.8 }
 
+        /// 356：刚吃掉一下（只收了卡片）的时刻：紧跟着的第二下也吃掉，点两下不会收完又开
+        private var swallowAt: TimeInterval = 0
+
+        @objc func pressed(_ g: UILongPressGestureRecognizer) {
+            guard let p = parent, let tv else { return }
+            switch g.state {
+            case .began:
+                guard p.cardOpen else { return }
+                tv.blocking = true
+                swallowAt = CACurrentMediaTime()
+                p.onTouch()
+                p.onTap(.blank)             // 页面那头：卡片开着时 .blank 就是收卡片
+            case .ended, .cancelled, .failed:
+                tv.blocking = false
+            default:
+                break
+            }
+        }
+
         @objc func tapped(_ g: UITapGestureRecognizer) {
             guard let p = parent, let tv else { return }
             p.onTouch()
+            if p.cardOpen || CACurrentMediaTime() - swallowAt < 0.5 {
+                if p.cardOpen { p.onTap(.blank) }
+                swallowAt = CACurrentMediaTime()
+                taps = TapCount()
+                tv.selectedTextRange = nil
+                return
+            }
             let at = g.location(in: tv)
             // 点两下要先认：这时候系统多半已经顺手选上了一个词（CI 模拟器上就是这样），不能当成「收掉选中」
             if taps.tap(x: Double(at.x), y: Double(at.y), at: CACurrentMediaTime()) == 2 {

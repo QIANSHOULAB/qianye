@@ -523,7 +523,8 @@ struct TextSheet: View {
                             onWord: { w, m in app.markWord(w, m, note: track.note) },
                             onTap: { tap in picked(i, line, tap) },
                             onTouch: { hold.touched() },
-                            onSelecting: { on in selectionChanged(i, on) })
+                            onSelecting: { on in selectionChanged(i, on) },
+                            cardOpen: pick != nil)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 6).fill(fill))
             .overlay {

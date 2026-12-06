@@ -1,3 +1,4 @@
+0.7.70：听力原文页，卡片开着时点框外只收卡片。以前卡片开着去点别句的词，会直接换成另一张卡片，字到处都是、不好取消；现在点别的句子、点两下、长按都只把卡片收掉，下一下才照常点词选句。卡片里的按钮、底下那排按钮（一下就生效、顺手收卡片）、一滚就收照旧。With a card open, tapping anywhere outside it now just closes it.
 0.7.69：小书童跟别的合伙人一样从右边推进来了。名单里点它，不再先把名单收下去、等一下、再从底下升起，一点就推进，快了差不多一半；左上返回回名单，从左边缘右滑也能退，右上「好了」整张收掉。点它的名字去资料页、提醒点进来，也都在这一摞里走。顶上原来那个小人图标没了，左上返回就是名单。Scribe now slides in from the right like every other partner, about twice as fast.
 0.7.68：听力原文页上下滑动不卡了。以前一滑，每一句每一帧都把整句重新排一遍版，放着音时连进度刷新也拖着整页一起重画，长稿一滑就掉帧；现在量好的高度记着用，进度只刷它自己那一行。点词、点两下整句、长按拖选、跟着放都照旧。Scrolling the lyrics page is smooth now, playing or paused.
 0.7.67：听力原文页底下加了播放/暂停。上一句、播放/暂停、下一句挨着，播放/暂停在中间最大；单句循环缩成一个图标，跟着放照旧。点暂停再点播放接着放，单句循环锁着也接着循环。开的不是正在放的那篇，点播放就放这篇、从选中的那句起。The lyrics page now has a play/pause button in the middle of the bottom row.
