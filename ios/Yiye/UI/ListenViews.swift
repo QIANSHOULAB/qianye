@@ -553,7 +553,7 @@ struct TextSheet: View {
             Button { close(); hold.clear(); player.nextSentence() } label: { Image(systemName: "forward.fill").font(.system(size: 18)).hit44() }
                 .buttonStyle(.plain)
                 .accessibilityLabel(t.t("listen.nextSentence"))
-            Button { if mine { player.toggleSentenceLoop() } } label: {
+            Button { close(); if mine { player.toggleSentenceLoop() } } label: {
                 Image(systemName: "repeat.1")
                     .font(.system(size: 16, weight: .medium))
                     .frame(width: 24, height: 24)
@@ -563,6 +563,7 @@ struct TextSheet: View {
             .accessibilityLabel(t.t("listen.loopOne"))
             .accessibilityValue(mine && player.locked != nil ? "on" : "off")
             Button {
+                close()
                 app.settings.listenFollow.toggle()
                 hold.clear()
             } label: {
@@ -583,6 +584,7 @@ struct TextSheet: View {
     /// 353：放着就暂停，停着就接着放（单句循环锁着也接着循环）；不是正在放的这篇：从选中的那句放，没选就从头
     private func togglePlay() {
         if mine {
+            close()
             player.playing ? player.pause() : player.resume()
             return
         }
