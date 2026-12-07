@@ -1,3 +1,4 @@
+0.7.71：便签第一次点进去，光标落在你点的那个字旁边。以前没弹键盘时点正文，光标会跳到最后一行末尾，得再点一下；现在点哪落哪（点到标题、清单也是，露出记号后光标还在那个字旁边），点最后一行下面的空白才落在末尾。已经在打字时的点按、拖光标、长按选字照旧。The first tap on a note now puts the cursor right where you tapped, not at the end.
 0.7.70：听力原文页，卡片开着时点框外只收卡片。以前卡片开着去点别句的词，会直接换成另一张卡片，字到处都是、不好取消；现在点别的句子、点两下、长按都只把卡片收掉，下一下才照常点词选句。卡片里的按钮、底下那排按钮（一下就生效、顺手收卡片）、一滚就收照旧。With a card open, tapping anywhere outside it now just closes it.
 0.7.69：小书童跟别的合伙人一样从右边推进来了。名单里点它，不再先把名单收下去、等一下、再从底下升起，一点就推进，快了差不多一半；左上返回回名单，从左边缘右滑也能退，右上「好了」整张收掉。点它的名字去资料页、提醒点进来，也都在这一摞里走。顶上原来那个小人图标没了，左上返回就是名单。Scribe now slides in from the right like every other partner, about twice as fast.
 0.7.68：听力原文页上下滑动不卡了。以前一滑，每一句每一帧都把整句重新排一遍版，放着音时连进度刷新也拖着整页一起重画，长稿一滑就掉帧；现在量好的高度记着用，进度只刷它自己那一行。点词、点两下整句、长按拖选、跟着放都照旧。Scrolling the lyrics page is smooth now, playing or paused.

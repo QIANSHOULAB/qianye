@@ -90,9 +90,10 @@ final class CaretTests: XCTestCase {
         let p = m["para"]!
         assertNear(caretAfterTap(p), p, "C1-段中间")
         shot("C1-点第二段")
-        // 已经在编辑时：点清单那行、点最后一行，照旧跟手
+        // 已经在编辑时：点清单那行，照旧跟手（键盘起来后排版动过，位置按点之前量的、差几个字都算在那一行）
         let b = m["bullet"]!
-        assertNear(caretAfterTap(b), b, "C1b-编辑中点清单")
+        let got = caretAfterTap(b)
+        check(abs(got - b.offset) <= 10, "C1b-编辑中点清单", "编辑中点清单那行（第 \(b.offset) 位），光标却在第 \(got) 位")
     }
 
     // 点标题（带 # 记号）
