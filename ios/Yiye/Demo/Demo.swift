@@ -288,9 +288,15 @@ enum Demo {
             linkedID = add(zh ? "https://example.com/note-195\n\n下面这行是普通的字，点它就弹键盘。"
                               : "https://example.com/note-195\n\nA plain line below; tap it to type.", ago: 30, folder: work).id
         }
+        // 359：点进去光标落在哪（只在这个画面加）：标题、两段（第二段折行）、清单、末尾空白
+        var caretID: UUID?
+        if cfg.screen == "caret-note" {
+            caretID = add("# Weekly plan\n\nAlpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega.\n\n## Parts\n\n- first apple item\n- second banana item\n\nLast line of the note.", ago: 30, folder: work).id
+        }
         try? ctx.save()
 
         switch cfg.screen {
+        case "caret-note": if let id = caretID { app.path = [.editor(id)] }
         case "link-note": if let id = linkedID { app.path = [.editor(id)] }
         case "original", "original-focus": app.path = [.editor(photo.id)]
         case "markdown-focus": app.path = [.editor(mdNote.id)]

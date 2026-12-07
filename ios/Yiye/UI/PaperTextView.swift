@@ -95,7 +95,21 @@ final class PaperTextView: UITextView {
 
     /// 没弹键盘时手指刚落在链接上：这一下归链接，不进编辑（系统用哪个手势放光标都一样）
     private var linkTouchUntil: TimeInterval = 0
-    func fingerDown(onLink: Bool) { linkTouchUntil = onLink ? ProcessInfo.processInfo.systemUptime + 1.0 : 0 }
+    /// 359：没弹键盘时手指落在哪（内容坐标）。开始编辑那一刻按它放光标：此时字还藏着记号，跟手指看到的一样
+    private var tapDown: (point: CGPoint, at: TimeInterval)?
+    func fingerDown(onLink: Bool, at point: CGPoint) {
+        let now = ProcessInfo.processInfo.systemUptime
+        linkTouchUntil = onLink ? now + 1.0 : 0
+        tapDown = (point, now)
+    }
+
+    /// 手指刚落下的那个点，在字里是第几个位置（UTF-16）。点是 1.5 秒内的才算；用一次就清
+    func takeTapOffset() -> Int? {
+        guard let d = tapDown else { return nil }
+        tapDown = nil
+        guard ProcessInfo.processInfo.systemUptime - d.at < 1.5, let pos = closestPosition(to: d.point) else { return nil }
+        return offset(from: beginningOfDocument, to: pos)
+    }
     override var canBecomeFirstResponder: Bool {
         super.canBecomeFirstResponder && ProcessInfo.processInfo.systemUptime >= linkTouchUntil
     }
@@ -256,7 +270,7 @@ private final class LinkGate: NSObject, UIGestureRecognizerDelegate {
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard let view else { return false }
         let onLink = view.link(at: touch.location(in: view)) != nil
-        if !view.isFirstResponder { view.fingerDown(onLink: onLink) }
+        if !view.isFirstResponder { view.fingerDown(onLink: onLink, at: touch.location(in: view)) }
         return onLink && (g is UILongPressGestureRecognizer || !view.isFirstResponder)
     }
 }
@@ -501,6 +515,7 @@ final class EditorController: NSObject, UITextViewDelegate {
     }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
+        tapTarget = nil
         // 新打的字不带黄底
         textView.typingAttributes = styler.base()
         if text == "\n", !programmatic, continueList(range) { return false }
@@ -532,8 +547,28 @@ final class EditorController: NSObject, UITextViewDelegate {
         return true
     }
 
+    /// 359：点进去那一下手指落的位置（藏着记号时量的）。开始编辑后半秒内，系统要是把光标放到别处（默认在末尾、或按露出记号后的排版量歪了），按回这儿
+    private var tapTarget: (offset: Int, until: TimeInterval)?
+
+    /// 手指落的位置若在行首的记号里（# 、- 、> 这些藏着的），挪到字的开头
+    private func snapPastMarkers(_ off: Int, in text: String) -> Int {
+        for l in Markdown5.parse(text) where off >= l.range.location && off < l.content.location {
+            if case .image = l.block { return off }
+            return l.content.location
+        }
+        return off
+    }
+
     func textViewDidChangeSelection(_ textView: UITextView) {
         guard !programmatic, textView.markedTextRange == nil else { return }
+        defer { reportCaret() }
+        if let t = tapTarget {
+            if ProcessInfo.processInfo.systemUptime >= t.until { tapTarget = nil }
+            else if textView.selectedRange.length == 0, textView.selectedRange.location != t.offset, t.offset <= textView.textStorage.length {
+                textView.selectedRange = NSRange(location: t.offset, length: 0)       // 再进一次本函数：按这个位置露记号
+                return
+            }
+        }
         // 123：光标走到另一行，那行的记号露出来、这行的藏起来；同一行里挪光标不用重染
         if MarkerVisibility.needsRestyle(oldKey: lastRevealKey, newKey: revealKey()) { restyle() }
         let sel = textView.selectedRange
@@ -546,6 +581,36 @@ final class EditorController: NSObject, UITextViewDelegate {
         }
     }
 
+    /// 359：Demo（UI 测试）把几个要点击的字在屏幕上的位置写出来：「名字:Markdown 里的位置:x,y」，;隔开。
+    /// tail 是最后一行下面的空白（该落在末尾）。量的是没弹键盘、记号全藏着的排版（手指落下时看到的）
+    func reportCaretMap() {
+        guard let tv else { return }
+        let ns = tv.textStorage.string as NSString
+        func pt(_ name: String, find word: String, inside: String) -> String? {
+            let w = ns.range(of: word)
+            guard w.location != NSNotFound else { return nil }
+            let c = (word as NSString).range(of: inside)
+            let r = NSRange(location: w.location + c.location, length: 1)
+            guard let a = tv.position(from: tv.beginningOfDocument, offset: r.location),
+                  let b = tv.position(from: a, offset: 1), let tr = tv.textRange(from: a, to: b) else { return nil }
+            let rect = tv.convert(tv.firstRect(for: tr), to: nil)
+            return "\(name):\(r.location):\(Int(rect.minX + rect.width * 0.3)),\(Int(rect.midY))"
+        }
+        var out = [pt("para", find: "lambda", inside: "m"), pt("head", find: "Weekly", inside: "k"),
+                   pt("bullet", find: "banana", inside: "n"), pt("last", find: "Last line", inside: "L")].compactMap { $0 }
+        if let a = tv.position(from: tv.endOfDocument, offset: -1), let b = tv.position(from: a, offset: 1), let tr = tv.textRange(from: a, to: b) {
+            let rect = tv.convert(tv.firstRect(for: tr), to: nil)
+            out.append("tail:\(ns.length):120,\(Int(rect.maxY + 70))")
+        }
+        LinkOpener.report("caret.map", out.joined(separator: ";"))
+    }
+
+    /// 359：Demo（UI 测试）把光标在 Markdown 里的位置写在屏幕角上
+    private func reportCaret() {
+        guard LinkOpener.demoScreen == "caret-note", let tv, tv.isFirstResponder else { return }
+        LinkOpener.report("caret.pos", "\(caretInMarkdown() ?? -1)")
+    }
+
     /// 088：选中的是一个词或词组，系统菜单最前面多「会了」「不会」两项；选中一整段、没有字母的照系统原样
     func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
         guard range.length > 0, let onWord, range.location + range.length <= textView.textStorage.length,
@@ -555,7 +620,17 @@ final class EditorController: NSObject, UITextViewDelegate {
         return UIMenu(children: [UIMenu(options: .displayInline, children: [known, learning])] + suggestedActions)
     }
 
-    func textViewDidBeginEditing(_ textView: UITextView) { onFocus?(true); restyle() }
+    func textViewDidBeginEditing(_ textView: UITextView) {
+        // 359：没弹键盘时点进来，光标落在手指底下那个字旁边（先放光标、再露记号：露出来的记号会把字推开）
+        if let pv = textView as? PaperTextView, textView.selectedRange.length == 0, let off = pv.takeTapOffset() {
+            let t = snapPastMarkers(min(off, textView.textStorage.length), in: textView.textStorage.string)
+            tapTarget = (t, ProcessInfo.processInfo.systemUptime + 0.5)
+            if textView.selectedRange.location != t { textView.selectedRange = NSRange(location: t, length: 0) }
+        }
+        onFocus?(true)
+        restyle()
+        reportCaret()
+    }
     func textViewDidEndEditing(_ textView: UITextView) { onFocus?(false); restyle() }
 }
 

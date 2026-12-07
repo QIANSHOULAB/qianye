@@ -214,6 +214,12 @@ struct EditorScreen: View {
                 controller.focus()
             }
         }
+        if app.demo?.screen == "caret-note" {                                                        // 359 UI 测试：几个要点的位置写在屏幕角上
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                controller.reportCaretMap()
+            }
+        }
         if app.demo?.screen == "spoken" {                                                            // 截图用：原话展开
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 500_000_000)

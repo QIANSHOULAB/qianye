@@ -62,7 +62,10 @@ enum LinkOpener {
         }
     }
 
-    private static func report(_ id: String, _ text: String) {
+    /// 359：Demo 打开的是哪个画面（不是 Demo 是 nil）
+    static var demoScreen: String? { DemoConfig.fromLaunch()?.screen }
+
+    static func report(_ id: String, _ text: String) {
         // 下一拍再贴：菜单、弹层收完了，贴在当时最上面那层（聊天窗升着时，贴在窗口上测试看不见）
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 500_000_000)
