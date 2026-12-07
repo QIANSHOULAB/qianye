@@ -3,29 +3,29 @@
 first = 点发送到下一帧（能接下一下手指）；frame = 点完 0.45 秒里最长一帧；reply = 假大管家 0.5 秒回话那一下最长一帧；
 save = 存聊天记录；body / bubble = 整窗 / 气泡重算几回；tv / upd / fit = 建 UITextView、更新、量字高（毫秒 / 次数）
 
-- first：4 / 2 / 2 / 1 / 1 / 1 / 1 / 2 / 1 / 1　中位 1　最大 4
-- frame：139 / 63 / 40 / 34 / 39 / 39 / 42 / 37 / 35 / 39　中位 39　最大 139
-- reply：17 / 17 / 17 / 17 / 17 / 17 / 17 / 17 / 17 / 17　中位 17　最大 17
-- save：1 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0 / 0　中位 0　最大 1
+- first：2 / 1 / 5 / 4 / 6 / 4 / 2 / 3 / 4 / 7　中位 4　最大 7
+- frame：83 / 49 / 71 / 64 / 91 / 78 / 62 / 44 / 86 / 97　中位 74　最大 97
+- reply：17 / 17 / 17 / 17 / 17 / 17 / 17 / 17 / 34 / 17　中位 17　最大 34
+- save：1 / 0 / 1 / 1 / 2 / 1 / 1 / 1 / 1 / 1　中位 1　最大 2
 - saveN：2 / 2 / 2 / 2 / 2 / 2 / 2 / 2 / 2 / 2　中位 2　最大 2
 - bodyN：2 / 2 / 2 / 2 / 2 / 2 / 2 / 2 / 2 / 2　中位 2　最大 2
 - bubbleN：3 / 3 / 3 / 3 / 3 / 3 / 3 / 3 / 3 / 3　中位 3　最大 3
 
 ## 点开
-- open w=bdemosd01 visible=262 settled=831 pushed=831 handoff=-1 frame=18 first=0 rows=3 fit=2 fitN=2 pic=7 picN=12 tv=17 tvN=2 
+- open w=bdemosd01 visible=214 settled=815 pushed=815 handoff=-1 frame=17 first=0 rows=3 fit=1 fitN=2 pic=3 picN=12 tv=16 tvN=2 
 
 ## 翻带图的那几碗
-- 最长一帧 94 ms
-- 那 0.5 秒：frames max=94 
+- 最长一帧 100 ms
+- 那 0.5 秒：frames max=100 
 
 ## App 原始记录
-send w=bdemosd01 n=1 first=4 frame=139 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
-send w=bdemosd01 n=2 first=2 frame=63 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=3 first=2 frame=40 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=4 first=1 frame=34 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=5 first=1 frame=39 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=6 first=1 frame=39 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=7 first=1 frame=42 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=8 first=2 frame=37 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=9 first=1 frame=35 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
-send w=bdemosd01 n=10 first=1 frame=39 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
+send w=bdemosd01 n=1 first=2 frame=83 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
+send w=bdemosd01 n=2 first=1 frame=49 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=0 saveN=2 
+send w=bdemosd01 n=3 first=5 frame=71 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
+send w=bdemosd01 n=4 first=4 frame=64 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
+send w=bdemosd01 n=5 first=6 frame=91 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=2 saveN=2 
+send w=bdemosd01 n=6 first=4 frame=78 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
+send w=bdemosd01 n=7 first=2 frame=62 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
+send w=bdemosd01 n=8 first=3 frame=44 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
+send w=bdemosd01 n=9 first=4 frame=86 reply=34 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
+send w=bdemosd01 n=10 first=7 frame=97 reply=17 body=0 bodyN=2 bubble=0 bubbleN=3 save=1 saveN=2 
