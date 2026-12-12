@@ -21,9 +21,19 @@ public struct TransSpot: Equatable, Sendable {
             self.init(x: bx, y: by, w: max(1, bw), h: max(1, bh))
             return
         }
+        // 平的框是斜着那一条的外框：倒着算出左上角在哪儿（横着、倒着拍的也对）
         let h = t * height, s = sin(a), c = cos(a)
-        let w = max(h, (bw - h * abs(s)) / max(0.2, c))
-        self.init(x: a > 0 ? bx + h * s : bx, y: a > 0 ? by : by - w * s, w: w, h: h, tilt: a)
+        let w = max(1, l.long.map { $0 * width } ?? (bw - h * abs(s)) / max(0.2, abs(c)))
+        self.init(x: bx - min(0, w * c) - min(0, -h * s), y: by - min(0, w * s) - min(0, h * c), w: w, h: h, tilt: a)
+    }
+
+    /// 从底边中间往下走多远到照片的边
+    func below(_ width: Double, _ height: Double) -> Double {
+        let p = point(w / 2, h), dx = -sin(tilt), dy = cos(tilt)
+        var t = Double.greatestFiniteMagnitude
+        if dx > 1e-6 { t = min(t, (width - p.x) / dx) } else if dx < -1e-6 { t = min(t, -p.x / dx) }
+        if dy > 1e-6 { t = min(t, (height - p.y) / dy) } else if dy < -1e-6 { t = min(t, -p.y / dy) }
+        return max(0, t)
     }
 
     /// 这一条里的一点（沿着字往右 u、往下 v）在照片上的哪儿
@@ -156,6 +166,27 @@ public struct TransInk: Equatable, Sendable {
         }
         return max(s.w, min(end, limit))
     }
+
+    /// 字底下还有多高是空的（折行用）：碰到表格线、图、别的字就停
+    public static func clearBelow(_ px: TransPixels, _ s: TransSpot, upTo limit: Double) -> Double {
+        guard limit > 0, let g = common(px, s, from: 0, to: s.w) else { return 0 }
+        let step = max(1, s.h / 14), du = max(1, s.w / 80)
+        var v = s.h * 1.04
+        while v < s.h + limit {
+            var n = 0, bad = 0
+            var u = 0.0
+            while u < s.w {
+                let p = s.point(u, v)
+                guard let c = px.at(p.x, p.y) else { return max(0, v - step - s.h) }
+                n += 1
+                if c.far(g) > apart { bad += 1 }
+                u += du
+            }
+            if n == 0 || Double(bad) > Double(n) * 0.12 { return max(0, v - step * 2 - s.h) }
+            v += step
+        }
+        return limit
+    }
 }
 
 /// 一行中文怎么摆：字多大、分几行、占多宽多高
@@ -251,7 +282,7 @@ public struct TransPlan: Equatable, Sendable {
             guard it.spot.w > 2, it.spot.h > 2, let zh = reply.line(it.line.i)?.zh, !zh.isEmpty, !same(zh, it.line.text) else { continue }
             let s = it.spot
             // 右边、底下最近的别的行
-            var right = W - s.x - s.h * 0.2, down = H - s.y - s.h
+            var right = W + H, down = s.below(W, H)
             for (m, o) in spots.enumerated() where m != n {
                 let p = s.inside(o.spot.x, o.spot.y)
                 let overlapV = min(p.v + o.spot.h, s.h) - max(p.v, 0)
@@ -260,7 +291,8 @@ public struct TransPlan: Equatable, Sendable {
                 if overlapU > 0, p.v > s.h * 0.5 { down = min(down, p.v - s.h) }
             }
             let room = TransInk.clear(px, s, upTo: max(s.w, right))
-            let fit = TransFit.fit(zh, width: s.w, height: s.h, room: room, below: max(0, down) * 0.9, measure: measure)
+            let below = measure(zh, s.h * 0.86) * TransFit.floor > max(s.w, room) ? TransInk.clearBelow(px, s, upTo: max(0, down) * 0.9) : 0
+            let fit = TransFit.fit(zh, width: s.w, height: s.h, room: room, below: below, measure: measure)
             out.append(Piece(i: it.line.i, spot: s, ink: TransInk.sample(px, s), fit: fit))
         }
         return TransPlan(pieces: out)

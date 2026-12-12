@@ -326,6 +326,7 @@ enum Demo {
             app.listening = ListenOpen(startNote: listenFirst)
         case "render-samples": Demo.renderSamples(app)       // 228：样稿用每张纸各出一张图，写到给的文件夹（shots.sh 用）
         case "call": app.companion.startCall()
+        case let s where s.hasPrefix("trans"): DemoTrans.show(s)     // 388：翻译（假大脑，现画的刀具单）
         case "remote": RemoteModel.shared.open = true        // 172：遥控（假大管家回画出来的屏）
         case "todo": TodoDesk.shared.demo(zh: zh)          // 162：两条待办寄到，第二条 6 秒后「办完了」
         case "board", "board-note", "board-flow": BoardDesk.shared.demo(cfg.screen, zh: zh)   // 234：看板「游戏记录」

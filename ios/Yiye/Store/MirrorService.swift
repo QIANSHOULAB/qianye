@@ -237,8 +237,12 @@ final class MirrorService {
                     }
                 }
             }
+            // 388：车间方言库也在这个文件夹里（没有就别等它下载）
+            let dialect = folder.url(DialectBook.fileName)
+            let words = folder.fs.exists(dialect) && folder.fs.ensureDownloaded(dialect) ? (try? folder.fs.read(dialect)).flatMap(DialectBook.decode) : nil
             Task { @MainActor in
                 app.busy = nil
+                if let words { TransDesk.shared.adopt(words) }
                 let r = app.mergeImported(got.notes)
                 app.show(app.lang.f("import.done", r.added, r.updated) + (got.pending.isEmpty ? "" : app.lang.f("import.pending", got.pending.count)))
             }

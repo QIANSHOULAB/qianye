@@ -235,7 +235,8 @@ final class ButlerService {
         func decide() -> MailAction {
             MailAction.decide(env, waiting: waiting, dubbing: dubbing, words: words.requestIDs, looks: looks, keeps: Set(keepWait.keys), articles: Set(articles.keys), doves: doves,
                               shutongs: shutongs.union(ShutongModel.shared.waitingIDs), talks: talks, votes: votes.requestIDs,
-                              bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs)
+                              bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs,
+                              trans: TransDesk.shared.waitingIDs)
         }
         // 287：机器人、小书童、灵感库、送来的这些先认，用不着翻便签；认不出（便签的回信）才把全部便签翻一遍。
         // 以前每来一封都在主线程上把几百条便签整个取出来、一条条拆状态，机器人回一句也翻
@@ -339,6 +340,9 @@ final class ButlerService {
             return true
         case .remoteTiles(let r, let tiles):                // 240 遥控：只寄了变了的块
             RemoteModel.shared.answer(r, image: nil, tiles: tiles)
+            return true
+        case .trans(let r):                                 // 388 翻译：直连 Claude 的通行证、「收到」、译文
+            TransDesk.shared.answer(r)
             return true
         case .deliver(let d, let audio):
             app.addDelivery(d, audio: audio)
@@ -879,6 +883,23 @@ final class ButlerService {
         do {
             let sent = try await mail.send(.request(req), timeout: 20)
             rememberSeq(req.id, sent.seq)
+            return .sent(sent.pc)
+        } catch {
+            return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)
+        }
+    }
+
+    // ---------------------------------------------------------------- 翻译（388）
+    /// 要通行证、请大管家翻（只走信箱：等不到就走下一条路，晚到的没用）。信箱说两台大管家都不在：当场撤回，回 .sent(false)
+    func sendTrans(_ req: ButlerRequest, files: [String: Data] = [:]) async -> LookSent {
+        if mail == nil { connectMail() }
+        guard let mail else { return .noPair }
+        do {
+            let sent = try await mail.send(.request(req, files: files), timeout: files.isEmpty ? 15 : 45)
+            if !sent.pc {
+                withdrawn.insert(req.id)                 // 自己撤的，别算成大管家取走了（271）
+                try? await mail.ack(sent.seq)
+            }
             return .sent(sent.pc)
         } catch {
             return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)
