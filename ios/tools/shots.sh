@@ -204,12 +204,12 @@ for s in board board-note; do
   fi
   i=$((i+1))
 done
-# 翻译（388）：浅色的在上面那套里，这儿补一套深色（30 秒）。大脑是假的，照片现画
+# 翻译（388）：浅色的在上面那套里，这儿补三张深色（20 秒）。大脑是假的，照片现画
 xcrun simctl ui "$SIM" appearance dark
 dir="$OUT/388-dark"
 rm -rf "$dir"; mkdir -p "$dir"
 i=1
-for s in trans trans-text trans-photo trans-history trans-dialect; do
+for s in trans-text trans-photo trans-history; do
   xcrun simctl terminate "$SIM" "$BID" >/dev/null 2>&1 || true
   SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$s" -YiyeLang zh-Hans -YiyeAppearance dark \
     -AppleLanguages "(zh-Hans)" -AppleLocale "zh_CN" >/dev/null || true

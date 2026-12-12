@@ -176,7 +176,7 @@ final class TransDesk {
     func copy(_ s: String) {
         UIPasteboard.general.string = s
         clipSeen()                                           // 自己拷的不算「剪贴板里有新的」
-        app?.show(t("trans.copied"), seconds: 2)
+        app?.show(t("trans.copied"), seconds: demo ? 10 : 2)              // UI 测试里多挂几秒：慢机器上两秒的等它看过来早没了
     }
 
     // ---------------------------------------------------------------- 翻一段字
@@ -644,7 +644,10 @@ final class TransDesk {
     }
 
     /// 长按一个英文词 →「加进生词」：走听力那条「不会」
-    func word(_ w: String) { app?.markWord(w, .learning, note: shown?.id ?? shot?.id ?? UUID()) }
+    func word(_ w: String) {
+        app?.markWord(w, .learning, note: shown?.id ?? shot?.id ?? UUID())
+        if demo, let app { app.show(app.lang.f("word.learning", w), seconds: 10) }
+    }
 
     // ---------------------------------------------------------------- 车间方言库
     private func changeDialect(_ say: String, _ edit: (inout DialectBook) -> Void) {
