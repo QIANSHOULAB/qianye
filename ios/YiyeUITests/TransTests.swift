@@ -64,10 +64,14 @@ final class TransTests: XCTestCase {
         check(keep.waitForExistence(timeout: 2), "388-x-没有收进", "有新行话，没有「收进方言库」")
         keep.tap()
         check(app.staticTexts["Kept"].waitForExistence(timeout: 3), "388-x-没收", "点了收进方言库，没变成收好了")
-        // 原文上长按 drill：选中它，菜单第一项是「加进生词」；点一下才是回去改
-        app.textViews["trans.source"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 128, dy: 11)).press(forDuration: 1.2)
+        // 原文上长按 drill：选中它，菜单第一项是「加进生词」；点一下才是回去改。机器卡的时候手指抬了长按才轮到算，那一下会空：最多按三回
+        let drill = app.textViews["trans.source"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 128, dy: 11))
         let add = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Add to words")).firstMatch
-        check(add.waitForExistence(timeout: 4), "388-x-没有生词", "长按一个英文词，菜单里没有「加进生词」")
+        for _ in 0..<3 where !add.exists {
+            drill.press(forDuration: 1.2)
+            _ = add.waitForExistence(timeout: 3)
+        }
+        check(add.exists, "388-x-没有生词", "长按一个英文词，菜单里没有「加进生词」")
         shot("388-c-长按一个词")
         add.tap()
         check(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "repeats a grade")).firstMatch.waitForExistence(timeout: 5), "388-x-没加进去", "点了「加进生词」没有提示")

@@ -663,6 +663,8 @@ struct TransTextBox: UIViewRepresentable {
 
     func makeUIView(context: Context) -> TransTextView {
         let v = TransTextView(frame: .zero, textContainer: nil)
+        Probe388.watch()
+        Probe388.log("make \(name)")
         v.backgroundColor = .clear
         v.textContainer.lineFragmentPadding = 0
         v.adjustsFontForContentSizeCategory = false
@@ -685,6 +687,7 @@ struct TransTextBox: UIViewRepresentable {
 
     func updateUIView(_ v: TransTextView, context: Context) {
         context.coordinator.box = self
+        Probe388.log("update \(name) sel=\(v.selectedRange)")
         let para = NSMutableParagraphStyle()
         para.lineSpacing = (size * 0.3).rounded()
         v.look = [.font: UIFont.systemFont(ofSize: size, weight: weight), .foregroundColor: color, .paragraphStyle: para]
@@ -725,11 +728,14 @@ struct TransTextBox: UIViewRepresentable {
             (v as? TransTextView)?.showHint()
         }
 
+        func textViewDidChangeSelection(_ v: UITextView) { Probe388.log("SEL \(box.name) \(v.selectedRange)") }
+
         func textViewDidBeginEditing(_ v: UITextView) { if !box.focused.wrappedValue { box.focused.wrappedValue = true } }
         func textViewDidEndEditing(_ v: UITextView) { if box.focused.wrappedValue { box.focused.wrappedValue = false } }
 
         func textView(_ v: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
             let all = (v.text ?? "") as NSString
+            Probe388.log("MENU \(box.name) \(range)")
             guard !box.menu.isEmpty, range.length > 0, NSMaxRange(range) <= all.length, let w = WordMark.clean(all.substring(with: range)),
                   w.range(of: "[A-Za-z]", options: .regularExpression) != nil, TransText.target(for: w) != "en" else { return nil }
             let add = UIAction(title: box.menu, image: UIImage(systemName: "character.book.closed")) { _ in TransDesk.shared.word(w) }
@@ -737,6 +743,7 @@ struct TransTextBox: UIViewRepresentable {
         }
 
         @objc func tapped(_ g: TransTap) {
+            Probe388.log("TAPPED had=\(g.hadPick)")
             if let v = g.view as? UITextView, g.hadPick || v.selectedRange.length > 0 { v.selectedRange = NSRange(location: 0, length: 0); return }    // 点一下先收起选中的
             box.tap?()
         }
@@ -755,17 +762,53 @@ final class TransTap: UITapGestureRecognizer {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         down = touches.first?.timestamp ?? 0
         hadPick = ((view as? UITextView)?.selectedRange.length ?? 0) > 0
+        Probe388.log(String(format: "down ts=%.3f had=\(hadPick)", down))
         super.touchesBegan(touches, with: event)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let t = touches.first, t.timestamp - down > 0.35, !UserDefaults.standard.bool(forKey: "YiyeOldTap") { state = .failed; return }
+        if let t = touches.first { Probe388.log(String(format: "up ts=%.3f held=%.3f", t.timestamp, t.timestamp - down)) }
+        if let t = touches.first, t.timestamp - down > 0.35 { state = .failed; return }
         super.touchesEnded(touches, with: event)
+    }
+}
+
+/// 只在 quick388：时间戳都是开机以来的秒数，跟手指的 timestamp 同一把尺
+enum Probe388 {
+    static let path = ProcessInfo.processInfo.environment["YIYE_PROBE"]
+    private static let lock = NSLock()
+    private static var on = false
+
+    static func log(_ s: String) {
+        guard let path else { return }
+        let line = String(format: "%.3f ", ProcessInfo.processInfo.systemUptime) + s + "\n"
+        lock.lock(); defer { lock.unlock() }
+        if let h = FileHandle(forWritingAtPath: path) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
+        else { try? line.write(toFile: path, atomically: false, encoding: .utf8) }
+    }
+
+    static func watch() {
+        guard path != nil, !on else { return }
+        on = true
+        Thread.detachNewThread {
+            while true {
+                let t0 = ProcessInfo.processInfo.systemUptime
+                let sem = DispatchSemaphore(value: 0)
+                DispatchQueue.main.async { sem.signal() }
+                sem.wait()
+                let d = ProcessInfo.processInfo.systemUptime - t0
+                if d > 0.12 { log(String(format: "STALL from %.3f for %.2f s", t0, d)) }
+                usleep(30_000)
+            }
+        }
     }
 }
 
 final class TransTextView: UITextView {
     let hint = UILabel()
+    override func becomeFirstResponder() -> Bool { let r = super.becomeFirstResponder(); Probe388.log("become \(accessibilityIdentifier ?? "") \(r)"); return r }
+    override func resignFirstResponder() -> Bool { let r = super.resignFirstResponder(); Probe388.log("resign \(accessibilityIdentifier ?? "") \(r)"); return r }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { Probe388.log("cancelled"); super.touchesCancelled(touches, with: event) }
     /// 字的样子（字号、颜色、行距），lookKey 变了才算换了样子
     var look: [NSAttributedString.Key: Any] = [:]
     var lookKey = ""
