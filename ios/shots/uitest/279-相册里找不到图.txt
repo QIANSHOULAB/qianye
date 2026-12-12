@@ -1,0 +1,85 @@
+Optional(Attributes: Application, 0x117700a00, pid: 19745, label: 'ONE'
+Element subtree:
+ →Application, 0x117700a00, pid: 19745, label: 'ONE'
+    Window (Main), 0x117700b40, {{0.0, 0.0}, {402.0, 874.0}}
+      StaticText, 0x117700c80, {{0.0, 0.0}, {2.0, 2.0}}, identifier: 'swipe.debug', label: 'touch'
+      Other, 0x117700dc0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x117700f00, {{16.0, 62.0}, {370.0, 804.4}}
+          Other, 0x117701040, {{-354.0, -742.4}, {1110.0, 2413.3}}
+          Other, 0x117701180, {{16.0, 62.0}, {370.0, 804.4}}
+            Other, 0x1177012c0, {{16.0, 62.0}, {370.0, 804.4}}
+              Other, 0x117701400, {{16.0, 62.0}, {370.0, 804.4}}
+                Other, 0x117701540, {{16.0, 62.0}, {370.0, 804.4}}
+                  Other, 0x117701680, {{16.0, 62.0}, {370.0, 804.4}}
+                    Other, 0x1177017c0, {{16.0, 62.0}, {370.0, 804.4}}
+                      Other, 0x117701900, {{16.0, 62.0}, {370.0, 804.4}}
+                        Image, 0x117701a40, {{16.0, 62.0}, {370.0, 804.4}}
+                        Image, 0x117701b80, {{16.0, 166.9}, {370.0, 624.0}}
+                        TextView, 0x117701cc0, {{16.0, 166.9}, {370.0, 624.0}}, value: # Weekend grocerie..., Keyboard Focused
+                          Other, 0x117701e00, {{16.0, 166.9}, {0.0, 0.0}}, identifier: '_UITextSelectionRangeAdjustmentContainerView'
+                            Other, 0x117701f40, {{16.0, 166.9}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                              Other, 0x117702080, {{9.3, 154.5}, {15.2, 15.2}}
+                              Other, 0x1177021c0, {{16.0, 166.9}, {1.8, 0.0}}
+                            Other, 0x117702300, {{16.0, 166.9}, {0.0, 0.0}}, identifier: 'com.apple.text.grabber.leading'
+                              Other, 0x117702440, {{9.3, 154.5}, {15.2, 15.2}}
+                              Other, 0x117702580, {{16.0, 166.9}, {1.8, 0.0}}
+                          Other, 0x1177026c0, {{355.6, 166.9}, {27.6, 624.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                            Other, 0x117702800, {{380.5, 217.5}, {2.8, 292.7}}
+                          Other, 0x117702940, {{16.0, 760.6}, {370.0, 27.6}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                            Other, 0x117702a80, {{18.8, 785.4}, {364.5, 2.8}}
+                        Button, 0x117702bc0, {{19.7, 792.8}, {35.9, 40.5}}, label: 'Heading'
+                        Button, 0x117702d00, {{55.6, 792.8}, {35.9, 40.5}}, identifier: 'list.bullet', label: 'List'
+                        Button, 0x117702e40, {{91.5, 792.8}, {35.9, 40.5}}, label: 'Bold'
+                        Button, 0x117702f80, {{127.4, 792.8}, {35.6, 40.5}}, identifier: 'text.quote', label: 'Quote'
+                        Button, 0x1177030c0, {{163.0, 792.8}, {35.9, 40.5}}, identifier: 'text.aligncenter', label: 'Center'
+                        Button, 0x117703200, {{203.1, 792.8}, {35.9, 40.5}}, identifier: 'photo', label: 'Insert photo'
+                        Button, 0x117703340, {{239.0, 792.8}, {35.6, 40.5}}, label: 'Photo spacing', value: A blank line aroun...
+                        Button, 0x117703480, {{274.6, 792.8}, {35.9, 40.5}}, label: 'Scan page'
+                          Button, 0x1177035c0, {{274.6, 792.8}, {35.9, 40.5}}
+                            Image, 0x117703700, {{274.6, 792.8}, {35.9, 40.5}}, identifier: 'camera', label: 'Camera'
+                        Button, 0x117703840, {{310.5, 792.8}, {35.9, 40.5}}, identifier: 'mic', label: 'Voice note'
+                        Button, 0x117703980, {{346.4, 792.8}, {35.9, 40.5}}, identifier: 'keyboard.chevron.compact.down', label: 'Hide keyboard'
+                        StaticText, 0x117703ac0, {{136.6, 135.8}, {128.9, 14.4}}, label: 'Sat, Dec 12 at 4:14 AM'
+                        Button, 0x117703c00, {{23.4, 122.7}, {68.4, 40.5}}, label: 'Notes'
+                          Image, 0x117703d40, {{33.2, 137.5}, {6.7, 11.4}}, identifier: 'chevron.left', label: 'Back'
+                          StaticText, 0x117703e80, {{44.2, 134.7}, {38.3, 16.6}}, label: 'Notes'
+                        Button, 0x1176a4000, {{294.0, 122.7}, {40.5, 40.5}}, identifier: 'paperplane', label: 'Share as image'
+                        Button, 0x1176a4140, {{338.1, 122.7}, {40.5, 40.5}}, label: 'More'
+                          Button, 0x1176a4280, {{338.1, 122.7}, {40.5, 40.5}}
+                            Image, 0x1176a43c0, {{338.1, 122.7}, {40.5, 40.5}}, identifier: 'ellipsis', label: 'More'
+                        StaticText, 0x1176a4500, {{16.0, 119.1}, {5.8, 1.2}}, identifier: 'demo.images', label: 'body= orig='
+      Other, 0x1176a4640, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1176a4780, {{-402.0, -874.0}, {1206.0, 2622.0}}
+        Other, 0x1176a48c0, {{0.0, 72.0}, {402.0, 802.0}}
+          Other, 0x1176a4a00, {{0.0, 72.0}, {402.0, 802.0}}
+            Other, 0x1176a4b40, {{0.0, 72.0}, {402.0, 802.0}}
+              Other, 0x1176a4c80, {{0.0, 72.0}, {402.0, 802.0}}
+                Other, 0x1176a4dc0, {{0.0, 72.0}, {402.0, 802.0}}
+                  Other, 0x1176a4f00, {{0.0, 72.0}, {402.0, 802.0}}
+                    Other, 0x1176a5040, {{0.0, 72.0}, {402.0, 802.0}}
+                      Other, 0x1176a5180, {{0.0, 72.0}, {402.0, 802.0}}
+                        Other, 0x1176a52c0, {{0.0, 72.0}, {402.0, 802.0}}
+                          NavigationBar, 0x1176a5400, {{0.0, 72.0}, {402.0, 56.0}}, identifier: 'PUPickerUnavailableView'
+                            Button, 0x1176a5540, {{8.0, 78.0}, {63.7, 44.0}}, label: 'Cancel'
+                          Other, 0x1176a5680, {{0.0, 72.0}, {402.0, 802.0}}
+                            Other, 0x1176a57c0, {{0.0, 72.0}, {402.0, 802.0}}
+                              Other, 0x1176a5900, {{0.0, 72.0}, {402.0, 802.0}}
+                                Other, 0x1176a5a40, {{0.0, 72.0}, {402.0, 802.0}}
+                                  Other, 0x1176a5b80, {{0.0, 72.0}, {402.0, 802.0}}
+                                    ActivityIndicator, 0x1176a5cc0, {{185.0, 455.0}, {32.0, 32.0}}, label: 'In progress', value: 1
+                                    StaticText, 0x1176a5e00, {{167.3, 495.0}, {67.3, 18.0}}, label: 'Loading...'
+                                Other, 0x1176a5f40, {{0.0, 72.0}, {402.0, 802.0}}
+                                  Other, 0x1176a6080, {{0.0, 72.0}, {402.0, 802.0}}
+                                    ActivityIndicator, 0x1176a61c0, {{185.0, 455.0}, {32.0, 32.0}}, label: 'In progress', value: 1
+                                    StaticText, 0x1176a6300, {{167.3, 495.0}, {67.3, 18.0}}, label: 'Loading...'
+    Window, 0x1176a6440, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1176a6580, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1176a66c0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x117700a00, pid: 19745, label: 'ONE'
+Query chain:
+ →Find: Target Application 'lab.qianshou.yiye'
+  Output: {
+    Application, 0x1176a6800, pid: 19745, label: 'ONE'
+  }
+)
