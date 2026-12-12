@@ -23,7 +23,7 @@ BEAUTY=cat; command -v xcbeautify >/dev/null && BEAUTY="xcbeautify --renderer gi
 mkdir -p "$DD/album279"
 swift "$ROOT/tools/make_album.swift" "$DD/album279" && xcrun simctl addmedia "$SIM" "$DD"/album279/p*.jpg || echo "::warning::相册的测试图没放进去"
 # 381续（386）：机器慢的时候偶尔有一条等超时。红了当场重跑，三回都红才算红；重试才过的在结果.txt 里单列
-# 顶掉一趟正在跑的：被顶掉的那趟照样会提交半截截图，新这趟末尾提交截图就冲突、不发版（12-12 撞过）。那就再推一回
+# 顶掉一趟正在跑的也不怕：被顶掉的那趟不提交截图；末尾提交时别人先推了，以这一趟的 ios/shots 为准（ios.yml，382）
 TEST_RUNNER_YIYE_UITEST_SHOTS="$UIT_ABS" xcodebuild test -project "$ROOT/Yiye.xcodeproj" -scheme Yiye \
   -destination "id=$SIM" -derivedDataPath "$DD" -resultBundlePath "$DD/uitest.xcresult" \
   -only-testing:YiyeUITests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
