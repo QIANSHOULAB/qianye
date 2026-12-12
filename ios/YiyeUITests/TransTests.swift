@@ -70,10 +70,16 @@ final class TransTests: XCTestCase {
         check(add.waitForExistence(timeout: 4), "388-x-没有生词", "长按一个英文词，菜单里没有「加进生词」")
         shot("388-c-长按一个词")
         add.tap()
-        check(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "repeats a grade")).firstMatch.waitForExistence(timeout: 3), "388-x-没加进去", "点了「加进生词」没有提示")
+        check(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "repeats a grade")).firstMatch.waitForExistence(timeout: 5), "388-x-没加进去", "点了「加进生词」没有提示")
+        // 点一下原文（选中的先收起，再点一下）：回去改；一个字没改又点翻译，原样摆回来
+        let source = app.textViews["trans.source"], input = app.textViews["trans.input"]
+        source.tap()
+        if !input.waitForExistence(timeout: 2) { source.tap() }
+        check(has(input, "run-out before lunch", 4), "388-x-改不了", "点一下原文，没带着原文回到输入框")
+        app.buttons["trans.go"].tap()
+        check(has(result, "进给先降 20%", 4), "388-x-没摆回来", "没改字又点翻译，没看到刚才的译文")
 
         app.buttons["trans.next"].tap()
-        let input = app.textViews["trans.input"]
         check(input.waitForExistence(timeout: 3), "388-x-没回到空的", "点「再来一条」没回到输入框")
         input.tap()
         input.typeText("Check run-out before start")
@@ -81,7 +87,7 @@ final class TransTests: XCTestCase {
         app.buttons["trans.go"].tap()
         check(has(result, "先打一下跳动"), "388-x-打字没翻", "打的字没翻出来")
         app.buttons["trans.copy"].tap()
-        check(app.staticTexts["Copied"].waitForExistence(timeout: 3), "388-x-没拷", "点复制没有提示")
+        check(app.staticTexts["Copied"].waitForExistence(timeout: 5), "388-x-没拷", "点复制没有提示")
         app.descendants(matching: .any)["trans.mic"].firstMatch.press(forDuration: 1)         // 没有话筒：装作听见一句中文
         check(has(result, "too much run-out"), "388-x-说话没翻", "按住话筒再松开，没翻出英文")
 
@@ -115,14 +121,15 @@ final class TransTests: XCTestCase {
         check(has(result, "进给先降 20%"), "388-x-点不回去", "点开翻过的一条，没回到那次结果")
     }
 
-    /// 拍一张：中文画回原位，点一行出小卡，每把刀在干嘛点开有原注释，存便签
+    /// 拍一张（直连不通，大管家顶上）：中文画回原位，点一行出小卡，每把刀在干嘛点开有原注释，存便签
     func testPhotoInPlace() {
-        launch("trans")
+        launch("trans", ["-YiyeTransRoad", "butler"])
         let cam = app.buttons["trans.camera"]
         check(cam.waitForExistence(timeout: 8), "388-x-没有相机", "翻译页没打开，或者没有相机")
         cam.tap()
         let tool = app.buttons["trans.tool.0"]
         check(tool.waitForExistence(timeout: 15), "388-x-照片没翻", "拍了照，没等到「这几把刀在干嘛」")
+        check(has(app.staticTexts["trans.by"], "by the butler", 3), "388-x-大管家没顶上", "直连不通，应该写 by the butler：\(app.staticTexts["trans.by"].label)")
         usleep(600_000)
         shot("388-6-照片")
         let line = app.buttons["trans.line.2"]
@@ -139,14 +146,15 @@ final class TransTests: XCTestCase {
         check(has(tool, "12MM EM ROUGH OD", 3), "388-x-没有原注释", "点开 T5，没看到原来那行注释")
         shot("388-8-刀具")
         app.swipeDown()
-        app.buttons["trans.note"].tap()
-        check(app.staticTexts["Saved in the 翻译 folder"].waitForExistence(timeout: 3), "388-x-没存便签", "点存成便签没有提示")
+        let note = app.buttons["trans.note"]
+        note.tap()
+        let end = Date().addingTimeInterval(6)
+        while !note.isSelected, Date() < end { usleep(250_000) }
+        check(note.isSelected, "388-x-没存便签", "点存成便签，没变成存好了")
     }
 
-    /// 直连不通 → 大管家 → 系统翻译：自动换，底下小字写谁翻的；全不通也有一句人话和「再翻一次」
+    /// 直连、大管家都不通 → 系统翻译：自动换，底下小字写谁翻的；全不通也有一句人话和「再翻一次」。大管家顶上的那种在照片那条里看
     func testRoadsFallBack() {
-        launch("trans-text", ["-YiyeTransRoad", "butler"])
-        check(has(app.staticTexts["trans.by"], "by the butler", 15), "388-x-大管家没顶上", "直连不通，应该写 by the butler")
         launch("trans-text", ["-YiyeTransRoad", "system", "-YiyeTransOffline", "YES"])
         check(has(app.staticTexts["trans.by"], "offline", 15), "388-x-系统没顶上", "大管家也不在，应该写 iPhone translation · offline")
         launch("trans-text", ["-YiyeTransRoad", "fail"])

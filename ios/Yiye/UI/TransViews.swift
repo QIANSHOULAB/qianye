@@ -3,6 +3,7 @@ import PhotosUI
 import SwiftUI
 import Translation
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 import YiyeKit
 
 // 388 翻译：工具箱里那一格打开的整页。就一张纸：原文、一道细线、译文、几个小图标；底下一排是拇指够得着的：说、拍、相册、一个主按钮。
@@ -245,8 +246,8 @@ struct TransActions: View {
         HStack(spacing: 0) {
             icon("doc.on.doc", "trans.copy") { d.copy(text) }
             icon(voice.saying == text ? "stop.fill" : "speaker.wave.2", voice.saying == text ? "trans.hush" : "trans.speak") { voice.toggle(text, app: app) }
-            icon(d.noted(entry) ? "checkmark" : "note.text.badge.plus", "trans.note") { d.note(entry) }
-            if let album { icon("square.and.arrow.down", "trans.album", album) }
+            icon(d.noted(entry) ? "checkmark" : "note.text.badge.plus", "trans.note", on: d.noted(entry)) { d.note(entry) }
+            if let album { icon("square.and.arrow.down", "trans.album", run: album) }
             Spacer(minLength: 8)
             Text(app.lang.t(by))
                 .font(.system(size: 12))
@@ -268,7 +269,7 @@ struct TransActions: View {
         .padding(.top, 6)
     }
 
-    private func icon(_ symbol: String, _ key: String, _ run: @escaping () -> Void) -> some View {
+    private func icon(_ symbol: String, _ key: String, on: Bool = false, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
@@ -277,6 +278,7 @@ struct TransActions: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(app.lang.t(key))
+        .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier(key)
     }
 
@@ -503,7 +505,7 @@ struct TransDock: View {
 
     /// 系统那颗粘贴按钮：点了就是同意，不弹「允许粘贴」
     @ViewBuilder private func paste(_ d: TransDesk) -> some View {
-        if app.demo != nil && !UserDefaults.standard.bool(forKey: "YiyeRealPaste") {
+        if app.demo != nil {
             Button { typing = false; d.paste(DemoTrans.clip) } label: { Label(t.t("trans.paste"), systemImage: "doc.on.clipboard") }
                 .buttonStyle(TransMainStyle())
                 .accessibilityIdentifier("trans.paste")
@@ -673,7 +675,7 @@ struct TransTextBox: UIViewRepresentable {
         v.delegate = context.coordinator
         v.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         if tap != nil {
-            let g = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
+            let g = TransTap(target: context.coordinator, action: #selector(Coordinator.tapped(_:)))
             g.cancelsTouchesInView = false
             g.delegate = context.coordinator
             v.addGestureRecognizer(g)
@@ -734,12 +736,31 @@ struct TransTextBox: UIViewRepresentable {
             return UIMenu(children: [add] + suggestedActions)
         }
 
-        @objc func tapped(_ g: UITapGestureRecognizer) {
-            if let v = g.view as? UITextView, v.selectedRange.length > 0 { v.selectedRange = NSRange(location: 0, length: 0); return }    // 点一下先收起选中的
+        @objc func tapped(_ g: TransTap) {
+            if let v = g.view as? UITextView, g.hadPick || v.selectedRange.length > 0 { v.selectedRange = NSRange(location: 0, length: 0); return }    // 点一下先收起选中的
             box.tap?()
         }
 
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}
+
+/// 「点一下」：手指按了超过 0.35 秒就不算，那是在长按选字。系统那个要按到 0.75 秒才作废，可 0.5 秒字就选中了：
+/// 中间松手（或者机器慢，松手先到）两个都算数，刚选中的当场又被收掉。时间看手指的，不看主线程忙不忙
+final class TransTap: UITapGestureRecognizer {
+    /// 按下那一刻已经选着字：这一下是来收选中的
+    private(set) var hadPick = false
+    private var down: TimeInterval = 0
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        down = touches.first?.timestamp ?? 0
+        hadPick = ((view as? UITextView)?.selectedRange.length ?? 0) > 0
+        super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let t = touches.first, t.timestamp - down > 0.35, !UserDefaults.standard.bool(forKey: "YiyeOldTap") { state = .failed; return }
+        super.touchesEnded(touches, with: event)
     }
 }
 
