@@ -4,7 +4,7 @@
 set -uo pipefail
 SIM="$1"; APP="$2"; OUT="$3"
 BID=lab.qianshou.yiye
-SCREENS="list editor markdown ocr share-note share-white settings butler voice voice-note listen listen-text toolbox batch trash folders-tall listen-loop article article-wait article-done original original-focus markdown-focus dove dove-done secret shutong shutong-confirm shutong-slip spoken call shutong-tell swipe-in swipe-out shutong-links link-note guide askok settings-bark listen-word listen-line"
+SCREENS="list editor markdown ocr share-note share-white settings butler voice voice-note listen listen-text toolbox batch trash folders-tall listen-loop article article-wait article-done original original-focus markdown-focus dove dove-done secret shutong shutong-confirm shutong-slip spoken call shutong-tell swipe-in swipe-out shutong-links link-note guide askok settings-bark listen-word listen-line trans trans-text trans-photo trans-history trans-dialect"
 echo "包里的语言：$(ls -d "$APP"/*.lproj 2>/dev/null | xargs -n1 basename | tr '\n' ' ')"
 xcrun simctl boot "$SIM" 2>/dev/null || true
 xcrun simctl bootstatus "$SIM" -b >/dev/null
@@ -201,6 +201,24 @@ for s in board board-note; do
     sips --resampleWidth 804 -s format jpeg -s formatOptions 84 "$png" --out "${png%.png}.jpg" >/dev/null && rm "$png"
   else
     echo "截图失败：$s 234"; fail=1
+  fi
+  i=$((i+1))
+done
+# 翻译（388）：浅色的在上面那套里，这儿补一套深色（30 秒）。大脑是假的，照片现画
+xcrun simctl ui "$SIM" appearance dark
+dir="$OUT/388-dark"
+rm -rf "$dir"; mkdir -p "$dir"
+i=1
+for s in trans trans-text trans-photo trans-history trans-dialect; do
+  xcrun simctl terminate "$SIM" "$BID" >/dev/null 2>&1 || true
+  SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$s" -YiyeLang zh-Hans -YiyeAppearance dark \
+    -AppleLanguages "(zh-Hans)" -AppleLocale "zh_CN" >/dev/null || true
+  sleep 5
+  png="$dir/$(printf %02d $i)-$s.png"
+  if xcrun simctl io "$SIM" screenshot --type=png "$png" >/dev/null 2>&1; then
+    sips --resampleWidth 804 -s format jpeg -s formatOptions 84 "$png" --out "${png%.png}.jpg" >/dev/null && rm "$png"
+  else
+    echo "截图失败：$s 388"; fail=1
   fi
   i=$((i+1))
 done

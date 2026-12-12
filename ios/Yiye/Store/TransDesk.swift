@@ -422,7 +422,8 @@ final class TransDesk {
         let blank = why[.api] == "empty" && (why[.butler] == "empty" || why[.system] == "empty")
         if blank { return TransTrouble(words: t("trans.noText")) }
         let key = NetSense.shared.online ? "trans.down.all" : (why[.system] == "nopack" ? "trans.down.noPack" : "trans.down.noNet")
-        let detail = [("Claude", why[.api]), (t("trans.butler"), why[.butler])].compactMap { who, w in w.map { who + "：" + reason($0) } }
+        let colon = app?.lang.isZh == true ? "：" : ": "
+        let detail = [("Claude", why[.api]), (t("trans.butler"), why[.butler])].compactMap { who, w in w.map { who + colon + reason($0) } }
         return TransTrouble(words: t(key), detail: NetSense.shared.online ? detail.joined(separator: " · ") : "")
     }
 

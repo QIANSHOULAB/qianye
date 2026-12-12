@@ -1,3 +1,4 @@
+0.7.74：工具箱多了一格「翻译」。文字：粘贴、打字、按住说话都行，中英自己认方向，翻成人话；能复制、朗读、存便签。照片：拍一页，中文直接盖回原来那一行上，按住看原文，点一行看说明；拍到刀具单、程序，多一块「这几把刀在干嘛」。车间行话点一下收进方言库，以后都照你的叫法翻。直连 Claude，不通换大管家，再不通用 iPhone 自带的离线翻译，底下写着谁翻的。New in Toolbox: Translate. Text, voice or photos, with the Chinese painted right over the original line.
 0.7.73：听力原文页一打开就是全屏，不用再往上拉。往下拉还能停在半屏。The lyrics page now opens full screen.
 0.7.72：听力原文页跟着自动下一篇一起换。开着原文看字，这篇放完自动接下一篇（或锁屏、耳机点上一篇、下一篇），原文页跟着换成新的那篇，回到最上面，从第一句接着标亮、跟着滚，不用关了再开。开着的是别的文章就不动；正点着查词卡片时先不换，卡片一关就跳过去。The lyrics page now follows the player to the next track.
 0.7.71：便签第一次点进去，光标落在你点的那个字旁边。以前没弹键盘时点正文，光标会跳到最后一行末尾，得再点一下；现在点哪落哪（点到标题、清单也是，露出记号后光标还在那个字旁边），点最后一行下面的空白才落在末尾。已经在打字时的点按、拖光标、长按选字照旧。The first tap on a note now puts the cursor right where you tapped, not at the end.

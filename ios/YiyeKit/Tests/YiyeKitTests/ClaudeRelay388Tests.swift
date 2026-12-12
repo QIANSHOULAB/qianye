@@ -141,7 +141,7 @@ final class ClaudeRelay388Tests: XCTestCase {
         XCTAssertEqual(box.pass(), "PASS-0002")
     }
 
-    /// 429：照 retry-after 等一回再来；再撞就算了。等几秒有上下限，没写等 3 秒
+    /// 429：照 retry-after 等一回再来；再撞就算了，没写等 3 秒。要等很久的（一天的次数用完、别人在试额度）不等，马上换下一条路
     func testRateLimitWaitsOnce() async {
         let f = FakeClaude([.reply(429, ["retry-after": "7"], "{}"), FakeClaude.said("{\"a\":1}")])
         let r = await ask(f, FakePassBox())
@@ -149,10 +149,16 @@ final class ClaudeRelay388Tests: XCTestCase {
         XCTAssertEqual(f.waited, [7])
         XCTAssertEqual(f.seen.count, 2)
 
-        let g = FakeClaude([.reply(429, ["retry-after": "600"], "{\"why\":\"day\"}"), .reply(429, [:], "{\"why\":\"day\"}")])
+        let g = FakeClaude([.reply(429, ["retry-after": "30"], "{\"why\":\"probing\"}")])
         let r2 = await ask(g, FakePassBox())
-        XCTAssertEqual(why(r2), .other("Claude 429 day"))
-        XCTAssertEqual(g.waited, [20])
+        XCTAssertEqual(why(r2), .other("Claude 429 probing"))
+        XCTAssertEqual(g.waited, [])
+        XCTAssertEqual(g.seen.count, 1)
+
+        let twice = FakeClaude([.reply(429, ["retry-after": "0"], "{}"), .reply(429, [:], "{\"why\":\"day\"}")])
+        let r3 = await ask(twice, FakePassBox())
+        XCTAssertEqual(why(r3), .other("Claude 429 day"))
+        XCTAssertEqual(twice.waited, [1])
 
         let h = FakeClaude([.reply(429, [:], "{}"), FakeClaude.said("{}")])
         _ = await ask(h, FakePassBox())
