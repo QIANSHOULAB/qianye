@@ -42,7 +42,7 @@ final class TransTests: XCTestCase {
         return false
     }
 
-    /// 从工具箱进来：粘一段、收行话、打一段、方言库里有、翻过的里找得回来
+    /// 从工具箱进来：粘一段、收行话、打一段、按住说一段、方言库里有、翻过的里找得回来
     func testTextDialectHistory() {
         launch("list", ["-YiyeTransClip", "YES"])
         let box = app.buttons["Toolbox"].firstMatch
@@ -70,23 +70,41 @@ final class TransTests: XCTestCase {
         check(input.waitForExistence(timeout: 3), "388-x-没回到空的", "点「再来一条」没回到输入框")
         input.tap()
         input.typeText("Check run-out before start")
+        shot("388-a-打字")
         app.buttons["trans.go"].tap()
         check(has(result, "先打一下跳动"), "388-x-打字没翻", "打的字没翻出来")
         app.buttons["trans.copy"].tap()
         check(app.staticTexts["Copied"].waitForExistence(timeout: 3), "388-x-没拷", "点复制没有提示")
+        app.descendants(matching: .any)["trans.mic"].firstMatch.press(forDuration: 1)         // 没有话筒：装作听见一句中文
+        check(has(result, "too much run-out"), "388-x-说话没翻", "按住话筒再松开，没翻出英文")
 
         app.buttons["trans.dialect"].tap()
         check(app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "trans.word", "崩刃")).firstMatch.waitForExistence(timeout: 4),
               "388-x-库里没有", "刚收的行话不在方言库里")
         shot("388-4-方言库")
+        app.buttons["trans.word.add"].tap()                                                  // 自己加一条
+        let from = app.textFields["trans.word.from"]
+        check(from.waitForExistence(timeout: 3), "388-x-加不了", "点加号没弹出来")
+        from.tap()
+        from.typeText("DWELL")
+        app.textFields["trans.word.to"].tap()
+        app.textFields["trans.word.to"].typeText("pause")
+        shot("388-b-加一条")
+        app.buttons["trans.word.save"].tap()
+        let added = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "trans.word", "DWELL")).firstMatch
+        check(added.waitForExistence(timeout: 4), "388-x-没加上", "加的那条不在库里")
+        added.swipeLeft()                                                                    // 左滑删：滑到底直接删，没到底点「Delete」
+        let del = app.buttons["Delete"].firstMatch
+        if del.waitForExistence(timeout: 1.5) { del.tap() }
+        check(added.waitForNonExistence(timeout: 4), "388-x-没删掉", "左滑删了还在")
         app.buttons["trans.back"].firstMatch.tap()
 
         app.buttons["trans.history"].tap()
         let rows = app.buttons.matching(identifier: "trans.entry")
         check(rows.firstMatch.waitForExistence(timeout: 4), "388-x-没历史", "翻过的是空的")
-        check(rows.count >= 6, "388-x-历史少了", "应该有刚翻的两条和原来的四条，只有 \(rows.count) 条")
+        check(rows.count >= 7, "388-x-历史少了", "应该有刚翻的三条和原来的四条，只有 \(rows.count) 条")
         shot("388-5-翻过的")
-        rows.element(boundBy: 1).tap()
+        rows.element(boundBy: 2).tap()
         check(has(result, "进给先降 20%"), "388-x-点不回去", "点开翻过的一条，没回到那次结果")
     }
 

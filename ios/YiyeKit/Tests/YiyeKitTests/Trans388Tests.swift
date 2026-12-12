@@ -249,7 +249,7 @@ final class Trans388Tests: XCTestCase {
 
     // ---------------------------------------------------------------- 翻过的
     private func entry(_ n: Int, photo: Bool = false, source: String = "", text: String = "") -> TransEntry {
-        TransEntry(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", n))!, at: now, mode: photo ? .photo : .text, target: "zh-Hans",
+        TransEntry(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", n))!, at: now.addingTimeInterval(Double(n)), mode: photo ? .photo : .text, target: "zh-Hans",
                    source: source.isEmpty ? "source \(n)" : source, reply: TransReply(text: text.isEmpty ? "译文 \(n)" : text), by: .api,
                    photo: photo ? "p\(n).jpg" : nil, thumb: photo ? "t\(n).jpg" : nil)
     }

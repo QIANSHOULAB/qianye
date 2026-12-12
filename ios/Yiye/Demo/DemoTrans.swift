@@ -66,7 +66,8 @@ enum DemoTrans {
         guard let dir else { return }
         let id = UUID(), big = id.uuidString + ".jpg", small = id.uuidString + "-s.jpg"
         try? sheet.image.jpegData(compressionQuality: 0.85)?.write(to: dir.appendingPathComponent(big))
-        let s = UIGraphicsImageRenderer(size: CGSize(width: 180, height: 228)).image { _ in sheet.image.draw(in: CGRect(x: 0, y: 0, width: 180, height: 228)) }
+        let box = CGRect(x: 0, y: 0, width: 180, height: 199)
+        let s = UIGraphicsImageRenderer(size: box.size).image { _ in sheet.image.draw(in: box) }
         try? s.jpegData(compressionQuality: 0.8)?.write(to: dir.appendingPathComponent(small))
         book.add(TransEntry(id: id, at: ago(15), mode: .cnc, target: "zh-Hans", source: rows.map(\.text).joined(separator: "\n"), lines: sheet.lines,
                             reply: photo, by: .api, photo: big, thumb: small))
@@ -97,7 +98,7 @@ enum DemoTrans {
         Row(text: "LAST PART MUST BE CHECKED BY QA", zh: "最后一件得让 QA 量过", y: 1380, size: 42, mono: false),
     ]
 
-    private static let W = 1500.0, H = 1900.0, lean = 0.021
+    private static let W = 1500.0, H = 1660.0, lean = 0.021
     static let sheet: (image: UIImage, lines: [TransLine]) = draw()
 
     private static func draw() -> (image: UIImage, lines: [TransLine]) {
@@ -105,7 +106,7 @@ enum DemoTrans {
         f.scale = 1
         f.opaque = true
         var lines: [TransLine] = []
-        let all = CGRect(x: 0, y: 0, width: W, height: H), paper = CGRect(x: 120, y: 110, width: 1260, height: 1680)
+        let all = CGRect(x: 0, y: 0, width: W, height: H), paper = CGRect(x: 120, y: 110, width: 1260, height: 1440)
         let image = UIGraphicsImageRenderer(size: all.size, format: f).image { r in
             let c = r.cgContext
             shade(c, all, UIColor(red: 0.36, green: 0.38, blue: 0.40, alpha: 1), UIColor(red: 0.22, green: 0.23, blue: 0.25, alpha: 1))      // 工作台
@@ -161,6 +162,7 @@ enum DemoTrans {
             case "trans-photo", "trans-wait": snap()
             case "trans-history": d.path = [.history]
             case "trans-dialect": d.path = [.dialect]
+            case "trans-mic": if let app = d.app { TransMic.shared.press(app) }
             default: break
             }
         }

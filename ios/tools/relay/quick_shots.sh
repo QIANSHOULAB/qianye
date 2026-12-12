@@ -19,10 +19,10 @@ fi
 xcrun simctl install "$SIM" "$APP"
 for ap in light dark; do
   xcrun simctl ui "$SIM" appearance "$ap"
-  for s in trans trans-text trans-photo trans-wait trans-history trans-dialect; do
+  for s in trans-paste trans-mic trans-text trans-photo trans-wait trans-history; do
     extra=""
     [ "$s" = trans-wait ] && extra="-YiyeTransSlow YES"
-    [ "$s" = trans ] && extra="-YiyeTransClip YES"
+    [ "$s" = trans-paste ] && { extra="-YiyeTransClip YES -YiyeRealPaste YES"; echo "hello from the shop floor" | xcrun simctl pbcopy "$SIM"; }
     xcrun simctl terminate "$SIM" "$BID" >/dev/null 2>&1 || true
     # shellcheck disable=SC2086
     SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$s" -YiyeLang zh-Hans -YiyeAppearance "$ap" $extra \

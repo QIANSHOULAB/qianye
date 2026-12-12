@@ -53,6 +53,8 @@ public actor ClaudeRelay {
     public typealias Exchange = @Sendable (URLRequest) async throws -> Reply
 
     public static let restFor: TimeInterval = 30 * 60
+    /// 429 最多等这么几秒
+    public static let worthWaiting: Double = 8
     public static let confFor: TimeInterval = 600
     public static let maxTokens = 16_000
 
@@ -112,7 +114,7 @@ public actor ClaudeRelay {
     }
 
     // ---------------------------------------------------------------- 问一遍
-    /// 系统提示 + 一条消息 → 回答的字。撞限速（429）照 retry-after 等一回再来；额度用完记下，30 分钟不再问
+    /// 系统提示 + 一条消息 → 回答的字。撞限速（429）几秒就能过的等一回再来，要等更久的不等（后面还有大管家）；额度用完记下，30 分钟不再问
     public func text(_ m: ClaudeModel, system: String, parts: [ClaudePart], timeout: TimeInterval) async throws -> String {
         let body = ClaudeRelay.body(m, system: system, parts: parts)
         var tries = 0
@@ -121,9 +123,10 @@ public actor ClaudeRelay {
             let j = ClaudeRelay.object(r.body)
             let why = (j?["why"] as? String) ?? ""
             if r.status == 503, why == "quota" || why == "nokey" { throw rested() }
-            if r.status == 429, tries == 0 {
+            let wait = max(1, Double(r.headers["retry-after"] ?? "") ?? 3)
+            if r.status == 429, tries == 0, wait <= ClaudeRelay.worthWaiting {
                 tries += 1
-                await pause(min(20, max(1, Double(r.headers["retry-after"] ?? "") ?? 3)))
+                await pause(wait)
                 try Task.checkCancellation()
                 continue
             }

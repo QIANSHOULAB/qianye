@@ -442,10 +442,11 @@ struct TransDock: View {
                     Text(mic.lang == "zh-CN" ? "中" : "EN")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color(Ink.text2))
-                        .frame(width: 34, height: 44)
+                        .frame(width: 40, height: 44, alignment: .leading)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.leading, -5)                          // 挨着话筒：它管的是话筒听哪种话
                 .accessibilityLabel(t.t(mic.lang == "zh-CN" ? "trans.mic.zh" : "trans.mic.en"))
                 .accessibilityIdentifier("trans.mic.lang")
                 TransGrabButtons(camera: $camera, pick: $pick)
@@ -502,7 +503,7 @@ struct TransDock: View {
 
     /// 系统那颗粘贴按钮：点了就是同意，不弹「允许粘贴」
     @ViewBuilder private func paste(_ d: TransDesk) -> some View {
-        if app.demo != nil {
+        if app.demo != nil && !UserDefaults.standard.bool(forKey: "YiyeRealPaste") {
             Button { typing = false; d.paste(DemoTrans.clip) } label: { Label(t.t("trans.paste"), systemImage: "doc.on.clipboard") }
                 .buttonStyle(TransMainStyle())
                 .accessibilityIdentifier("trans.paste")
@@ -514,7 +515,7 @@ struct TransDock: View {
             .labelStyle(.titleAndIcon)
             .buttonBorderShape(.capsule)
             .controlSize(.large)
-            .tint(Color(Ink.accent))
+            .tint(TransMainStyle.deep)
             .accessibilityIdentifier("trans.paste")
         }
     }
@@ -535,6 +536,9 @@ struct TransDockBack: View {
 struct TransMainStyle: ButtonStyle {
     var quiet = false
 
+    /// 深浅两套都用浅色那套的重点色：暗色里的重点色太亮，白字压不住
+    @MainActor static var deep: Color { Color(Ink.accent.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))) }
+
     func makeBody(configuration: Configuration) -> some View { Face(quiet: quiet, pressed: configuration.isPressed, label: configuration.label) }
 
     private struct Face: View {
@@ -542,6 +546,7 @@ struct TransMainStyle: ButtonStyle {
         let pressed: Bool
         let label: ButtonStyleConfiguration.Label
         @Environment(\.isEnabled) private var enabled
+        @Environment(\.colorScheme) private var scheme
 
         var body: some View {
             label
@@ -550,7 +555,7 @@ struct TransMainStyle: ButtonStyle {
                 .foregroundStyle(quiet ? Color(Ink.text) : Color.white)
                 .padding(.horizontal, 20)
                 .frame(minWidth: 96, minHeight: 44)
-                .background { Capsule().fill(Color(quiet ? Ink.btnPressed : Ink.accent)) }
+                .background { Capsule().fill(quiet ? Color(scheme == .dark ? Ink.btnTop : Ink.btnPressed) : TransMainStyle.deep) }
                 .opacity(enabled ? (pressed ? 0.75 : 1) : 0.35)
                 .contentShape(Capsule())
                 .animation(.easeOut(duration: 0.15), value: pressed)
