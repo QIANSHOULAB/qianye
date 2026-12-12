@@ -1,1 +1,70 @@
+hang 1s
+  0 libsystem_kernel.dylib __ulock_wait2 +8
+  1 libsystem_platform.dylib _os_unfair_lock_lock_slow +168
+  2 0x100dfd390
+  3 0x100deeec0
+  4 0x100def184
+  5 libsystem_trace.dylib _os_activity_stream_reflect +336
+  6 libsystem_trace.dylib _os_log_impl_stream +524
+  7 libsystem_trace.dylib _os_log_impl_flatten_and_send +9820
+  8 libsystem_trace.dylib _os_log +156
+  9 libsystem_trace.dylib _os_log_impl +20
+  10 UIKitCore -[_UIRemoteKeyboards startConnection] +124
+  11 UIKitCore __44-[_UIRemoteKeyboards applicationWillResume:]_block_invoke +300
+  12 libdispatch.dylib _dispatch_client_callout +12
+  13 libdispatch.dylib _dispatch_block_invoke_direct +376
+  14 BoardServices __BSSERVICEMAINRUNLOOPQUEUE_IS_CALLING_OUT_TO_A_BLOCK__ +44
+  15 BoardServices BSServiceMainRunLoopSourceHandler +180
+  16 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_SOURCE0_PERFORM_FUNCTION__ +24
+  17 CoreFoundation __CFRunLoopDoSource0 +168
+  18 CoreFoundation __CFRunLoopDoSources0 +220
+  19 CoreFoundation __CFRunLoopRun +760
+  20 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  21 GraphicsServices GSEventRunModal +116
+  22 UIKitCore -[UIApplication _run] +776
+  23 UIKitCore UIApplicationMain +120
+  24 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  25 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  26 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  27 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  28 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  29 0x100df70e4
+  30 0x100fe44e4
+  31 0x0
 back after 1.0s
+hang 1s
+  0 libsystem_kernel.dylib writev +8
+  1 libsystem_trace.dylib _os_trace_writev +92
+  2 libsystem_trace.dylib _os_log_impl_mirror_to_stderr +552
+  3 libsystem_trace.dylib _os_log_impl_flatten_and_send +9660
+  4 libsystem_trace.dylib _os_log +156
+  5 libsystem_trace.dylib _os_log_impl +20
+  6 XCTAutomationSupport -[XCElementSnapshot elementType] +932
+  7 Foundation _NSGetUnsignedLongLongValueWithMethod +72
+  8 Foundation -[NSObject(NSKeyValueCoding) valueForKey:] +260
+  9 Foundation -[NSFunctionExpression expressionValueWithObject:context:] +2388
+  10 Foundation -[NSKeyPathExpression expressionValueWithObject:context:] +216
+  11 Foundation -[NSComparisonPredicate evaluateWithObject:substitutionVariables:] +276
+  12 XCTAutomationSupport -[XCTFilteringTransformerIterator nextMatch] +100
+  13 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformers:relatedElements:noMatchesMessage:error:] +848
+  14 XCTAutomationSupport -[XCTElementQuery _firstMatchingSnapshotForInput:transformersSubarrays:relatedElements:noMatchesMessage:error:] +256
+  15 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke_2 +328
+  16 XCTAutomationSupport +[XCTRuntimeIssueContext captureIssuesWithContext:inScope:] +196
+  17 XCTAutomationSupport __90-[XCTElementQuery matchingSnapshotsInSnapshotTree:relatedElements:noMatchesMessage:error:]_block_invoke +156
+  18 XCTAutomationSupport __XCTPerformOnMainRunLoop_block_invoke +392
+  19 CoreFoundation __CFRUNLOOP_IS_CALLING_OUT_TO_A_BLOCK__ +20
+  20 CoreFoundation __CFRunLoopDoBlocks +340
+  21 CoreFoundation __CFRunLoopRun +2280
+  22 CoreFoundation _CFRunLoopRunSpecificWithOptions +496
+  23 GraphicsServices GSEventRunModal +116
+  24 UIKitCore -[UIApplication _run] +776
+  25 UIKitCore UIApplicationMain +120
+  26 SwiftUI $s7SwiftUI17KitRendererCommon33_ACC2C5639A7D76F611E170E831FCA491LLys5NeverOyXlXpFAESpySpys4Int8VGSgGXEfU_ +164
+  27 SwiftUI $s7SwiftUI6runAppys5NeverOxAA0D0RzlF +180
+  28 SwiftUI $s7SwiftUI3AppPAAE4mainyyFZ +148
+  29 Yiye.debug.dylib $s4Yiye0A3AppV5$mainyyFZ +40
+  30 Yiye.debug.dylib __debug_main_executable_dylib_entry_point +12
+  31 0x100df70e4
+  32 0x100fe44e4
+  33 0x0
+back after 1.1s
