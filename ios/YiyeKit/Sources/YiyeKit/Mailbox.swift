@@ -380,6 +380,8 @@ public enum MailAction: Equatable, Sendable {
     case remote(ButlerResult, image: Data?)
     /// 240：遥控的回信只带了变了的块：路径 → JPEG
     case remoteTiles(ButlerResult, tiles: [String: Data])
+    /// 翻译页的回信（388）：通行证（stage = ai）、「收到」和译文（stage = got / fanyi）
+    case trans(ButlerResult)
     /// 送来的听力稿 / 配好的音
     case deliver(ButlerDelivery, audio: Data?)
     /// 送来的录音信里没带、本地也没有：先别 ack，下回再拿
@@ -392,7 +394,7 @@ public enum MailAction: Equatable, Sendable {
     public static func decide(_ env: MailEnvelope, waiting: [String: UUID], dubbing: [String: UUID], words: Set<String> = [],
                               looks: Set<String> = [], keeps: Set<String> = [], articles: Set<String> = [], doves: Set<String> = [],
                               shutongs: Set<String> = [], talks: Set<String> = [], votes: Set<String> = [], bots: Set<String> = [],
-                              libraries: Set<String> = [],
+                              libraries: Set<String> = [], trans: Set<String> = [],
                               localAudio: (String) -> Data? = { _ in nil }) -> MailAction {
         switch env.kind {
         case .result:
@@ -406,6 +408,8 @@ public enum MailAction: Equatable, Sendable {
                 return .remote(r, image: (r.remote?.image ?? r.file).flatMap { env.files[$0] })
             }
             if r.stage == "confirm" { return .confirmReply(r) }
+            // 388：翻译页按 stage 认；「收到」那封、老大管家不认识这个 ask 时按在等的请求认
+            if r.stage == "ai" || r.stage == "fanyi" || trans.contains(r.id) { return .trans(r) }
             // 258：灵感库按 stage 认；老大管家不认识这个 ask 时按在等的请求认
             if r.stage == "library" || libraries.contains(r.id) {
                 return .library(r, files: picked(r.library?.paths, from: env.files))
