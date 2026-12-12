@@ -260,7 +260,8 @@ final class AppModel {
         } else {
             text = t.f("trash.toastMany", notes.count)
         }
-        show(text, action: t.t("toast.undo"), seconds: 5) { [weak self] in
+        // 待办那条界面测试（-YiyeScreen todo）里多挂几秒：CI 慢的时候 5 秒等不到它看过来（388 那趟红了两回）。平时照旧 5 秒
+        show(text, action: t.t("toast.undo"), seconds: demo?.screen == "todo" ? 12 : 5) { [weak self] in
             guard let self else { return }
             self.putBack(ids)
             self.toast = nil
