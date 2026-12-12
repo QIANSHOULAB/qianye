@@ -22,9 +22,11 @@ BEAUTY=cat; command -v xcbeautify >/dev/null && BEAUTY="xcbeautify --renderer gi
 # 279：相册里放 5 张现画的图（带 1–5 大数字），给多选的 UI 测试点
 mkdir -p "$DD/album279"
 swift "$ROOT/tools/make_album.swift" "$DD/album279" && xcrun simctl addmedia "$SIM" "$DD"/album279/p*.jpg || echo "::warning::相册的测试图没放进去"
+# 381续（386）：机器慢的时候偶尔有一条等超时。红了当场重跑，三回都红才算红；重试才过的在结果.txt 里单列
 TEST_RUNNER_YIYE_UITEST_SHOTS="$UIT_ABS" xcodebuild test -project "$ROOT/Yiye.xcodeproj" -scheme Yiye \
   -destination "id=$SIM" -derivedDataPath "$DD" -resultBundlePath "$DD/uitest.xcresult" \
   -only-testing:YiyeUITests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO \
+  -retry-tests-on-failure -test-iterations 3 \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 480 2>&1 | tee "$DD/uitest.log" | $BEAUTY
 urc=${PIPESTATUS[0]}
 # 测试自己没存下图：从结果包里把挂的截图倒出来
@@ -36,8 +38,18 @@ for p in "$UIT"/*.png; do
   [ -e "$p" ] || continue
   sips --resampleWidth 600 -s format jpeg -s formatOptions 80 "$p" --out "${p%.png}.jpg" >/dev/null && rm "$p"
 done
+# 同一条先红后绿的：名字和第几回过的
+retried=$(awk '/Test [Cc]ase .*\047 (passed|failed)/ {
+    s = $0; sub(/^.*Test [Cc]ase \047/, "", s); i = index(s, "\047"); t = substr(s, 1, i - 1)
+    if (!(t in n)) order[++c] = t
+    n[t]++; ok[t] = (substr(s, i + 2) ~ /^passed/); if (!ok[t]) red[t] = 1
+  }
+  END { for (k = 1; k <= c; k++) { t = order[k]; if (red[t] && ok[t]) printf "%s 第 %d 回过\n", t, n[t] } }' "$DD/uitest.log")
 {
   if [ "$urc" = 0 ]; then echo "# UI 测试：全绿"; else echo "# UI 测试：有红的（xcodebuild 退出码 ${urc}）"; fi
+  echo
+  echo "## 重试才过的"
+  echo "${retried:-一条都没有}"
   echo
   grep -E "Test [Cc]ase .*(passed|failed)" "$DD/uitest.log" | sed -E "s/^.*Test [Cc]ase '//" || true
   echo

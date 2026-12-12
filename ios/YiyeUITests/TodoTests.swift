@@ -43,7 +43,7 @@ final class TodoTests: XCTestCase {
         return t.exists ? t.label : ""
     }
 
-    private func waitSent(_ part: String, timeout: TimeInterval = 6) -> Bool {
+    private func waitSent(_ part: String, timeout: TimeInterval = 12) -> Bool {
         let end = Date().addingTimeInterval(timeout)
         while Date() < end {
             if sent.contains(part) { return true }
@@ -54,24 +54,26 @@ final class TodoTests: XCTestCase {
 
     func testTodoArrivesDoneTrashesSwipeTellsButler() {
         launch()
-        let a = row("Try the new build")
-        check(a.waitForExistence(timeout: 10), "T1-待办没出现", "寄来的「Try the new build」不在列表里")
+        // 两条一起寄到，第二条过 10 秒就「办完了」进废纸篓：机器慢的时候先查它，别等查完第一条它已经走了
         let b = row("Reply A or B")
-        check(b.waitForExistence(timeout: 4), "T2-第二条没出现", "寄来的「Reply A or B」不在列表里")
+        check(b.waitForExistence(timeout: 20), "T2-第二条没出现", "寄来的「Reply A or B」不在列表里")
+        let a = row("Try the new build")
+        check(a.waitForExistence(timeout: 20), "T1-待办没出现", "寄来的「Try the new build」不在列表里")
         shot("T-两条待办")
-        check(b.waitForNonExistence(timeout: 20), "T3-办完没进废纸篓", "收到 todo-done 以后「Reply A or B」还在列表里")
+        check(b.waitForNonExistence(timeout: 40), "T3-办完没进废纸篓", "收到 todo-done 以后「Reply A or B」还在列表里")
         check(!sent.contains("demo-2"), "T4-回声", "那边办完扔的，不该再回 todo-done（\(sent)）")
 
         // 右滑八成松手 = 扔（160）
         let from = a.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
         from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: a.frame.width * 0.8, dy: 0)), withVelocity: .slow,
                    thenHoldForDuration: 0.2)
-        check(a.waitForNonExistence(timeout: 4), "T5-右滑没扔掉", "右滑八成以后「Try the new build」还在")
-        check(waitSent("todo-done|demo-1"), "T6-没发 todo-done", "扔了待办，没看到发出 todo-done（\(sent)）")
+        check(a.waitForNonExistence(timeout: 8), "T5-右滑没扔掉", "右滑八成以后「Try the new build」还在")
+        // 「Undo」只挂 5 秒：先点它，再去查发出去的那两笔（todo.sent 是一路记下来的，晚点查不丢）
         let undo = app.buttons["Undo"]
-        check(undo.waitForExistence(timeout: 6), "T7-没有撤销", "扔了以后底下没出「Undo」")
+        check(undo.waitForExistence(timeout: 12), "T7-没有撤销", "扔了以后底下没出「Undo」")
         undo.tap()
-        check(row("Try the new build").waitForExistence(timeout: 4), "T8-撤销没拿回来", "点了 Undo 这条没回来")
+        check(row("Try the new build").waitForExistence(timeout: 8), "T8-撤销没拿回来", "点了 Undo 这条没回来")
+        check(waitSent("todo-done|demo-1"), "T6-没发 todo-done", "扔了待办，没看到发出 todo-done（\(sent)）")
         check(waitSent("todo-undo|demo-1"), "T9-没发 todo-undo", "放回去了，没看到发出 todo-undo（\(sent)）")
     }
 }

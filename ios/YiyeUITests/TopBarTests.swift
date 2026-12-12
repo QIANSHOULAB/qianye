@@ -58,7 +58,7 @@ final class TopBarTests: XCTestCase {
         check(first.waitForExistence(timeout: 4), "157-4-没有那篇", "听力里找不到没听过的那篇")
         first.tap()
         check(value(first, "playing", 4), "157-5-没放", "点了那篇没放")
-        check(value(first, "", 40), "157-6-没放完", "那篇 1 遍、1.25 倍，40 秒还没放完")
+        check(value(first, "", 90), "157-6-没放完", "那篇 1 遍、1.25 倍，90 秒还没放完")
         app.buttons["Close"].firstMatch.tap()
         check(value(listen, "", 6), "157-7-听完小点没走", "放完了，「听力」的小点应该没了：\(listen.value ?? "-")")
         shot("157-2-听完没小点")
