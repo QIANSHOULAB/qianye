@@ -19,15 +19,18 @@ fi
 xcrun simctl install "$SIM" "$APP"
 for ap in light dark; do
   xcrun simctl ui "$SIM" appearance "$ap"
-  for s in trans-paste trans-mic trans-text trans-photo trans-wait trans-history; do
+  for s in trans-paste trans-mic trans-text trans-photo trans-photo-ocr trans-photo-panel trans-wait trans-history; do
     extra=""
     [ "$s" = trans-wait ] && extra="-YiyeTransSlow YES"
     [ "$s" = trans-paste ] && { extra="-YiyeTransClip YES -YiyeRealPaste YES"; echo "hello from the shop floor" | xcrun simctl pbcopy "$SIM"; }
+    nap=5; scr="$s"
+    [ "$s" = trans-photo-ocr ] && { extra="-YiyeTransOCR YES"; scr=trans-photo; nap=12; }
+    [ "$s" = trans-photo-panel ] && { extra="-YiyePanel YES"; scr=trans-photo; nap=12; }
     xcrun simctl terminate "$SIM" "$BID" >/dev/null 2>&1 || true
     # shellcheck disable=SC2086
-    SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$s" -YiyeLang zh-Hans -YiyeAppearance "$ap" $extra \
+    SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$scr" -YiyeLang zh-Hans -YiyeAppearance "$ap" $extra \
       -AppleLanguages "(zh-Hans)" -AppleLocale zh_CN >/dev/null
-    sleep 5
+    sleep "$nap"
     xcrun simctl io "$SIM" screenshot --type=png "$OUT/z-$ap-$s.png" >/dev/null 2>&1 || echo "QUICK no picture $s $ap"
   done
 done

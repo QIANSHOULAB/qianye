@@ -2,7 +2,8 @@ import UIKit
 import YiyeKit
 
 /// 388 截图、UI 测试里的翻译页：照片是现画的一张刀具单（拍歪一点点，每一行在哪儿算得出来），大脑的回信写死。
-/// -YiyeTransRoad api|butler|system|fail 走哪条路；-YiyeTransOffline YES 装没网；-YiyeTransSlow YES 停在等大脑；-YiyeTransClip YES 剪贴板里有字
+/// -YiyeTransRoad api|butler|system|fail 走哪条路；-YiyeTransOffline YES 装没网；-YiyeTransSlow YES 停在等大脑；-YiyeTransClip YES 剪贴板里有字；
+/// -YiyeTransOCR YES 照片上的行由本机真认一遍（不用算好的位置）
 @MainActor
 enum DemoTrans {
     static let clip = "Hi Song, the T8 drill is chipping again on the ID pocket. Can you drop the feed by 20% and send me the run-out before lunch?"
@@ -33,6 +34,58 @@ enum DemoTrans {
               TransTool(tool: "T12", what: "倒角", why: "45 度，去掉外形边上的利口。")],
         terms: [TransTerm(from: "RUN-OUT", to: "跳动"), TransTerm(from: "OFFSET", to: "刀补")])
 
+    /// 照每一行的字找译文：本机真认出来的，隔得远的几段会拆成几行，断法跟画的时候不一样
+    private static func look(_ ask: TransAsk) -> TransReply {
+        var r = photo
+        r.blocks = ask.lines.map { l in TransZh(i: l.i, zh: said[key(l.text)]?.zh ?? l.text, note: said[key(l.text)]?.note ?? "") }
+        return r
+    }
+
+    private static func key(_ s: String) -> String { s.uppercased().filter { $0.isLetter || $0.isNumber } }
+
+    private static let panelRows: [(en: String, zh: String, y: Double, size: Double, color: UIColor)] = [
+        ("PROGRAM CHECK", "程序检查", 120, 52, .white),
+        ("O1234 (BRACKET LH OP10)", "O1234（左支架 第一道工序）", 260, 44, .white),
+        ("N10 T5 M06 (12MM EM ROUGH OD)", "N10 T5 M06（12MM 立铣刀 粗铣外形）", 350, 44, UIColor(red: 1, green: 0.9, blue: 0.3, alpha: 1)),
+        ("G54 G90 S3200 M03", "G54 G90 S3200 M03", 440, 44, .white),
+        ("N20 T8 M06 (8.5 DRILL ID POCKET)", "N20 T8 M06（8.5 钻头 钻内框底孔）", 530, 44, .white),
+        ("G81 Z-15.0 R2.0 F200", "G81 Z-15.0 R2.0 F200", 620, 44, .white),
+        ("(CHECK RUN-OUT BEFORE START)", "（开机前先打跳动）", 710, 44, .white),
+        ("ALARM 1012 SPINDLE OVERLOAD", "报警 1012 主轴过载，停下来看看负载表，别硬顶着往下铣", 880, 48, UIColor(red: 1, green: 0.35, blue: 0.3, alpha: 1)),
+        ("SEE SUPERVISOR", "找主管", 960, 40, .white),
+    ]
+    private static let panel: UIImage = {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = true
+        let size = CGSize(width: 1600, height: 1200)
+        return UIGraphicsImageRenderer(size: size, format: f).image { r in
+            let c = r.cgContext
+            shade(c, CGRect(origin: .zero, size: size), UIColor(red: 0.55, green: 0.56, blue: 0.55, alpha: 1), UIColor(red: 0.40, green: 0.41, blue: 0.41, alpha: 1))
+            c.translateBy(x: 800, y: 600); c.rotate(by: -0.03); c.translateBy(x: -800, y: -600)
+            let glass = CGRect(x: 110, y: 60, width: 1380, height: 1010)
+            c.saveGState(); c.clip(to: glass)
+            shade(c, glass, UIColor(red: 0.04, green: 0.06, blue: 0.16, alpha: 1), UIColor(red: 0.10, green: 0.13, blue: 0.26, alpha: 1))
+            c.restoreGState()
+            for x in panelRows {
+                let font = UIFont.monospacedSystemFont(ofSize: x.size, weight: .semibold)
+                NSAttributedString(string: x.en, attributes: [.font: font, .foregroundColor: x.color]).draw(at: CGPoint(x: 170, y: x.y - (font.ascender - font.capHeight)))
+            }
+        }
+    }()
+
+    private static let said: [String: (zh: String, note: String)] = {
+        var d: [String: (zh: String, note: String)] = [:]
+        for x in panelRows { d[key(x.en)] = (x.zh, "") }
+        for r in rows {
+            d[key(r.text)] = (r.zh, r.note)
+            let a = r.text.components(separatedBy: "  ").map(\.trimmed).filter { !$0.isEmpty }
+            let b = r.zh.components(separatedBy: "  ").map(\.trimmed).filter { !$0.isEmpty }
+            if a.count == b.count { for (x, y) in zip(a, b) where d[key(x)] == nil { d[key(x)] = (y, r.note) } }
+        }
+        return d
+    }()
+
     /// 走的是真的那套先后（TransRoad.run），只是每条路通不通、回什么是写死的
     static func translate(_ ask: TransAsk, step: (TransRoad) -> Void) async throws -> (reply: TransReply, road: TransRoad) {
         let d = UserDefaults.standard
@@ -47,7 +100,7 @@ enum DemoTrans {
                 case .system: throw TransError.noPack
                 }
             }
-            return ask.mode == .text ? text(ask) : photo
+            return ask.mode == .text ? text(ask) : look(ask)
         }
     }
 
@@ -75,7 +128,7 @@ enum DemoTrans {
 
     // ------------------------------------------------ 照片
     /// 按相机、按相册：都是这一张
-    static func snap() { TransDesk.shared.start(sheet.image, lines: sheet.lines) }
+    static func snap() { if UserDefaults.standard.bool(forKey: "YiyePanel") { TransDesk.shared.start(panel); return }; TransDesk.shared.start(sheet.image, lines: UserDefaults.standard.bool(forKey: "YiyeTransOCR") ? [] : sheet.lines) }
 
     private struct Row {
         let text: String, zh: String

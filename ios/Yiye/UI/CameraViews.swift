@@ -155,7 +155,7 @@ final class FallbackCameraController: UIViewController, AVCapturePhotoCaptureDel
         session.addInput(input)
         session.addOutput(output)
         let p = AVCaptureVideoPreviewLayer(session: session)
-        p.videoGravity = .resizeAspectFill
+        p.videoGravity = whole ? .resizeAspect : .resizeAspectFill          // 翻译：看到多少拍到多少
         p.frame = view.bounds
         view.layer.insertSublayer(p, at: 0)
         preview = p
