@@ -187,7 +187,7 @@ final class TransDesk {
         draft = s
         shown = nil
         trouble = nil
-        if let l = last, l.entry.source == s, l.entry.by != .system, l.dialect == dialect.carried(for: s) { shown = l.entry; return }
+        if let l = last, l.entry.source == s, l.entry.by != .system, Set(l.dialect) == Set(dialect.carried(for: s)) { shown = l.entry; return }
         road = .api
         let mine = ticket
         work = Task {
@@ -293,8 +293,14 @@ final class TransDesk {
                 self.rang("trans.photoDone") { [weak self] in self?.bring(s) }
             } catch {
                 guard !(error is CancellationError), !Task.isCancelled else { return }
-                s.step = .failed(self.words(error))
-                self.shelveUndone(s)
+                let why = self.words(error)
+                if s.entry != nil {                          // 系统翻译顶的那份重问没成：旧的留着，提一句
+                    s.step = .done
+                    self.app?.show(why.words)
+                } else {
+                    s.step = .failed(why)
+                    self.shelveUndone(s)
+                }
             }
             s.road = nil
         }

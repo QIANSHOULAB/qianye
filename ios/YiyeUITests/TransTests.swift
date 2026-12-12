@@ -42,7 +42,7 @@ final class TransTests: XCTestCase {
         return false
     }
 
-    /// 从工具箱进来：粘一段、收行话、打一段、按住说一段、方言库里有、翻过的里找得回来
+    /// 从工具箱进来：粘一段、收行话、长按一个词加进生词、打一段、按住说一段、方言库里有（能加能删）、翻过的里找得回来
     func testTextDialectHistory() {
         launch("list", ["-YiyeTransClip", "YES"])
         let box = app.buttons["Toolbox"].firstMatch
@@ -64,6 +64,13 @@ final class TransTests: XCTestCase {
         check(keep.waitForExistence(timeout: 2), "388-x-没有收进", "有新行话，没有「收进方言库」")
         keep.tap()
         check(app.staticTexts["Kept"].waitForExistence(timeout: 3), "388-x-没收", "点了收进方言库，没变成收好了")
+        // 原文上长按 drill：选中它，菜单第一项是「加进生词」；点一下才是回去改
+        app.textViews["trans.source"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 128, dy: 11)).press(forDuration: 1.2)
+        let add = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Add to words")).firstMatch
+        check(add.waitForExistence(timeout: 4), "388-x-没有生词", "长按一个英文词，菜单里没有「加进生词」")
+        shot("388-c-长按一个词")
+        add.tap()
+        check(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "repeats a grade")).firstMatch.waitForExistence(timeout: 3), "388-x-没加进去", "点了「加进生词」没有提示")
 
         app.buttons["trans.next"].tap()
         let input = app.textViews["trans.input"]

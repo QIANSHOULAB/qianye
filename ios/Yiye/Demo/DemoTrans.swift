@@ -2,7 +2,8 @@ import UIKit
 import YiyeKit
 
 /// 388 截图、UI 测试里的翻译页：照片是现画的一张刀具单（拍歪一点点，每一行在哪儿算得出来），大脑的回信写死。
-/// -YiyeTransRoad api|butler|system|fail 走哪条路；-YiyeTransOffline YES 装没网；-YiyeTransSlow YES 停在等大脑；-YiyeTransClip YES 剪贴板里有字
+/// -YiyeTransRoad api|butler|system|fail 走哪条路；-YiyeTransOffline YES 装没网；-YiyeTransSlow YES 停在等大脑；-YiyeTransClip YES 剪贴板里有字；
+/// -YiyeTransOCR YES 照片上的行由本机真认一遍（不用算好的位置）
 @MainActor
 enum DemoTrans {
     static let clip = "Hi Song, the T8 drill is chipping again on the ID pocket. Can you drop the feed by 20% and send me the run-out before lunch?"
@@ -33,6 +34,26 @@ enum DemoTrans {
               TransTool(tool: "T12", what: "倒角", why: "45 度，去掉外形边上的利口。")],
         terms: [TransTerm(from: "RUN-OUT", to: "跳动"), TransTerm(from: "OFFSET", to: "刀补")])
 
+    /// 照每一行的字找译文：本机真认出来的，隔得远的几段会拆成几行，断法跟画的时候不一样
+    private static func look(_ ask: TransAsk) -> TransReply {
+        var r = photo
+        r.blocks = ask.lines.map { l in TransZh(i: l.i, zh: said[key(l.text)]?.zh ?? l.text, note: said[key(l.text)]?.note ?? "") }
+        return r
+    }
+
+    private static func key(_ s: String) -> String { s.uppercased().filter { $0.isLetter || $0.isNumber } }
+
+    private static let said: [String: (zh: String, note: String)] = {
+        var d: [String: (zh: String, note: String)] = [:]
+        for r in rows {
+            d[key(r.text)] = (r.zh, r.note)
+            let a = r.text.components(separatedBy: "  ").map(\.trimmed).filter { !$0.isEmpty }
+            let b = r.zh.components(separatedBy: "  ").map(\.trimmed).filter { !$0.isEmpty }
+            if a.count == b.count { for (x, y) in zip(a, b) where d[key(x)] == nil { d[key(x)] = (y, r.note) } }
+        }
+        return d
+    }()
+
     /// 走的是真的那套先后（TransRoad.run），只是每条路通不通、回什么是写死的
     static func translate(_ ask: TransAsk, step: (TransRoad) -> Void) async throws -> (reply: TransReply, road: TransRoad) {
         let d = UserDefaults.standard
@@ -47,7 +68,7 @@ enum DemoTrans {
                 case .system: throw TransError.noPack
                 }
             }
-            return ask.mode == .text ? text(ask) : photo
+            return ask.mode == .text ? text(ask) : look(ask)
         }
     }
 
@@ -75,7 +96,7 @@ enum DemoTrans {
 
     // ------------------------------------------------ 照片
     /// 按相机、按相册：都是这一张
-    static func snap() { TransDesk.shared.start(sheet.image, lines: sheet.lines) }
+    static func snap() { TransDesk.shared.start(sheet.image, lines: UserDefaults.standard.bool(forKey: "YiyeTransOCR") ? [] : sheet.lines) }
 
     private struct Row {
         let text: String, zh: String
