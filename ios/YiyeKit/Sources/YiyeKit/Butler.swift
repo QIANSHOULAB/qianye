@@ -60,6 +60,11 @@ public struct ButlerRequest: Codable, Equatable, Sendable {
     public var engine: String?
     public var voice: String?
     public var stars: Int?
+    /// ask=fanyi（388 翻译，v3.37）：哪一种（text / photo / cnc）、翻成什么、照片上认出来的各行、车间方言库。见 Trans388.swift
+    public var mode: String?
+    public var target: String?
+    public var blocks: [TransBlock]?
+    public var dialect: [TransTerm]?
 
     /// ask：fix = 理顺（结果回 已理顺/）；speak = 配音（0.4.0 起，结果走 送来/，带 note）；word = 会了 / 不会（088，见 WordMark.swift）
     public init(id: String, note: String, kind: ButlerKind, text: String, images: [String]?, unsure: [String]?, ask: String = "fix", at: String, app: String) {
@@ -106,6 +111,13 @@ public struct ButlerResult: Codable, Equatable, Sendable {
     public var bark: Bool?
     /// 灵感库（258，stage = library）
     public var library: LibraryReply?
+    /// 翻译（388）：stage = ai 时的通行证（只进钥匙串，别打印、别进日志）；stage = fanyi 时的各行、每把刀、建议收进库的
+    public var cid: String?
+    public var mode: String?
+    public var by: String?
+    public var blocks: [TransZh]?
+    public var cnc: [TransTool]?
+    public var terms: [TransTerm]?
     public init(v: Int = 1, id: String, note: String, ok: Bool, text: String?, changes: String?, error: String?, model: String? = nil, at: String? = nil,
                 audio: String? = nil, timing: [String: Double]? = nil, host: String? = nil, heard: String? = nil,
                 stage: String? = nil, title: String? = nil, re: String? = nil, file: String? = nil, why: String? = nil, shutong: ShutongReply? = nil) {
@@ -116,7 +128,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         self.shutong = shutong
     }
 
-    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library }
+    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms }
 
     /// 新加的几个字段读不懂就当没有（timing 里混了不是数的，整封信不能因为它作废）
     public init(from decoder: Decoder) throws {
@@ -146,6 +158,12 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         group = try? c.decodeIfPresent(GroupReply.self, forKey: .group)
         bark = try? c.decodeIfPresent(Bool.self, forKey: .bark)
         library = try? c.decodeIfPresent(LibraryReply.self, forKey: .library)
+        cid = try? c.decodeIfPresent(String.self, forKey: .cid)
+        mode = try? c.decodeIfPresent(String.self, forKey: .mode)
+        by = try? c.decodeIfPresent(String.self, forKey: .by)
+        blocks = c.contains(.blocks) ? Loose.list(c, .blocks) : nil
+        cnc = c.contains(.cnc) ? Loose.list(c, .cnc) : nil
+        terms = c.contains(.terms) ? Loose.list(c, .terms) : nil
     }
 }
 
