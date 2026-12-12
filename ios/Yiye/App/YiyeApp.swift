@@ -30,6 +30,7 @@ struct RootView: View {
         @Bindable var dove = DoveModel.shared
         @Bindable var remote = RemoteModel.shared
         @Bindable var bots = BotsModel.shared
+        @Bindable var trans = TransDesk.shared
         NavigationStack(path: $app.path) {
             ListScreen()
                 .navigationDestination(for: Route.self) { r in
@@ -52,6 +53,7 @@ struct RootView: View {
         .background { Color.clear.sheet(item: $dove.secret) { c in SecretCardView(card: c) } }    // 128 特勤局机密文件
         .background { Color.clear.fullScreenCover(isPresented: $bots.open) { BotsSheet() } }       // 250 机器人（330 起整页盖满，跟听力一样）
         .background { Color.clear.fullScreenCover(isPresented: $remote.open) { RemoteSheet() } }   // 172 遥控（240 起盖满整屏）
+        .background { Color.clear.fullScreenCover(isPresented: $trans.open) { TransScreen() } }    // 388 翻译
         .task {                                                                                    // 截图、UI 测试用
             if let s = app.demo?.screen, ["shutong", "shutong-confirm", "shutong-slip", "shutong-tell", "shutong-links", "guide", "askok"].contains(s) {
                 app.started()

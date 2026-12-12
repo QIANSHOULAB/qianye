@@ -176,6 +176,16 @@ final class Trans388Tests: XCTestCase {
         XCTAssertEqual(steps, [.api])
     }
 
+    /// 照片上真没有字：别再让大管家、系统翻译各找一遍
+    @MainActor func testBlankPhotoStops() async {
+        var steps: [TransRoad] = []
+        do {
+            _ = try await TransRoad.run(step: { steps.append($0) }) { _ in throw TransError.blank }
+            XCTFail("该抛")
+        } catch { XCTAssertEqual(error as? TransError, .blank) }
+        XCTAssertEqual(steps, [.api])
+    }
+
     func testWaits() {
         XCTAssertEqual(TransRoad.apiWait(.text), 60)
         XCTAssertEqual(TransRoad.apiWait(.photo), 150)
@@ -256,6 +266,11 @@ final class Trans388Tests: XCTestCase {
         XCTAssertEqual(b.search("  ").count, 5)
         b.remove(entry(2).id)
         XCTAssertNil(b.entry(entry(2).id))
+        let order = b.entries.map(\.id), gone = b.entries[2]                       // 删错了撤回来：回原来的位置，不重复
+        b.remove(gone.id)
+        b.putBack(gone)
+        b.putBack(gone)
+        XCTAssertEqual(b.entries.map(\.id), order)
 
         for n in 100..<(100 + TransBook.photoCap + 7) { b.add(entry(n, photo: true)) }
         XCTAssertEqual(b.entries.filter(\.isPhoto).count, TransBook.photoCap)
@@ -339,6 +354,18 @@ final class Trans388Tests: XCTestCase {
             XCTAssertEqual(q.u, 120, accuracy: 1e-6)
             XCTAssertEqual(q.v, 15, accuracy: 1e-6)
         }
+        // 横着拍、倒着拍的：左上角在框的另一头
+        let side = TransSpot(TransLine(i: 0, text: "", box: [0.1, 0.2, 0.04, 0.4], tilt: .pi / 2, tall: 0.04, long: 0.4), width: 1000, height: 1000)
+        XCTAssertEqual(side.x, 140, accuracy: 0.01)
+        XCTAssertEqual(side.y, 200, accuracy: 0.01)
+        XCTAssertEqual(side.w, 400, accuracy: 0.01)
+        let end = side.point(400, 40)
+        XCTAssertEqual(end.x, 100, accuracy: 0.01)
+        XCTAssertEqual(end.y, 600, accuracy: 0.01)
+        XCTAssertEqual(side.below(1000, 1000), 100, accuracy: 0.01)
+        let over = TransSpot(TransLine(i: 0, text: "", box: [0.1, 0.2, 0.4, 0.04], tilt: .pi, tall: 0.04, long: 0.4), width: 1000, height: 1000)
+        XCTAssertEqual(over.x, 500, accuracy: 0.01)
+        XCTAssertEqual(over.y, 240, accuracy: 0.01)
         let flat = TransSpot(TransLine(i: 0, text: "", box: [0.1, 0.2, 0.3, 0.05]), width: 1000, height: 500)
         XCTAssertEqual(flat, TransSpot(x: 100, y: 100, w: 300, h: 25))
         XCTAssertEqual(TransSpot(TransLine(i: 0, text: "", box: []), width: 100, height: 100).w, 1)          // 坏的框不崩
@@ -374,11 +401,24 @@ final class Trans388Tests: XCTestCase {
         XCTAssertGreaterThan(free, 380)
         XCTAssertLessThan(free, 421)                                              // 到红块前面停
         XCTAssertEqual(TransInk.clear(px, s, upTo: 150), 200)
+        XCTAssertEqual(TransInk.clearBelow(px, s, upTo: 40), 40)                  // 底下空着
+        XCTAssertEqual(TransInk.clearBelow(px, TransSpot(x: 100, y: 8, w: 200, h: 24), upTo: 60), 12, accuracy: 4)       // 碰到底下那行字就停
+        XCTAssertEqual(TransInk.clearBelow(px, TransSpot(x: 510, y: 10, w: 60, h: 24), upTo: 0), 0)
         // 空白的一块：没字可取，给深色字
         XCTAssertLessThan(TransInk.sample(px, TransSpot(x: 320, y: 10, w: 150, h: 20)).ink.luma, 40)
         // 全黑的底给浅色字
         let dark = TransPixels(width: 50, height: 20, bytes: [UInt8](repeating: 10, count: 50 * 20 * 4))
         XCTAssertGreaterThan(TransInk.sample(dark, TransSpot(x: 5, y: 5, w: 30, h: 10)).ink.luma, 200)
+    }
+
+    /// 点开一把刀，给他看原文里是哪几行
+    func testOrigins() {
+        let lines = ["O1234 (BRACKET LH OP10)", "T5 M06 (12MM EM ROUGH OD)", "G54 G90 G0 X-25.0", " T08 M06 (8.5 DRILL ID) ", "T0505 (RGH OD)", "FACE MILL 63", "T55 TAP"]
+        XCTAssertEqual(TransTool(tool: "T5", what: "x").origins(in: lines), ["T5 M06 (12MM EM ROUGH OD)", "T0505 (RGH OD)"])
+        XCTAssertEqual(TransTool(tool: "t8", what: "x").origins(in: lines), ["T08 M06 (8.5 DRILL ID)"])
+        XCTAssertEqual(TransTool(tool: "Face mill", what: "x").origins(in: lines), ["FACE MILL 63"])
+        XCTAssertEqual(TransTool(tool: "", what: "x").origins(in: lines), [])
+        XCTAssertEqual(TransTool(tool: "T9", what: "x").origins(in: lines), [])
     }
 
     func testPlan() {

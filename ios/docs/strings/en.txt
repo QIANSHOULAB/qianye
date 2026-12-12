@@ -1,6 +1,6 @@
 CFBundleDisplayName	ONE
 CFBundleName	ONE
-NSCameraUsageDescription	Snap a page and ONE turns the writing into text, right on your phone.
+NSCameraUsageDescription	Snap a page: ONE reads it, or translates it.
 NSMicrophoneUsageDescription	Records what you say and keeps it with the note.
 NSPhotoLibraryAddUsageDescription	Saves the pictures you make from notes to your Photos.
 NSSpeechRecognitionUsageDescription	Turns your voice into text right on your phone.
@@ -477,6 +477,89 @@ tools.dove	Dove Post
 tools.remote	Remote
 tools.shutong	Scribe
 tools.title	Toolbox
+tools.trans	Translate
+trans.addWord	Add to words
+trans.again	Try again
+trans.album	Save to Photos
+trans.album.pick	Choose from Photos
+trans.badPhoto	Can’t open this one. Try another.
+trans.butler	Butler
+trans.by.api	by Claude
+trans.by.butler	by the butler
+trans.by.system	iPhone translation · offline
+trans.by.systemOnline	iPhone translation · Claude’s out
+trans.camera	Translate a photo
+trans.cameraDenied	No camera access. Can’t translate blindfolded.
+trans.clear	Clear
+trans.copied	Copied
+trans.copy	Copy
+trans.delete	Delete
+trans.deleted	Deleted
+trans.dialect	Shop talk
+trans.dialect.add	Add a term
+trans.dialect.edit	Edit term
+trans.dialect.empty	No shop talk yet.
+Keep a term once and it sticks.
+trans.dialect.from	Term, like CB
+trans.dialect.note	Note, optional
+trans.dialect.removed	“%@” is out
+trans.dialect.search	Search shop talk
+trans.dialect.to	What the shop calls it
+trans.down.all	Nobody’s picking up. Try again in a bit.
+trans.down.noNet	No signal, and the phone can’t do this one alone.
+trans.down.noPack	No signal and no offline pack. Tap Get on the Translate page when you’re back online.
+trans.go	Translate
+trans.history	History
+trans.history.empty	Nothing here yet.
+Go snap something you can’t read.
+trans.history.none	Nothing like that
+trans.history.search	Search history
+trans.history.undone	Not finished. Tap to go on.
+trans.hush	Stop
+trans.learned	“%@” goes into shop talk
+trans.learnedMany	%lld terms kept
+trans.look	View
+trans.mic	Hold to talk
+trans.mic.en	Hears English. Tap for Chinese.
+trans.mic.listening	Go ahead. Let go to translate.
+trans.mic.warming	Warming up…
+trans.mic.zh	Hears Chinese. Tap for English.
+trans.micHint	Hold to talk, let go to translate
+trans.next	Another one
+trans.noText	Not a word on this one.
+trans.note	Save as note
+trans.nothingHeard	Didn’t catch that. Once more.
+trans.original	Original
+trans.pack	Need it with no signal? Grab the offline pack first.
+trans.pack.get	Get
+trans.paste	Paste
+trans.photo	Photo
+trans.photo.hint	Hold the photo for the original. Tap a line for more.
+trans.photoDone	Your photo’s translated
+trans.photoGone	That photo is gone
+trans.placeholder	Can’t read it? Can’t say it? Drop it here.
+trans.savedAlready	Already in the 翻译 folder
+trans.savedNote	Saved in the 翻译 folder
+trans.shootAgain	Take another
+trans.speak	Read aloud
+trans.stopped	Stopped. The photo’s still here.
+trans.terms	New shop talk
+trans.terms.keep	Keep for next time
+trans.terms.kept	Kept
+trans.textDone	Translation’s ready
+trans.tools	What each tool is doing
+trans.wait.api	Claude is on it…
+trans.wait.butler	Claude’s not picking up. Trying the butler…
+trans.wait.photo	Claude is looking…
+trans.wait.reading	Counting the lines…
+trans.wait.system	Nobody’s picking up. iPhone steps in…
+trans.whole	Full text
+trans.why.away	away
+trans.why.empty	came back empty
+trans.why.late	took too long
+trans.why.offline	no connection
+trans.why.pass	no pass yet
+trans.why.quota	out of credit
 trash.days	%lld days left
 trash.deleteNow	Delete now
 trash.putBack	Put back

@@ -17,12 +17,13 @@ public struct TransLine: Codable, Equatable, Sendable, Identifiable {
     public var box: [Double]
     /// 斜多少（弧度，顺时针为正）；平的没有
     public var tilt: Double?
-    /// 字真有多高（按图高的 0–1）；平的没有，就是框高
+    /// 字真有多高（按图高的 0–1）、这一行真有多长（按图宽的 0–1）；平的没有，就是框
     public var tall: Double?
+    public var long: Double?
     public var id: Int { i }
 
-    public init(i: Int, text: String, box: [Double], tilt: Double? = nil, tall: Double? = nil) {
-        self.i = i; self.text = text; self.box = box; self.tilt = tilt; self.tall = tall
+    public init(i: Int, text: String, box: [Double], tilt: Double? = nil, tall: Double? = nil, long: Double? = nil) {
+        self.i = i; self.text = text; self.box = box; self.tilt = tilt; self.tall = tall; self.long = long
     }
 }
 
@@ -149,17 +150,44 @@ public struct TransTool: Codable, Equatable, Sendable {
         why = Loose.string(c, .why).trimmed
         if what.isEmpty { throw DecodingError.dataCorruptedError(forKey: .what, in: c, debugDescription: "没写在干嘛") }
     }
+
+    private static let mark = try! NSRegularExpression(pattern: #"(?<![A-Z0-9])T\s?(\d{1,4})(?!\d)"#)
+
+    /// 「T5」「T05」是 5 号刀；车床写四位的，前两位是刀号、后两位是刀补（T0505 也是 5 号）
+    private static func numbers(_ s: String) -> Set<Int> {
+        var out: Set<Int> = []
+        for m in mark.matches(in: s, range: NSRange(s.startIndex..., in: s)) {
+            guard let r = Range(m.range(at: 1), in: s), let n = Int(s[r]) else { continue }
+            out.insert(s[r].count == 4 ? n / 100 : n)
+        }
+        return out
+    }
+
+    /// 原文里说这把刀的那几行（点开看原注释）：按刀号找；没有刀号的按名字找。最多三行
+    public func origins(in lines: [String]) -> [String] {
+        let name = tool.uppercased(), mine = TransTool.numbers(name)
+        let hits = lines.filter { l in
+            let u = l.uppercased()
+            if !mine.isEmpty { return !TransTool.numbers(u).isDisjoint(with: mine) }
+            return name.count >= 3 && u.contains(name)
+        }
+        return hits.prefix(3).map(\.trimmed)
+    }
 }
 
 public enum TransError: Error, Equatable, Sendable {
     /// 大脑答了，里头没有译文
     case empty
+    /// 照片上真没有字（手机没认出来，大脑看了也没有）：不用再问下一条路
+    case blank
     /// 大管家回了一句人话
     case said(String)
     /// 等到点了没回信
     case late
     /// 没配过信箱、大管家不在、信没寄到
     case away
+    /// 手机没下离线语言包
+    case noPack
     /// 三条路都没走通：每条路为什么
     case blocked([TransRoad: String])
 }
@@ -278,6 +306,7 @@ public enum TransRoad: String, Codable, Sendable, CaseIterable {
                 return (try await walk(road), road)
             } catch {
                 if error is CancellationError || Task.isCancelled { throw CancellationError() }
+                if case TransError.blank = error { throw error }
                 why[road] = words(error)
             }
         }
@@ -292,9 +321,10 @@ public enum TransRoad: String, Codable, Sendable, CaseIterable {
         case ClaudeRelayError.offline: return "offline"
         case ClaudeRelayError.other(let s): return s
         case TransError.said(let s): return s
-        case TransError.empty: return "empty"
+        case TransError.empty, TransError.blank: return "empty"
         case TransError.late, is Patience.Late: return "late"
         case TransError.away: return "away"
+        case TransError.noPack: return "nopack"
         default: return e.localizedDescription
         }
     }
@@ -564,6 +594,12 @@ public struct TransBook: Codable, Equatable, Sendable {
     }
 
     public mutating func remove(_ id: UUID) { entries.removeAll { $0.id == id } }
+
+    /// 刚删的放回原来的位置（按时间排的）
+    public mutating func putBack(_ e: TransEntry) {
+        guard entry(e.id) == nil else { return }
+        entries.insert(e, at: entries.firstIndex { $0.at <= e.at } ?? entries.count)
+    }
 
     /// 搜原文、译文、刀；几个词都得有
     public func search(_ q: String) -> [TransEntry] {

@@ -1,6 +1,6 @@
 CFBundleDisplayName	ONE
 CFBundleName	ONE
-NSCameraUsageDescription	拍一页纸，ONE 在手机上把字认出来。
+NSCameraUsageDescription	拍一页纸，ONE 把字认出来，或者翻成中文。
 NSMicrophoneUsageDescription	录你说的话，跟笔记存在一起。
 NSPhotoLibraryAddUsageDescription	把笔记做成的图存进相册。
 NSSpeechRecognitionUsageDescription	在手机上把你说的话转成字，不上传。
@@ -477,6 +477,89 @@ tools.dove	飞鸽传书
 tools.remote	遥控
 tools.shutong	小书童
 tools.title	工具箱
+tools.trans	翻译
+trans.addWord	加进生词
+trans.again	再翻一次
+trans.album	存相册
+trans.album.pick	从相册选
+trans.badPhoto	这张打不开，换一张
+trans.butler	大管家
+trans.by.api	Claude 翻的
+trans.by.butler	大管家翻的
+trans.by.system	系统翻译 · 没联网
+trans.by.systemOnline	系统翻译 · 大脑没接通
+trans.camera	拍照翻译
+trans.cameraDenied	没给相机权限，翻译只能闭着眼
+trans.clear	清空
+trans.copied	拷好了
+trans.copy	复制
+trans.delete	删掉
+trans.deleted	删了
+trans.dialect	车间方言库
+trans.dialect.add	加一条
+trans.dialect.edit	改一条
+trans.dialect.empty	还没收过行话。
+翻出新的点一下就收，以后都照你的叫法翻。
+trans.dialect.from	原词，比如 CB
+trans.dialect.note	备注，可以不写
+trans.dialect.removed	「%@」删了
+trans.dialect.search	搜行话
+trans.dialect.to	车间里叫它什么
+trans.down.all	谁都没接电话，等会儿再试。
+trans.down.noNet	没网，这段手机自己也翻不了。
+trans.down.noPack	没网，离线包也没下。有网时回翻译首页点「下载」。
+trans.go	翻译
+trans.history	翻过的
+trans.history.empty	还没翻过东西。
+去车间拍张看不懂的回来。
+trans.history.none	没翻过这个
+trans.history.search	搜翻过的
+trans.history.undone	没翻完，点开接着翻
+trans.hush	停
+trans.learned	「%@」收进方言库了
+trans.learnedMany	%lld 条收进方言库了
+trans.look	看
+trans.mic	按住说话
+trans.mic.en	在听英文，点一下换中文
+trans.mic.listening	说吧，松手就翻。
+trans.mic.warming	话筒热身中…
+trans.mic.zh	在听中文，点一下换英文
+trans.micHint	按住说，松手就翻
+trans.next	再来一条
+trans.noText	这上面一个字都没有。
+trans.note	存成便签
+trans.nothingHeard	没听见字，再来一遍
+trans.original	原文
+trans.pack	没信号的时候也想翻？先把离线包下到手机里。
+trans.pack.get	下载
+trans.paste	粘贴
+trans.photo	照片
+trans.photo.hint	按住照片看原文，点一行看说明
+trans.photoDone	照片翻好了
+trans.photoGone	照片不在了
+trans.placeholder	看不懂的、说不出口的，都丢这儿。
+trans.savedAlready	存过了，就在「翻译」夹子里
+trans.savedNote	存进「翻译」夹子了
+trans.shootAgain	再拍一张
+trans.speak	朗读
+trans.stopped	停了。照片还在，想翻再点。
+trans.terms	新行话
+trans.terms.keep	收进方言库
+trans.terms.kept	收好了
+trans.textDone	翻好了
+trans.tools	这几把刀在干嘛
+trans.wait.api	Claude 在琢磨…
+trans.wait.butler	Claude 没接通，大管家顶上…
+trans.wait.photo	Claude 在看图…
+trans.wait.reading	先数数有几行字…
+trans.wait.system	都没接通，系统翻译先顶着…
+trans.whole	整页译文
+trans.why.away	不在线
+trans.why.empty	回了句空话
+trans.why.late	等太久没回
+trans.why.offline	没连上
+trans.why.pass	没拿到通行证
+trans.why.quota	额度花完了
 trash.days	还剩 %lld 天
 trash.deleteNow	现在就删
 trash.putBack	放回

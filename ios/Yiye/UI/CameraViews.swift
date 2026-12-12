@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import AVFoundation
+import AVKit
 import VisionKit
 import Vision
 import CoreImage
@@ -90,9 +91,12 @@ struct DocumentCamera: UIViewControllerRepresentable {
 // ================================================================ 自己做的相机：拍一张，Vision 找纸边，透视拉正
 struct FallbackCamera: UIViewControllerRepresentable {
     let done: (UIImage?) -> Void
+    /// 388 翻译：整张照片原样交出去（不找纸边、不裁），手机横着拿也转正
+    var whole = false
     func makeUIViewController(context: Context) -> FallbackCameraController {
         let c = FallbackCameraController()
         c.done = done
+        c.whole = whole
         return c
     }
     func updateUIViewController(_ uiViewController: FallbackCameraController, context: Context) {}
@@ -106,10 +110,13 @@ final class FallbackCameraController: UIViewController, AVCapturePhotoCaptureDel
     private let shutter = UIButton(type: .custom)
     private let cancel = UIButton(type: .system)
     private var finished = false
+    var whole = false
+    private var turn: AVCaptureDevice.RotationCoordinator?
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
+        if whole { view.addInteraction(AVCaptureEventInteraction { [weak self] e in if e.phase == .ended { self?.shoot() } }) }     // 音量键、相机控制键也能按
         shutter.layer.cornerRadius = 36
         shutter.layer.borderWidth = 5
         shutter.layer.borderColor = UIColor.white.cgColor
@@ -152,13 +159,17 @@ final class FallbackCameraController: UIViewController, AVCapturePhotoCaptureDel
         p.frame = view.bounds
         view.layer.insertSublayer(p, at: 0)
         preview = p
+        if whole { turn = AVCaptureDevice.RotationCoordinator(device: dev, previewLayer: p) }
         let s = session
         DispatchQueue.global(qos: .userInitiated).async { s.startRunning() }
     }
 
     @objc private func shoot() {
+        guard shutter.isEnabled, !whole || session.isRunning else { return }
         shutter.isEnabled = false
+        if let a = turn?.videoRotationAngleForHorizonLevelCapture, let c = output.connection(with: .video), c.isVideoRotationAngleSupported(a) { c.videoRotationAngle = a }
         output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
+        if whole { preview?.connection?.isEnabled = false }          // 画面定住：拍到了
     }
 
     @objc private func quit() { finish(nil) }
@@ -175,6 +186,7 @@ final class FallbackCameraController: UIViewController, AVCapturePhotoCaptureDel
         let data = photo.fileDataRepresentation()
         Task { @MainActor in
             guard let data, let img = UIImage(data: data) else { self.finish(nil); return }
+            if self.whole { self.finish(img); return }
             let flat = await DocumentFlattener.flatten(img)
             self.finish(flat)
         }

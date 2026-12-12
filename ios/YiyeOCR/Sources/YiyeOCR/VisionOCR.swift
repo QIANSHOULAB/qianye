@@ -47,6 +47,70 @@ public enum VisionOCR {
         return Result(page: pg, transcript: doc.text.transcript, languages: langs.use.map { $0.maximalIdentifier })
     }
 
+    /// 388 翻译：照片上每一行的字和位置（0–1，左上原点），从上到下、从左到右；拍歪了的带上斜多少、字真有多高多长。
+    /// 不整理段落、清单、表格，只要原样的行：表格里一格是一行
+    public static func lines(_ image: CGImage) async throws -> [TransLine] {
+        var req = RecognizeDocumentsRequest()
+        req.textRecognitionOptions.recognitionLanguages = languages().use
+        req.textRecognitionOptions.useLanguageCorrection = true
+        req.textRecognitionOptions.automaticallyDetectLanguage = false
+        var all: [RecognizedTextObservation] = []
+        if let doc = try await req.perform(on: image).first?.document {
+            all = doc.text.lines
+            for table in doc.tables { for row in table.rows { for cell in row { all += cell.content.text.lines } } }
+            for list in doc.lists { for item in list.items { all += item.content.text.lines } }
+        }
+        if all.isEmpty {                                  // 不像一页纸的（标牌、屏幕的一角）：照普通的图认
+            var plain = RecognizeTextRequest()
+            plain.recognitionLevel = .accurate
+            plain.recognitionLanguages = languages().use
+            plain.usesLanguageCorrection = true
+            all = try await plain.perform(on: image)
+        }
+        let W = Double(image.width), H = Double(image.height)
+        var seen = Set<UUID>()
+        var out: [TransLine] = []
+        for o in all where seen.insert(o.uuid).inserted {
+            let text = (o.topCandidates(1).first?.string ?? o.transcript).trimmingCharacters(in: .whitespacesAndNewlines)
+            let b = o.boundingBox.cgRect
+            guard !text.isEmpty, b.width > 0, b.height > 0 else { continue }
+            let box = [Double(b.minX), 1 - Double(b.maxY), Double(b.width), Double(b.height)]
+            // 同一行在正文和表格里各报一回的：只留一个
+            if out.contains(where: { overlap($0.box, box) > 0.6 }) { continue }
+            let tl = o.topLeft.cgPoint, tr = o.topRight.cgPoint, bl = o.bottomLeft.cgPoint
+            let dx = Double(tr.x - tl.x) * W, dy = Double(tl.y - tr.y) * H              // y 往下
+            let a = atan2(dy, dx)
+            let tilted = abs(a) > 0.004 && hypot(dx, dy) > 1
+            let tall = hypot(Double(tl.x - bl.x) * W, Double(tl.y - bl.y) * H) / H
+            out.append(TransLine(i: 0, text: text, box: box, tilt: tilted ? a : nil, tall: tilted ? tall : nil, long: tilted ? hypot(dx, dy) / W : nil))
+        }
+        return reading(out)
+    }
+
+    static func overlap(_ a: [Double], _ b: [Double]) -> Double {
+        let w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]), h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+        guard w > 0, h > 0 else { return 0 }
+        return w * h / max(1e-9, min(a[2] * a[3], b[2] * b[3]))
+    }
+
+    /// 从上到下一排一排、一排里从左到右，编上号
+    static func reading(_ lines: [TransLine]) -> [TransLine] {
+        var rows: [[TransLine]] = []
+        for l in lines.sorted(by: { $0.box[1] + $0.box[3] / 2 < $1.box[1] + $1.box[3] / 2 }) {
+            let mid = l.box[1] + l.box[3] / 2
+            if let last = rows.last, let f = last.first, abs(f.box[1] + f.box[3] / 2 - mid) < min(f.tall ?? f.box[3], l.tall ?? l.box[3]) * 0.5 {
+                rows[rows.count - 1].append(l)
+            } else {
+                rows.append([l])
+            }
+        }
+        return rows.flatMap { $0.sorted { $0.box[0] < $1.box[0] } }.enumerated().map { n, l in
+            var x = l
+            x.i = n
+            return x
+        }
+    }
+
     /// 每一行找第二遍里位置对得上的那行，字不一样就把第二遍的放进候选的第一个
     static func crossCheck(_ page: OCRPage, with second: [RecognizedTextObservation]) -> OCRPage {
         let others: [(text: String, top: Double, left: Double, h: Double, w: Double)] = second.compactMap { o in

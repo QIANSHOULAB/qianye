@@ -1,0 +1,745 @@
+import Foundation
+import NaturalLanguage
+import Observation
+import SwiftUI
+import Translation
+import UIKit
+import YiyeKit
+import YiyeOCR
+
+// 388 翻译：工具箱里那一格的总管。三条路（直连 Claude → 大管家 → 手机系统翻译）、照片、翻过的、车间方言库。
+// 问什么、回了什么、三条路的先后、方言库怎么改，都在 YiyeKit（Trans388.swift，有单测）；这儿只管寄、存、摆给界面。
+
+enum TransRoute: Hashable { case photo, history, dialect }
+
+/// 没翻成：一句给他看的，一句小字写哪条路为什么没通
+struct TransTrouble: Equatable {
+    var words: String
+    var detail = ""
+}
+
+/// 照片那一页正摆着的一张：认字 → 等大脑 → 画回去
+@MainActor @Observable
+final class TransShot: Identifiable {
+    enum Step: Equatable { case reading, asking, done, failed(TransTrouble) }
+
+    let id: UUID
+    var picture: UIImage
+    var lines: [TransLine] = []
+    var step: Step = .reading
+    var road: TransRoad?
+    var entry: TransEntry?
+    var painted: UIImage?
+    @ObservationIgnored var cg: CGImage?
+    @ObservationIgnored var jpeg: Data?
+    @ObservationIgnored var thumb: Data?
+    @ObservationIgnored var work: Task<Void, Never>?
+
+    init(id: UUID = UUID(), picture: UIImage) { self.id = id; self.picture = picture }
+
+    var busy: Bool { step == .reading || step == .asking }
+    var trouble: TransTrouble? { if case .failed(let t) = step { return t } else { return nil } }
+}
+
+@MainActor @Observable
+final class TransDesk {
+    static let shared = TransDesk()
+    @ObservationIgnored weak var app: AppModel?
+
+    /// 整页开着（RootView 里盖满）
+    var open = false
+    var path: [TransRoute] = []
+
+    // 文字那一页
+    var draft = ""
+    private(set) var shown: TransEntry?
+    private(set) var trouble: TransTrouble?
+    /// 正在走哪条路；nil = 没在翻
+    private(set) var road: TransRoad?
+    /// 剪贴板里有没翻过的字（不看内容，不弹「允许粘贴」）
+    private(set) var clip = false
+
+    // 照片那一页
+    private(set) var shot: TransShot?
+
+    private(set) var book = TransBook()
+    private(set) var dialect = DialectBook()
+
+    enum Pack { case unknown, missing, fetching, ready }
+    /// 离线语言包下了没有（没网时靠它）
+    private(set) var pack = Pack.unknown
+    /// 交给 .translationTask 的：有值就下包
+    private(set) var packConfig: TranslationSession.Configuration?
+
+    @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var ticket = UUID()
+    /// 关的时候摆着的是看过的结果：下回打开从头来（没翻的字、正在翻的、没看过的都留着）
+    @ObservationIgnored private var stale = false
+    /// 从底下那条「翻好了 · 看」进来的：别动摆着的东西
+    @ObservationIgnored private var summoned = false
+    /// 这一页开着（相机盖上来又收起时，别当成重新打开）
+    @ObservationIgnored private var inside = false
+    /// 上一次翻好的、当时带着哪些行话：点回去没改字又点「翻译」，直接摆回来，不再问一遍
+    @ObservationIgnored private var last: (entry: TransEntry, dialect: [TransTerm])?
+
+    private struct Wait { var got = false; var result: ButlerResult? }
+    /// 寄给大管家、等着回信的那几封
+    @ObservationIgnored private var waits: [String: Wait] = [:]
+
+    private enum Shelf { case cold, loading, ready }
+    @ObservationIgnored private var shelf = Shelf.cold
+    @ObservationIgnored private var mirrored = false
+    /// 存过便签的：哪一次 → 哪条便签
+    private var notes: [UUID: UUID] = [:]
+    @ObservationIgnored private let io = DispatchQueue(label: "lab.qianshou.yiye.trans", qos: .utility)
+    @ObservationIgnored private let cache = NSCache<NSString, UIImage>()
+    @ObservationIgnored private var prompts: [TransMode: String] = [:]
+
+    /// 等着的信（ButlerService 认回信用）：翻译的、要通行证的
+    var waitingIDs: Set<String> { Set(waits.keys).union(ClaudeLine.shared.waitingIDs) }
+    var busy: Bool { road != nil }
+    /// 正摆着列表（翻过的、方言库）：底下没有那排按钮
+    var listing: Bool { path.last == .history || path.last == .dialect }
+
+    private var demo: Bool { app?.demo != nil }
+    private func t(_ k: String) -> String { app?.lang.t(k) ?? k }
+
+    // ---------------------------------------------------------------- 开、关
+    func opened() {
+        guard !inside else { lookAtClip(); return }
+        inside = true
+        HangCrumbs.shared.screen("翻译")
+        if demo { NetSense.shared.pretend(!UserDefaults.standard.bool(forKey: "YiyeTransOffline")) } else { NetSense.shared.start() }
+        load()
+        if !summoned {
+            if stale { fresh() }
+            if shot?.busy != true { path = [] }
+        }
+        stale = false
+        summoned = false
+        lookAtClip()
+        guard !demo else { return }
+        ClaudeLine.shared.warm("fanyi")
+        checkPack()
+    }
+
+    func closed() {
+        inside = false
+        TransVoice.shared.stop()
+        TransMic.shared.drop()
+        stale = shown != nil
+        HangCrumbs.shared.screen("便签列表")
+    }
+
+    /// 再来一条：都清掉
+    func fresh() {
+        cancel()
+        draft = ""
+        shown = nil
+        trouble = nil
+    }
+
+    /// 点原文：回去改
+    func edit() {
+        cancel()
+        shown = nil
+        trouble = nil
+    }
+
+    // ---------------------------------------------------------------- 剪贴板
+    private static let clipKey = "yiye.transClip"
+
+    func lookAtClip() {
+        if demo { clip = UserDefaults.standard.bool(forKey: "YiyeTransClip"); return }
+        let p = UIPasteboard.general
+        clip = p.hasStrings && p.changeCount != UserDefaults.standard.integer(forKey: TransDesk.clipKey)
+    }
+
+    private func clipSeen() {
+        if !demo { UserDefaults.standard.set(UIPasteboard.general.changeCount, forKey: TransDesk.clipKey) }
+        clip = false
+    }
+
+    /// 点了粘贴：粘上就翻，不用再点一下
+    func paste(_ s: String) {
+        clipSeen()
+        heard(s)
+    }
+
+    /// 说完松开：听到的字直接翻
+    func heard(_ s: String) {
+        guard !s.trimmed.isEmpty else { return }
+        draft = s
+        go()
+    }
+
+    func copy(_ s: String) {
+        UIPasteboard.general.string = s
+        clipSeen()                                           // 自己拷的不算「剪贴板里有新的」
+        app?.show(t("trans.copied"), seconds: 2)
+    }
+
+    // ---------------------------------------------------------------- 翻一段字
+    func go() {
+        let s = draft.trimmed
+        guard !s.isEmpty else { return }
+        cancel()
+        draft = s
+        shown = nil
+        trouble = nil
+        if let l = last, l.entry.source == s, l.entry.by != .system, l.dialect == dialect.carried(for: s) { shown = l.entry; return }
+        road = .api
+        let mine = ticket
+        work = Task {
+            let hold = BackgroundHold("trans")
+            defer { hold.end() }
+            do {
+                try await self.ready()
+                // 贴的是程序单、刀具表：用机床那份提示词、那个模型。拿不准的照文字翻，大脑自己也认得出
+                let mode: TransMode = TransText.looksCNC(s.components(separatedBy: "\n")) ? .cnc : .text
+                let target = mode == .cnc ? "zh-Hans" : TransText.target(for: s)
+                let ask = TransAsk(mode: mode, target: target, text: String(s.prefix(TransAsk.maxText)), dialect: self.dialect.carried(for: s))
+                let got = try await self.translate(ask, photo: nil) { if self.ticket == mine { self.road = $0 } }
+                guard self.ticket == mine else { return }
+                let e = TransEntry(at: Date(), mode: mode, target: target, source: s, reply: got.reply, by: got.road, offline: self.offline(got.road))
+                self.keep(e)
+                self.shown = e
+                self.last = (e, ask.dialect)
+                self.rang("trans.textDone")
+            } catch {
+                guard self.ticket == mine else { return }
+                if !(error is CancellationError) { self.trouble = self.words(error) }
+            }
+            self.road = nil
+        }
+    }
+
+    func cancel() {
+        ticket = UUID()
+        work?.cancel()
+        work = nil
+        road = nil
+    }
+
+    /// 翻好了：轻轻震一下；这一页关着的，底下提一句，点「看」回来
+    private func rang(_ key: String, _ look: (() -> Void)? = nil) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        let photo = look != nil
+        guard !open || (photo && path.last != .photo) else { return }
+        stale = false
+        app?.show(t(key), action: t("trans.look"), seconds: 6) { [weak self] in
+            look?()
+            self?.summoned = self?.open == false
+            self?.open = true
+            self?.app?.toast = nil
+        }
+    }
+
+    private func offline(_ r: TransRoad) -> Bool? { r == .system ? !NetSense.shared.online : nil }
+
+    // ---------------------------------------------------------------- 翻一张照片
+    func start(_ img: UIImage, lines: [TransLine] = []) {
+        let s = TransShot(picture: img)
+        s.lines = lines
+        shot = s
+        if path.last != .photo { path.append(.photo) }
+        run(s)
+    }
+
+    func retry(_ s: TransShot) { if !s.busy { run(s) } }
+
+    /// 不等了：有结果的留着，没结果的退回去
+    func cancel(_ s: TransShot) {
+        s.work?.cancel()
+        s.work = nil
+        s.road = nil
+        if s.entry == nil { s.step = .failed(TransTrouble(words: t("trans.stopped"))) } else { s.step = .done }
+    }
+
+    private func run(_ s: TransShot) {
+        s.step = s.lines.isEmpty ? .reading : .asking
+        s.road = .api
+        s.work = Task {
+            let hold = BackgroundHold("trans-photo")
+            defer { hold.end() }
+            do {
+                try await self.ready()
+                if s.cg == nil {
+                    guard let c = await TransCook.photo(s.picture) else { throw TransError.said(self.t("trans.badPhoto")) }
+                    s.cg = c.cg
+                    s.jpeg = c.jpeg
+                    s.thumb = c.thumb
+                    s.picture = UIImage(cgImage: c.cg)
+                }
+                guard let cg = s.cg, let jpeg = s.jpeg else { throw TransError.said(self.t("trans.badPhoto")) }
+                if s.lines.isEmpty { s.lines = await TransCook.lines(cg) }
+                try Task.checkCancellation()
+                s.step = .asking
+                let words = s.lines.map(\.text), all = words.joined(separator: "\n")
+                let ask = TransAsk(mode: TransText.looksCNC(words) ? .cnc : .photo, target: TransText.target(for: all), lines: s.lines,
+                                   dialect: self.dialect.carried(for: all))
+                let got = try await self.translate(ask, photo: jpeg) { s.road = $0 }
+                try Task.checkCancellation()
+                let picture = await TransCook.paint(cg, s.lines, got.reply)
+                try Task.checkCancellation()
+                let e = TransEntry(id: s.id, at: Date(), mode: got.reply.cnc.isEmpty ? ask.mode : .cnc, target: ask.target, source: all,
+                                   lines: s.lines, reply: got.reply, by: got.road, offline: self.offline(got.road),
+                                   photo: self.photoName(s.id), thumb: self.thumbName(s.id))
+                self.shelve(s)
+                self.keep(e)
+                s.entry = e
+                s.painted = picture
+                s.step = .done
+                self.rang("trans.photoDone") { [weak self] in self?.bring(s) }
+            } catch {
+                guard !(error is CancellationError), !Task.isCancelled else { return }
+                s.step = .failed(self.words(error))
+                self.shelveUndone(s)
+            }
+            s.road = nil
+        }
+    }
+
+    /// 从提示条点回来：还是那一张
+    private func bring(_ s: TransShot) {
+        shot = s
+        if path.last != .photo { path.append(.photo) }
+    }
+
+    /// 没翻成的照片也留一条在「翻过的」里：有网了点开接着翻，不用重拍
+    private func shelveUndone(_ s: TransShot) {
+        guard s.jpeg != nil, book.entry(s.id) == nil else { return }
+        shelve(s)
+        keep(TransEntry(id: s.id, at: Date(), mode: .photo, target: "zh-Hans", source: s.lines.map(\.text).joined(separator: "\n"), lines: s.lines,
+                        reply: TransReply(text: ""), by: .system, photo: photoName(s.id), thumb: thumbName(s.id)))
+    }
+
+    // ---------------------------------------------------------------- 三条路
+    private func translate(_ ask: TransAsk, photo: Data?, step: (TransRoad) -> Void) async throws -> (reply: TransReply, road: TransRoad) {
+        if demo { return try await DemoTrans.translate(ask, step: step) }
+        return try await TransRoad.run(step: step) { road in
+            switch road {
+            case .api: return try await self.viaClaude(ask, photo)
+            case .butler: return try await self.viaButler(ask, photo)
+            case .system: return try await self.viaPhone(ask)
+            }
+        }
+    }
+
+    /// 一、直连：中转站 /ai/messages
+    private func viaClaude(_ ask: TransAsk, _ photo: Data?) async throws -> TransReply {
+        let system = try prompt(ask.mode), parts = ask.parts(photo: photo), mode = ask.mode, wait = TransRoad.apiWait(ask.mode)
+        let bare = mode != .text && ask.lines.isEmpty       // 手机一行都没认出来，大脑看了也说没有：那就是没有
+        let line = ClaudeLine.shared
+        return try await Patience.wait(wait) {
+            try await line.run { relay in
+                var conf: [String: String] = [:]
+                do { conf = try await relay.conf("fanyi") } catch ClaudeRelayError.other(_) {}         // 模型表读不到：用默认的
+                let json = try await relay.json(TransModels(conf).of(mode), system: system, parts: parts, timeout: wait)
+                do { return try TransReply.parse(json) } catch TransError.empty where bare { throw TransError.blank }
+            }
+        }
+    }
+
+    /// 二、大管家：同一份请求寄信箱（ask=fanyi），先等一声「收到」，再等译文
+    private func viaButler(_ ask: TransAsk, _ photo: Data?) async throws -> TransReply {
+        guard let app else { throw TransError.away }
+        let id = UUID().uuidString
+        let req = ButlerRequest.trans(id: id, ask: ask, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        waits[id] = Wait()
+        defer { waits[id] = nil }
+        var files: [String: Data] = [:]
+        if ask.mode != .text, let photo { files["\(MirrorFolder.attachName)/\(id.prefix(8)).jpg"] = photo }
+        switch await app.butler.sendTrans(req, files: files) {
+        case .sent(true): break
+        case .sent(false), .noPair: throw TransError.away
+        case .failed(let why): throw TransError.said(why)
+        }
+        let t0 = Date()
+        while true {
+            try await Task.sleep(nanoseconds: 150_000_000)
+            let w = waits[id] ?? Wait()
+            if let r = w.result { return try r.translation() }
+            let s = Date().timeIntervalSince(t0)
+            if !w.got && s > TransRoad.butlerGot { throw TransError.away }
+            if s > TransRoad.butlerWait(ask.mode) { throw TransError.late }
+        }
+    }
+
+    /// 信箱来的：要通行证的归 ClaudeLine，「收到」记一笔，译文交给等着的那位。等的人走了的（取消、超时）不管
+    func answer(_ r: ButlerResult) {
+        ClaudeLine.shared.answer(r)
+        guard waits[r.id] != nil else { return }
+        if r.stage == "got" { waits[r.id]?.got = true } else { waits[r.id]?.result = r }
+    }
+
+    /// 三、手机自己的系统翻译：一行一行翻，画得回照片
+    private func viaPhone(_ ask: TransAsk) async throws -> TransReply {
+        let photo = ask.mode != .text && !ask.lines.isEmpty
+        let rows = photo ? ask.lines.map(\.text) : ask.text.components(separatedBy: "\n")
+        let work = rows.enumerated().filter { TransText.worth($0.element) }
+        guard !work.isEmpty else { throw TransError.empty }
+        let from = TransDesk.source(rows.joined(separator: "\n"), target: ask.target), to = Locale.Language(identifier: ask.target)
+        switch await LanguageAvailability().status(from: from, to: to) {
+        case .installed: break
+        case .supported: throw TransError.noPack
+        default: throw TransError.said(t("word.noPair"))
+        }
+        let session = TranslationSession(installedSource: from, target: to)
+        let got = try await session.translations(from: work.map { .init(sourceText: $0.element, clientIdentifier: String($0.offset)) })
+        var out = rows
+        for r in got { if let k = r.clientIdentifier.flatMap(Int.init), out.indices.contains(k) { out[k] = r.targetText } }
+        guard photo else { return try TransReply(text: out.joined(separator: "\n")).checked() }
+        let blocks = zip(ask.lines, out).map { TransZh(i: $0.i, zh: $1) }
+        return try TransReply(text: out.joined(separator: "\n"), blocks: blocks).checked()
+    }
+
+    /// 系统翻译要知道原文是什么话：翻成英文的当中文，别的让系统认一下，认不出当英文
+    private static func source(_ s: String, target: String) -> Locale.Language {
+        if target == "en" { return Locale.Language(identifier: "zh-Hans") }
+        let seen = NLLanguageRecognizer.dominantLanguage(for: String(s.prefix(2000)))?.rawValue ?? "en"
+        return Locale.Language(identifier: seen.hasPrefix("zh") ? "en" : seen)
+    }
+
+    /// 提示词：跟大管家那头 prompts/fanyi_*.md 是同一份，开头那行说明去掉
+    private func prompt(_ m: TransMode) throws -> String {
+        if let p = prompts[m] { return p }
+        let b = Bundle.main
+        guard let u = b.url(forResource: m.rawValue, withExtension: "md", subdirectory: "fanyi") ?? b.url(forResource: m.rawValue, withExtension: "md"),
+              let s = try? String(contentsOf: u, encoding: .utf8) else { throw TransError.said("提示词 \(m.rawValue) 没打进包里") }
+        let p = TransAsk.prompt(s)
+        prompts[m] = p
+        return p
+    }
+
+    // ---------------------------------------------------------------- 没翻成
+    private func words(_ e: Error) -> TransTrouble {
+        guard case TransError.blocked(let why) = e else {
+            if case TransError.blank = e { return TransTrouble(words: t("trans.noText")) }
+            if case TransError.said(let s) = e { return TransTrouble(words: s) }
+            return TransTrouble(words: t("trans.down.all"), detail: e.localizedDescription)
+        }
+        let blank = why[.api] == "empty" && (why[.butler] == "empty" || why[.system] == "empty")
+        if blank { return TransTrouble(words: t("trans.noText")) }
+        let key = NetSense.shared.online ? "trans.down.all" : (why[.system] == "nopack" ? "trans.down.noPack" : "trans.down.noNet")
+        let detail = [("Claude", why[.api]), (t("trans.butler"), why[.butler])].compactMap { who, w in w.map { who + "：" + reason($0) } }
+        return TransTrouble(words: t(key), detail: NetSense.shared.online ? detail.joined(separator: " · ") : "")
+    }
+
+    private func reason(_ w: String) -> String {
+        ["quota", "pass", "offline", "late", "empty", "away"].contains(w) ? t("trans.why." + w) : String(w.prefix(60))
+    }
+
+    // ---------------------------------------------------------------- 离线包
+    private static let english = Locale.Language(identifier: "en"), chinese = Locale.Language(identifier: "zh-Hans")
+
+    func checkPack() {
+        Task {
+            let s = await LanguageAvailability().status(from: TransDesk.english, to: TransDesk.chinese)
+            self.pack = s == .supported ? .missing : .ready          // 这台机器压根不支持的也不提
+        }
+    }
+
+    func fetchPack() {
+        guard pack == .missing else { return }
+        pack = .fetching
+        packConfig = TranslationSession.Configuration(source: TransDesk.english, target: TransDesk.chinese)
+    }
+
+    func packRun(_ session: TranslationSession) async {
+        try? await session.prepareTranslation()              // 系统弹它自己的下载提示
+        packConfig = nil
+        checkPack()
+    }
+
+    // ---------------------------------------------------------------- 存
+    private var home: URL? {
+        let fm = FileManager.default
+        let base = demo ? fm.temporaryDirectory : fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        guard let d = base?.appendingPathComponent(demo ? "trans-demo" : "翻译", isDirectory: true) else { return nil }
+        try? fm.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    /// 照片和小图：只在这台手机上，不进 iCloud 备份
+    private var pictures: URL? {
+        guard var d = home?.appendingPathComponent("图", isDirectory: true) else { return nil }
+        if !FileManager.default.fileExists(atPath: d.path) {
+            try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+            var v = URLResourceValues()
+            v.isExcludedFromBackup = true
+            try? d.setResourceValues(v)
+        }
+        return d
+    }
+
+    private func photoName(_ id: UUID) -> String { id.uuidString + ".jpg" }
+    private func thumbName(_ id: UUID) -> String { id.uuidString + "-s.jpg" }
+
+    private func load() {
+        guard shelf == .cold else { return }
+        guard !demo else {
+            shelf = .ready
+            DemoTrans.seed(&book, &dialect, pictures)
+            return
+        }
+        shelf = .loading
+        let b = home?.appendingPathComponent(TransDesk.bookName), d = home?.appendingPathComponent(DialectBook.fileName)
+        io.async {
+            let book = TransDesk.read(b) { j, x in try? j.decode(TransBook.self, from: x) }
+            let words = TransDesk.read(d) { _, x in DialectBook.decode(x) }
+            Task { @MainActor in self.loaded(book, words) }
+        }
+    }
+
+    private static let bookName = "翻过的.json"
+
+    /// 读一份；读得到、解不开的挪到旁边留着，别让新的盖掉
+    nonisolated private static func read<T>(_ u: URL?, _ open: (JSONDecoder, Data) -> T?) -> T? {
+        guard let u, let x = try? Data(contentsOf: u) else { return nil }
+        let j = JSONDecoder()
+        j.dateDecodingStrategy = .iso8601
+        if let v = open(j, x) { return v }
+        let aside = u.deletingPathExtension().appendingPathExtension("坏的.json")
+        try? FileManager.default.removeItem(at: aside)
+        try? FileManager.default.moveItem(at: u, to: aside)
+        return nil
+    }
+
+    private func loaded(_ old: TransBook?, _ words: DialectBook?) {
+        if var b = old {
+            for e in book.entries.reversed() { b.add(e) }
+            book = b
+        }
+        if let w = words { dialect.merge(w) }
+        shelf = .ready
+        sweep()
+        mirrorDialect()
+    }
+
+    /// 存的东西读完了没有（刚打开那几十毫秒）
+    private func ready() async throws {
+        load()
+        while shelf != .ready { try await Task.sleep(nanoseconds: 20_000_000) }
+    }
+
+    private func saveBook() {
+        guard !demo, shelf == .ready, let f = home?.appendingPathComponent(TransDesk.bookName) else { return }
+        let b = book
+        io.async {
+            let e = JSONEncoder()
+            e.dateEncodingStrategy = .iso8601
+            if let d = try? e.encode(b) { try? d.write(to: f, options: .atomic) }
+        }
+    }
+
+    /// 没有哪一条还用着的图：删掉（刚删的条目能撤销，所以等下回打开再扫）
+    private func sweep() {
+        guard !demo, let dir = pictures else { return }
+        let used = book.files
+        io.async {
+            for n in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where !used.contains(n) {
+                try? FileManager.default.removeItem(at: dir.appendingPathComponent(n))
+            }
+        }
+    }
+
+    private func shelve(_ s: TransShot) {
+        guard let dir = pictures else { return }
+        if let d = s.thumb {
+            cache.removeObject(forKey: thumbName(s.id) as NSString)
+            try? d.write(to: dir.appendingPathComponent(thumbName(s.id)), options: .atomic)
+        }
+        if let d = s.jpeg {
+            let u = dir.appendingPathComponent(photoName(s.id))
+            io.async { if !FileManager.default.fileExists(atPath: u.path) { try? d.write(to: u, options: .atomic) } }
+        }
+    }
+
+    private func keep(_ e: TransEntry) {
+        book.add(e)
+        saveBook()
+        guard !e.reply.text.isEmpty else { return }
+        var d = dialect
+        d.touch(e.source, now: Date())
+        if d != dialect { dialect = d; saveDialect(mirror: false) }          // 只是记一笔「刚用过」，不往 iCloud 抄
+    }
+
+    func thumb(_ e: TransEntry) -> UIImage? {
+        guard let n = e.thumb else { return nil }
+        if let i = cache.object(forKey: n as NSString) { return i }
+        guard let u = pictures?.appendingPathComponent(n), let i = UIImage(contentsOfFile: u.path) else { return nil }
+        cache.setObject(i, forKey: n as NSString)
+        return i
+    }
+
+    // ---------------------------------------------------------------- 翻过的
+    /// 点开一条：文字回到那次结果，照片再摆一遍；没翻成的照片接着翻
+    func look(_ e: TransEntry) {
+        guard let n = e.photo else {
+            fresh()
+            draft = e.source
+            shown = e
+            path = []
+            return
+        }
+        guard let u = pictures?.appendingPathComponent(n), let d = try? Data(contentsOf: u), let img = UIImage(data: d), let cg = img.cgImage else {
+            app?.show(t("trans.photoGone"))
+            return
+        }
+        let s = TransShot(id: e.id, picture: img)
+        s.lines = e.lines
+        s.jpeg = d
+        s.cg = cg
+        shot = s
+        path.append(.photo)
+        guard !e.reply.text.isEmpty else {
+            s.thumb = e.thumb.flatMap { pictures?.appendingPathComponent($0) }.flatMap { try? Data(contentsOf: $0) }
+            run(s)
+            return
+        }
+        s.entry = e
+        s.step = .done
+        Task { s.painted = await TransCook.paint(cg, e.lines, e.reply) }
+    }
+
+    func remove(_ e: TransEntry) {
+        book.remove(e.id)
+        saveBook()
+        app?.show(t("trans.deleted"), action: t("toast.undo"), seconds: 5) { [weak self] in
+            self?.book.putBack(e)
+            self?.saveBook()
+            self?.app?.toast = nil
+        }
+    }
+
+    /// 存成便签：只存字（译文、每把刀、原文），进「翻译」夹子。照片不跟着进：便签会抄到 iCloud，照片只留在这一页
+    func note(_ e: TransEntry) {
+        guard let app else { return }
+        if let id = notes[e.id], let n = app.note(id), !n.trashed { app.show(t("trans.savedAlready"), seconds: 2); return }
+        let n = Note()
+        n.markdown = e.markdown(tools: t("trans.tools"), original: t("trans.original"))
+        n.folder = app.folderNamed("翻译")
+        app.context.insert(n)
+        try? app.context.save()
+        app.mirror.saveSoon(n, attachments: app.attachments)
+        notes[e.id] = n.id
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        app.show(t("trans.savedNote"), seconds: 3)
+    }
+
+    func noted(_ e: TransEntry) -> Bool { notes[e.id] != nil }
+
+    /// 译好的那张存相册
+    func album(_ s: TransShot) {
+        guard let app, let d = (s.painted ?? s.picture).jpegData(compressionQuality: 0.92) else { return }
+        BotPictures.keep(data: d, demo: demo, app: app)
+    }
+
+    /// 长按一个英文词 →「加进生词」：走听力那条「不会」
+    func word(_ w: String) { app?.markWord(w, .learning, note: shown?.id ?? shot?.id ?? UUID()) }
+
+    // ---------------------------------------------------------------- 车间方言库
+    private func changeDialect(_ say: String, _ edit: (inout DialectBook) -> Void) {
+        let before = dialect
+        edit(&dialect)
+        saveDialect()
+        app?.show(say, action: t("toast.undo"), seconds: 5) { [weak self] in
+            self?.dialect = before
+            self?.saveDialect()
+            self?.app?.toast = nil
+        }
+    }
+
+    /// 结果底下点「收进方言库」
+    func learn(_ terms: [TransTerm]) {
+        guard let app, let first = terms.first else { return }
+        let say = terms.count == 1 ? app.lang.f("trans.learned", first.from) : app.lang.f("trans.learnedMany", terms.count)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        changeDialect(say) { d in for x in terms { d.put(x.from, x.to, note: x.note ?? "", now: Date()) } }
+    }
+
+    func saveWord(_ old: DialectWord?, _ from: String, _ to: String, _ note: String) {
+        if let old { dialect.edit(old.from, from, to, note: note, now: Date()) } else { dialect.put(from, to, note: note, now: Date()) }
+        saveDialect()
+    }
+
+    func removeWord(_ w: DialectWord) {
+        guard let app else { return }
+        changeDialect(app.lang.f("trans.dialect.removed", w.from)) { $0.remove(w.from, now: Date()) }
+    }
+
+    private func saveDialect(mirror: Bool = true) {
+        if mirror { mirrored = false; mirrorDialect() }
+        guard !demo, shelf == .ready, let f = home?.appendingPathComponent(DialectBook.fileName) else { return }
+        let d = dialect
+        io.async { try? d.encoded().write(to: f, options: .atomic) }
+    }
+
+    /// 跟着 ONE 原有的备份走：镜像文件夹（iCloud 云盘「一叶笺/」）里放一份 车间方言库.json，设置里「从文件夹导入」会读回来
+    private func mirrorDialect() {
+        guard !mirrored, let app, let folder = app.mirror.folder, !dialect.words.isEmpty || !dialect.gone.isEmpty else { return }
+        mirrored = true
+        let d = dialect
+        app.mirror.queue.async { try? folder.fs.write(d.encoded(), to: folder.url(DialectBook.fileName)) }
+    }
+
+    /// 从文件夹导入时读回来的那份
+    func adopt(_ d: DialectBook) {
+        load()
+        dialect.merge(d)
+        saveDialect()
+    }
+}
+
+/// 不占主线程的几件：扶正缩小、认字、画回去
+enum TransCook {
+    struct Photo: @unchecked Sendable { let cg: CGImage; let jpeg: Data; let thumb: Data? }
+    private struct Plate: @unchecked Sendable { let cg: CGImage }
+    private struct Dish: @unchecked Sendable { let image: UIImage? }
+
+    /// 扶正、缩到大脑看图的尺寸（长边 2576），压成 JPEG；顺手出一张小图
+    static func photo(_ img: UIImage) async -> Photo? {
+        await Task.detached(priority: .userInitiated) { () -> Photo? in
+            let (w, h) = BrainImage.resizedSize(Int((img.size.width * img.scale).rounded()), Int((img.size.height * img.scale).rounded()))
+            guard w > 0, h > 0 else { return nil }
+            let big = draw(img, CGSize(width: w, height: h))
+            guard let cg = big.cgImage, let jpeg = big.jpegData(compressionQuality: 0.85) else { return nil }
+            let k = 180 / CGFloat(min(w, h))
+            let small = draw(big, CGSize(width: (CGFloat(w) * k).rounded(), height: (CGFloat(h) * k).rounded()))
+            return Photo(cg: cg, jpeg: jpeg, thumb: small.jpegData(compressionQuality: 0.8))
+        }.value
+    }
+
+    /// 相册里挑的：按大脑看图的尺寸直接解出来（几千万像素的不整张摊开），顺手扶正
+    static func open(_ data: Data) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) { () -> Dish in
+            guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+                  let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                        kCGImageSourceCreateThumbnailWithTransform: true,
+                                                                        kCGImageSourceShouldCacheImmediately: true,
+                                                                        kCGImageSourceThumbnailMaxPixelSize: BrainImage.edge * 2] as CFDictionary)
+            else { return Dish(image: nil) }
+            return Dish(image: UIImage(cgImage: cg))
+        }.value.image
+    }
+
+    private static func draw(_ img: UIImage, _ size: CGSize) -> UIImage {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        f.opaque = true
+        f.preferredRange = .standard
+        return UIGraphicsImageRenderer(size: size, format: f).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+    }
+
+    static func lines(_ cg: CGImage) async -> [TransLine] {
+        let p = Plate(cg: cg)
+        return await Task.detached(priority: .userInitiated) { (try? await VisionOCR.lines(p.cg)) ?? [] }.value
+    }
+
+    static func paint(_ cg: CGImage, _ lines: [TransLine], _ reply: TransReply) async -> UIImage? {
+        let p = Plate(cg: cg)
+        let d = await Task.detached(priority: .userInitiated) { Dish(image: TransPainter.paint(p.cg, lines: lines, reply: reply).map { UIImage(cgImage: $0) }) }.value
+        return d.image
+    }
+}

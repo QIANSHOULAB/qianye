@@ -95,6 +95,8 @@ final class AppModel {
         ShutongModel.shared.app = self                      // 136 书童
         BotsModel.shared.app = self                         // 250 机器人
         LibraryModel.shared.app = self                      // 258 灵感库
+        TransDesk.shared.app = self                         // 388 翻译
+        ClaudeLine.shared.app = self                        // 388 直连 Claude 的那根线
         ShutongTalker.shared.app = self                     // 137 书童开口说
         EarDiagSender.shared.app = self                     // 170 说话出错、界面卡：诊断寄给大管家
         HangProbe.shared.start()                            // 287：UI 测试里主线程卡死时记下卡在哪（只认 YIYE_HANG287）
