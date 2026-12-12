@@ -23,6 +23,10 @@ entry = {
     "minOSVersion": "26.0",
 }
 app["versions"] = [entry] + [x for x in app.get("versions", []) if x.get("version") != v]
+# 隐私说明照 project.yml 抄：改了那几句不用再记着来源里也改（388：包发出去了，卡在源里还是旧话，SideStore 看不到新版）。
+# 跟包里的对不对得上，check_source.py 照样核
+said = {k: json.loads(x) if x[:1] == '"' else x for k, x in re.findall(r"^\s+(NS\w+UsageDescription):\s*(.+?)\s*$", proj, re.M)}
+if said: app["appPermissions"]["privacy"] = said
 # 老版 AltStore / SideStore 认的旧字段，一起写上
 app.update({"version": v, "versionDate": today, "versionDescription": notes, "downloadURL": url, "size": size})
 p.write_text(json.dumps(src, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
