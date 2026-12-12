@@ -83,7 +83,7 @@ jobs:
         run: bash ios/tools/shots.sh "$SIM_UDID" build/Build/Products/Debug-iphonesimulator/Yiye.app ios/shots
 
       - name: 截图提交回仓库
-        if: always()
+        if: ${{ !cancelled() }}          # 被新的一趟顶掉的不提交半截截图；测试红了照样提交
         run: |
           mkdir -p ios/shots
           ls ios/shots/*/*.jpg >/dev/null 2>&1 || { echo "没有截图，不提交"; exit 0; }
@@ -101,9 +101,15 @@ jobs:
           git add ios/shots
           if git diff --cached --quiet; then echo "截图没变"; exit 0; fi
           git commit -q -m "iOS 截图：${GITHUB_SHA::7} [skip ci]"
+          # 推不上（别人先推了）：拿最新的 main，只把 ios/shots 整个换成这一趟的，别的文件一个字不动。
+          # 不用 rebase：两边都改过、删过同名截图会冲突（12-12 撞过）
+          mine=$(git rev-parse HEAD)
           for i in 1 2 3 4 5; do
-            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            git push -q origin HEAD:main && exit 0
             sleep 6
+            git fetch -q origin main && git reset -q --hard origin/main && git rm -rq --ignore-unmatch ios/shots && git checkout -q "$mine" -- ios/shots || continue
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -q -C "$mine"
           done
           exit 1
 
