@@ -84,8 +84,13 @@ struct PlaylistScreen: View {
             }
         }
         .background(DeskBackground().ignoresSafeArea())
-        .sheet(item: $textFor) { tr in
-            TextSheet(track: tr, tracks: tracks).presentationDetents([.medium, .large])
+        // 381：用 isPresented 不用 item，换篇（textFor 换成另一篇）时 sheet 不闪、不重新弹，高度不变
+        .sheet(isPresented: Binding(get: { textFor != nil }, set: { if !$0 { textFor = nil } })) {
+            if let tr = textFor {
+                TextSheet(track: tr, tracks: tracks, onSwitch: { textFor = $0 })
+                    .id(tr.id)
+                    .presentationDetents([.medium, .large])
+            }
         }
         .onAppear(perform: begin)
         .onChange(of: tracks) { _, new in player.refresh(new) }      // 144：循环到一半来了新稿子，排进去（亮着的话）
@@ -426,9 +431,13 @@ struct PlayerBar: View {
 struct TextSheet: View {
     let track: Track
     let tracks: [Track]
+    /// 381：播放器换到下一篇时，开着的正是刚才在放的那篇，就换成新的那篇
+    var onSwitch: (Track) -> Void = { _ in }
     @Environment(AppModel.self) private var app
     private var player: AudioPlayback { AudioPlayback.shared }
     private var t: Lang { app.lang }
+    /// 381：换篇时卡片开着，先欠着，卡片一关再换
+    @State private var owed = false
 
     /// 222：点中的词或整句（卡片开着）
     @State private var pick: TextPick?
@@ -486,6 +495,8 @@ struct TextSheet: View {
         .background(PaperBackground().ignoresSafeArea())
         .translationTask(translator.config) { [translator = self.translator] session in await translator.run(session) }
         .onChange(of: app.shelf.version) { _, _ in refreshPick() }
+        .onChange(of: player.track) { old, new in followTrack(old, new) }
+        .onChange(of: pick == nil) { _, closed in if closed && owed { switchNow() } }
         .onAppear(perform: demoPick)
         .onDisappear { translator.cancel() }
     }
@@ -643,6 +654,19 @@ struct TextSheet: View {
             p.butler = tl.zh
         }
         open(p)
+    }
+
+    /// 381：开着的是刚才在放的那篇、播放器换去了另一篇：跟着换（卡片开着等关）；开着别的篇就不动
+    private func followTrack(_ old: Track?, _ new: Track?) {
+        guard let old, let new, old.note == track.note, old.path == track.path,
+              new.note != old.note || new.path != old.path else { return }
+        if pick != nil { owed = true } else { switchNow() }
+    }
+
+    private func switchNow() {
+        owed = false
+        guard player.playlist || player.current != nil, let cur = player.track else { return }
+        if cur.note != track.note || cur.path != track.path { onSwitch(cur) }
     }
 
     private func close() {
