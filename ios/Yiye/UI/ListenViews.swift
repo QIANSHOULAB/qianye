@@ -16,6 +16,8 @@ struct PlaylistScreen: View {
     @Query(filter: #Predicate<Note> { $0.trashed == false }, sort: \Note.createdAt, order: .reverse)
     private var everything: [Note]
     @State private var textFor: Track?
+    /// 382：原文页一打开就是全屏；他拉成半屏以后换篇还是半屏，关掉再开回到全屏
+    @State private var textDetent: PresentationDetent = .large
     @State private var began = false
     /// 小耳机收全（112）：听力不管哪条路进来都在，加上 Song 自己点小耳机放进来的普通便签。条件放在代码里（查询里写太复杂，编译器吃不下）
     private var notes: [Note] { everything.filter { ListenRule.inPlaylist(kind: $0.kind, inListen: $0.inListen, trashed: $0.trashed) } }
@@ -85,11 +87,12 @@ struct PlaylistScreen: View {
         }
         .background(DeskBackground().ignoresSafeArea())
         // 381：用 isPresented 不用 item，换篇（textFor 换成另一篇）时 sheet 不闪、不重新弹，高度不变
-        .sheet(isPresented: Binding(get: { textFor != nil }, set: { if !$0 { textFor = nil } })) {
+        .sheet(isPresented: Binding(get: { textFor != nil }, set: { if !$0 { textFor = nil } }),
+               onDismiss: { textDetent = .large }) {
             if let tr = textFor {
                 TextSheet(track: tr, tracks: tracks, onSwitch: { textFor = $0 })
                     .id(tr.id)
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents([.medium, .large], selection: $textDetent)
             }
         }
         .onAppear(perform: begin)

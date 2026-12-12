@@ -127,6 +127,10 @@ final class ListenTextTests: XCTestCase {
         launch()
         let b = app.buttons["listen.sheetPlay"]
         check(b.waitForExistence(timeout: 10), "353-01-没有播放钮", "底下那排没有播放/暂停")
+        // 382：一打开就是全屏（标题贴着屏幕上头）
+        let title = app.staticTexts["listen.sheetTitle"]
+        let screen = app.windows.firstMatch.frame.height
+        check(title.waitForExistence(timeout: 5) && title.frame.minY < screen * 0.25, "382-01-不是全屏", "原文页一打开应该是全屏：标题在 \(title.frame.minY) / \(screen)")
         check(b.label == "Pause", "353-02-放着没显示暂停", "在放的这篇应该显示暂停：\(b.label)")
         shot("353-原文页底栏")
         b.tap()
@@ -140,6 +144,12 @@ final class ListenTextTests: XCTestCase {
         b.tap()
         b.tap()
         check(loop.value as? String == "on", "353-07-暂停后循环没了", "暂停再播放，单句循环还应锁着")
+        // 382：往下拉还能停在半屏
+        let grab = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        grab.press(forDuration: 0.05, thenDragTo: grab.withOffset(CGVector(dx: 0, dy: screen * 0.4)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
+        shot("382-拉成半屏")
+        check(title.exists && title.frame.minY > screen * 0.35, "382-02-拉不成半屏", "往下拉应该停在半屏：标题在 \(title.frame.minY) / \(screen)")
     }
 
     /// 卡片会盖住它下面的句子：挑一句没被卡片盖住的（不是 avoid 那句），回它开头那个词上的一点
