@@ -222,7 +222,7 @@ final class ClaudeRelay388Tests: XCTestCase {
     func testDefaultModels() {
         let m = TransModels()
         XCTAssertEqual(m.of(.text), ClaudeModel(model: "claude-sonnet-5-5", effort: "low"))
-        XCTAssertEqual(m.of(.photo), ClaudeModel(model: "claude-opus-5-5", effort: "medium"))
+        XCTAssertEqual(m.of(.photo), ClaudeModel(model: "claude-sonnet-5-5", effort: "low"))
         XCTAssertEqual(m.of(.cnc), m.of(.photo))
         XCTAssertEqual(TransModels(["text_model": " ", "text_effort": "high"]).text, ClaudeModel(model: "claude-sonnet-5-5", effort: "high"))
     }

@@ -411,14 +411,15 @@ final class Trans388Tests: XCTestCase {
         XCTAssertGreaterThan(TransInk.sample(dark, TransSpot(x: 5, y: 5, w: 30, h: 10)).ink.luma, 200)
     }
 
-    /// 点开一把刀，给他看原文里是哪几行
-    func testOrigins() {
+    /// 原文哪几行说的是这把刀
+    func testMentioned() {
         let lines = ["O1234 (BRACKET LH OP10)", "T5 M06 (12MM EM ROUGH OD)", "G54 G90 G0 X-25.0", " T08 M06 (8.5 DRILL ID) ", "T0505 (RGH OD)", "FACE MILL 63", "T55 TAP"]
-        XCTAssertEqual(TransTool(tool: "T5", what: "x").origins(in: lines), ["T5 M06 (12MM EM ROUGH OD)", "T0505 (RGH OD)"])
-        XCTAssertEqual(TransTool(tool: "t8", what: "x").origins(in: lines), ["T08 M06 (8.5 DRILL ID)"])
-        XCTAssertEqual(TransTool(tool: "Face mill", what: "x").origins(in: lines), ["FACE MILL 63"])
-        XCTAssertEqual(TransTool(tool: "", what: "x").origins(in: lines), [])
-        XCTAssertEqual(TransTool(tool: "T9", what: "x").origins(in: lines), [])
+        func hits(_ tool: String) -> [Int] { lines.indices.filter { TransTool(tool: tool, what: "x").mentioned(in: lines[$0]) } }
+        XCTAssertEqual(hits("T5 端铣刀 12mm"), [1, 4])
+        XCTAssertEqual(hits("t8"), [3])
+        XCTAssertEqual(hits("Face mill"), [5])
+        XCTAssertEqual(hits(""), [])
+        XCTAssertEqual(hits("T9"), [])
     }
 
     func testPlan() {

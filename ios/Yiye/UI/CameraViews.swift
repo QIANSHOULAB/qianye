@@ -6,6 +6,7 @@ import VisionKit
 import Vision
 import CoreImage
 import UniformTypeIdentifiers
+import YiyeKit
 
 // 拍照：VisionKit 文档相机（找纸边、拉正）。iOS 26 上有它拍完就闪退的报告：
 // 打开前记一笔，正常关掉再划掉；下次启动发现那一笔还在（多半闪退了），以后就换成自己做的相机 + Vision 找边拉正。
@@ -93,8 +94,11 @@ struct FallbackCamera: UIViewControllerRepresentable {
     let done: (UIImage?) -> Void
     /// 388 翻译：整张照片原样交出去（不找纸边、不裁），手机横着拿也转正
     var whole = false
+    /// 截图、UI 测试里没有镜头：摆一张图装作取景，按快门就是它
+    var still: UIImage?
     func makeUIViewController(context: Context) -> FallbackCameraController {
         let c = FallbackCameraController()
+        c.still = still
         c.done = done
         c.whole = whole
         return c
@@ -111,6 +115,9 @@ final class FallbackCameraController: UIViewController, AVCapturePhotoCaptureDel
     private let cancel = UIButton(type: .system)
     private var finished = false
     var whole = false
+    var still: UIImage?
+    /// 翻译：翻成哪种话，默认自动，选了一直用，按钮上写着现在是哪种
+    private let tongue = UIButton(type: .system)
     private var turn: AVCaptureDevice.RotationCoordinator?
 
     override func viewDidLoad() {
@@ -137,9 +144,54 @@ final class FallbackCameraController: UIViewController, AVCapturePhotoCaptureDel
             cancel.centerYAnchor.constraint(equalTo: shutter.centerYAnchor),
             cancel.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
         ])
+        if whole { addTongue() }
+        if let still {
+            let v = UIImageView(image: still)
+            v.contentMode = .scaleAspectFit
+            v.frame = view.bounds
+            v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.insertSubview(v, at: 0)
+            return
+        }
         AVCaptureDevice.requestAccess(for: .video) { ok in
             Task { @MainActor in ok ? self.setUp() : self.finish(nil) }
         }
+    }
+
+    private func addTongue() {
+        tongue.showsMenuAsPrimaryAction = true
+        tongue.accessibilityIdentifier = "trans.tongue.pick"
+        tongue.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(tongue)
+        NSLayoutConstraint.activate([
+            tongue.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            tongue.centerYAnchor.constraint(equalTo: shutter.centerYAnchor),
+            tongue.leadingAnchor.constraint(greaterThanOrEqualTo: shutter.trailingAnchor, constant: 12),
+            tongue.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+        sayTongue()
+    }
+
+    private func sayTongue() {
+        let desk = TransDesk.shared, t = AppModel.shared.lang, now = desk.tongue
+        func name(_ c: String) -> String { c == TransTongue.auto ? t.t("trans.tongue.auto") : TransTongue.name(c, zh: t.isZh) }
+        func item(_ c: String) -> UIAction {
+            UIAction(title: name(c), subtitle: c == TransTongue.auto ? t.t("trans.tongue.autoHow") : nil, state: c == now ? .on : .off) { [weak self] _ in
+                desk.tongue = c
+                self?.sayTongue()
+            }
+        }
+        var c = UIButton.Configuration.filled()
+        c.cornerStyle = .capsule
+        c.baseBackgroundColor = UIColor.white.withAlphaComponent(now == TransTongue.auto ? 0.2 : 0.92)
+        c.baseForegroundColor = now == TransTongue.auto ? .white : .black
+        c.image = UIImage(systemName: "translate", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .semibold))
+        c.imagePadding = 5
+        c.attributedTitle = AttributedString(name(now), attributes: AttributeContainer([.font: UIFont.systemFont(ofSize: 15, weight: .semibold)]))
+        c.titleLineBreakMode = .byTruncatingTail
+        tongue.configuration = c
+        tongue.accessibilityLabel = t.t("trans.tongue.pick") + " · " + name(now)
+        tongue.menu = UIMenu(title: t.t("trans.tongue.pick"), children: [item(TransTongue.auto), UIMenu(options: .displayInline, children: TransTongue.choices.map(item))])
     }
 
     override func viewDidLayoutSubviews() {
@@ -165,6 +217,7 @@ final class FallbackCameraController: UIViewController, AVCapturePhotoCaptureDel
     }
 
     @objc private func shoot() {
+        if let still { finish(still); return }
         guard shutter.isEnabled, !whole || session.isRunning else { return }
         shutter.isEnabled = false
         if let a = turn?.videoRotationAngleForHorizonLevelCapture, let c = output.connection(with: .video), c.isVideoRotationAngleSupported(a) { c.videoRotationAngle = a }

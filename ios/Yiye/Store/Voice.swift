@@ -20,7 +20,17 @@ final class VoiceRecorder {
     /// 一句状态：第一次下载语音模型、这回只录音……
     var note: String?
 
-    var text: String { VoiceText.join(finals + [volatile]) }
+    var text: String { TransHeard.pick(heard)?.text ?? VoiceText.join(finals + [volatile]) }
+
+    /// 403 翻译：同一段话另一种语言也听一遍（中英两路），每路带着把握，听把握大的那路。「录一段」不用，照旧一路
+    private struct Ear { var lang = "", finals: [String] = [], volatile = "", sum = 0.0, count = 0, now: (sum: Double, count: Int) = (0, 0) }
+    private var ears: [Ear] = []
+    private var heard: [TransHeard] {
+        ears.map { e in
+            let n = e.count + e.now.count
+            return TransHeard(lang: e.lang, text: VoiceText.join(e.finals + [e.volatile]), sure: n > 0 ? (e.sum + e.now.sum) / Double(n) : nil)
+        }
+    }
 
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("yiye-rec-\(UUID().uuidString).m4a")
 
@@ -29,7 +39,7 @@ final class VoiceRecorder {
     @ObservationIgnored private var analyzer: SpeechAnalyzer?
     @ObservationIgnored private var feed: AsyncStream<AnalyzerInput>.Continuation?
     @ObservationIgnored private var analyzeTask: Task<CMTime?, Never>?
-    @ObservationIgnored private var resultsTask: Task<Void, Never>?
+    @ObservationIgnored private var resultsTasks: [Task<Void, Never>] = []
     @ObservationIgnored private var clockTask: Task<Void, Never>?
     @ObservationIgnored private var startedAt: Date?
 
@@ -41,7 +51,7 @@ final class VoiceRecorder {
         phase = .recording
     }
 
-    func start(languageID: String, t: Lang) async {
+    func start(languageID: String, also: String? = nil, t: Lang) async {
         guard phase == .idle else { return }
         phase = .preparing
         guard await AVAudioApplication.requestRecordPermission() else { phase = .denied; return }
@@ -50,20 +60,27 @@ final class VoiceRecorder {
         }
 
         // 认字的模块（不行就只录音）
-        var module: (any SpeechModule)?
+        var modules: [any SpeechModule] = []
         var format: AVAudioFormat?
         if auth == .authorized || auth == .notDetermined {
-            module = await Self.makeModule(Locale(identifier: languageID))
-            if let m = module {
+            if let m = await Self.makeModule(Locale(identifier: languageID), sure: also != nil) {
                 do {
-                    if let req = try await AssetInventory.assetInstallationRequest(supporting: [m]) {
-                        note = t.t("voice.model")
-                        try await req.downloadAndInstall()
-                        note = nil
+                    modules = [m]
+                    try await fetch(modules, t)
+                    if let also, let m2 = await Self.makeModule(Locale(identifier: also), sure: true) {
+                        do {
+                            try await fetch([m2], t)
+                            modules.append(m2)
+                        } catch { note = nil }                        // 第二种语言的包没下来：先听一种
                     }
-                    format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [m])
+                    format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: modules)
+                    if format == nil, modules.count > 1 {
+                        modules.removeLast()
+                        format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: modules)
+                    }
+                    if modules.count > 1, let also { ears = [Ear(lang: languageID), Ear(lang: also)] }
                 } catch {
-                    module = nil
+                    modules = []
                     note = t.f("voice.noModel", error.localizedDescription)
                 }
             } else {
@@ -88,16 +105,17 @@ final class VoiceRecorder {
             ], commonFormat: .pcmFormatFloat32, interleaved: false)
 
             var cont: AsyncStream<AnalyzerInput>.Continuation?
-            if let module, let format {
+            if !modules.isEmpty, let format {
                 let (stream, c) = AsyncStream<AnalyzerInput>.makeStream()
                 cont = c
-                let analyzer = SpeechAnalyzer(modules: [module])
+                let analyzer = SpeechAnalyzer(modules: modules)
                 self.analyzer = analyzer
                 analyzeTask = Task {
                     let last = try? await analyzer.analyzeSequence(stream)
                     return last
                 }
-                resultsTask = Task { [weak self] in await self?.collect(module) }
+                let two = modules.count > 1
+                resultsTasks = modules.enumerated().map { k, m in Task { [weak self] in await self?.collect(m, ear: two ? k : nil) } }
             }
             feed = cont
             let sink = TapSink(file: file, from: inFormat, to: cont == nil ? nil : format, feed: cont) { [weak self] v in
@@ -134,12 +152,41 @@ final class VoiceRecorder {
         if let analyzer, let analyzeTask {
             let last = await analyzeTask.value
             if let last { try? await analyzer.finalizeAndFinish(through: last) } else { await analyzer.cancelAndFinishNow() }
-            await resultsTask?.value
+            for r in resultsTasks { await r.value }
         }
         volatile = ""
         phase = .idle
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        return (url, VoiceText.join(finals), seconds)
+        guard !ears.isEmpty else { return (url, VoiceText.join(finals), seconds) }
+        if let best = TransHeard.pick(heard) { return (url, best.text, seconds) }
+        // 两路一起听什么都没交出来：拿录音照老办法一种一种再听一遍
+        for e in ears { if let s = await Self.reread(url, e.lang), !s.trimmed.isEmpty { return (url, s, seconds) } }
+        return (url, "", seconds)
+    }
+
+    private func fetch(_ m: [any SpeechModule], _ t: Lang) async throws {
+        guard let req = try await AssetInventory.assetInstallationRequest(supporting: m) else { return }
+        note = t.t("voice.model")
+        try await req.downloadAndInstall()
+        note = nil
+    }
+
+    /// 录好的一段从头再听一遍（只听一种语言）
+    private static func reread(_ url: URL, _ lang: String) async -> String? {
+        guard let m = await makeModule(Locale(identifier: lang)), let file = try? AVAudioFile(forReading: url) else { return nil }
+        let analyzer = SpeechAnalyzer(modules: [m])
+        let words = Task { () -> String in
+            var out: [String] = []
+            do {
+                if let m = m as? SpeechTranscriber { for try await r in m.results where r.isFinal { out.append(String(r.text.characters)) } }
+                if let m = m as? DictationTranscriber { for try await r in m.results where r.isFinal { out.append(String(r.text.characters)) } }
+            } catch {}
+            return VoiceText.join(out)
+        }
+        do {
+            if let last = try await analyzer.analyzeSequence(from: file) { try await analyzer.finalizeAndFinish(through: last) } else { await analyzer.cancelAndFinishNow() }
+        } catch { await analyzer.cancelAndFinishNow() }
+        return await words.value
     }
 
     /// 不要了：停下、删掉录音
@@ -148,7 +195,7 @@ final class VoiceRecorder {
         feed?.finish()
         feed = nil
         if let analyzer { Task { await analyzer.cancelAndFinishNow() } }
-        resultsTask?.cancel()
+        resultsTasks.forEach { $0.cancel() }
         try? FileManager.default.removeItem(at: url)
         phase = .idle
     }
@@ -171,28 +218,39 @@ final class VoiceRecorder {
         levels.append(v)
     }
 
-    private func got(_ s: String, final: Bool) {
+    private func got(_ words: AttributedString, final: Bool, ear: Int?) {
+        let s = String(words.characters)
+        if let k = ear {
+            guard ears.indices.contains(k) else { return }
+            var c = (sum: 0.0, count: 0)
+            for r in words.runs { if let p = r.transcriptionConfidence { let n = words[r.range].characters.count; c.sum += p * Double(n); c.count += n } }
+            if final { ears[k].finals.append(s); ears[k].volatile = ""; ears[k].sum += c.sum; ears[k].count += c.count; ears[k].now = (0, 0) } else { ears[k].volatile = s; ears[k].now = c }
+            return
+        }
         if final { finals.append(s); volatile = "" } else { volatile = s }
     }
 
-    private func collect(_ module: any SpeechModule) async {
+    private func collect(_ module: any SpeechModule, ear: Int?) async {
         do {
             if let m = module as? SpeechTranscriber {
-                for try await r in m.results { got(String(r.text.characters), final: r.isFinal) }
+                for try await r in m.results { got(r.text, final: r.isFinal, ear: ear) }
             } else if let m = module as? DictationTranscriber {
-                for try await r in m.results { got(String(r.text.characters), final: r.isFinal) }
+                for try await r in m.results { got(r.text, final: r.isFinal, ear: ear) }
             }
         } catch {
-            note = error.localizedDescription
+            if ear == nil { note = error.localizedDescription }
         }
     }
 
     /// 先用 SpeechTranscriber（新、长段落好），没有就用 DictationTranscriber
-    static func makeModule(_ locale: Locale) async -> (any SpeechModule)? {
+    /// sure：每个字带上把握多大（中英两路一起听，靠它挑）
+    static func makeModule(_ locale: Locale, sure: Bool = false) async -> (any SpeechModule)? {
         if SpeechTranscriber.isAvailable, let loc = await SpeechTranscriber.supportedLocale(equivalentTo: locale) {
+            if sure { return SpeechTranscriber(locale: loc, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [.transcriptionConfidence]) }
             return SpeechTranscriber(locale: loc, preset: .progressiveTranscription)
         }
         if let loc = await DictationTranscriber.supportedLocale(equivalentTo: locale) {
+            if sure { return DictationTranscriber(locale: loc, contentHints: [], transcriptionOptions: [.punctuation], reportingOptions: [.volatileResults], attributeOptions: [.transcriptionConfidence]) }
             return DictationTranscriber(locale: loc, preset: .progressiveLongDictation)
         }
         return nil

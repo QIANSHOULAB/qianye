@@ -482,6 +482,7 @@ trans.addWord	Add to words
 trans.again	Try again
 trans.album	Save to Photos
 trans.album.pick	Choose from Photos
+trans.autoCopied	Copied for you
 trans.badPhoto	Can’t open this one. Try another.
 trans.butler	Butler
 trans.by.api	by Claude
@@ -519,11 +520,13 @@ trans.hush	Stop
 trans.learned	“%@” goes into shop talk
 trans.learnedMany	%lld terms kept
 trans.look	View
+trans.mark.done	done
+trans.mark.failed	failed
+trans.mark.running	translating
+trans.mark.waiting	in line
 trans.mic	Hold to talk
-trans.mic.en	Hears English. Tap for Chinese.
 trans.mic.listening	Go ahead. Let go to translate.
 trans.mic.warming	Warming up…
-trans.mic.zh	Hears Chinese. Tap for English.
 trans.micHint	Hold to talk, let go to translate
 trans.next	Another one
 trans.noText	Not a word on this one.
@@ -535,21 +538,27 @@ trans.pack.get	Get
 trans.paste	Paste
 trans.photo	Photo
 trans.photo.hint	Hold the photo for the original. Tap a line for more.
+trans.photo.hintTools	Tap a label on the photo to see that tool.
 trans.photoDone	Your photo’s translated
 trans.photoGone	That photo is gone
 trans.placeholder	Can’t read it? Can’t say it? Drop it here.
+trans.plain	Nothing here needs translating.
 trans.savedAlready	Already in the 翻译 folder
 trans.savedNote	Saved in the 翻译 folder
 trans.shootAgain	Take another
 trans.speak	Read aloud
-trans.stopped	Stopped. The photo’s still here.
 trans.terms	New shop talk
 trans.terms.keep	Keep for next time
 trans.terms.kept	Kept
 trans.textDone	Translation’s ready
+trans.thumb	Photo %lld
+trans.tongue.auto	Auto
+trans.tongue.autoHow	Chinese to English, the rest to Chinese
+trans.tongue.pick	Translate into
 trans.tools	What each tool is doing
 trans.wait.api	Claude is on it…
 trans.wait.butler	Claude’s not picking up. Trying the butler…
+trans.wait.line	No. %lld in line. Hang tight.
 trans.wait.photo	Claude is looking…
 trans.wait.reading	Counting the lines…
 trans.wait.system	Nobody’s picking up. iPhone steps in…

@@ -204,22 +204,29 @@ for s in board board-note; do
   fi
   i=$((i+1))
 done
-# 翻译（388）：浅色的在上面那套里，这儿补三张深色（20 秒）。大脑是假的，照片现画
-xcrun simctl ui "$SIM" appearance dark
-dir="$OUT/388-dark"
-rm -rf "$dir"; mkdir -p "$dir"
-i=1
-for s in trans-text trans-photo trans-history; do
+# 翻译（388、403）：深色三张；403 的连拍、机床程序、说一句，浅深各一张（一分钟）。大脑是假的，照片现画
+shot_trans() {                                   # 深浅 文件夹 第几张 界面 [多带的参数]
+  local ap="$1" dir="$OUT/$2" png
+  png="$OUT/$2/$(printf %02d "$3")-$4.png"; local s="$4"; shift 4
+  mkdir -p "$dir"
+  xcrun simctl ui "$SIM" appearance "$ap"
   xcrun simctl terminate "$SIM" "$BID" >/dev/null 2>&1 || true
-  SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$s" -YiyeLang zh-Hans -YiyeAppearance dark \
+  SIMCTL_CHILD_TZ=Asia/Singapore xcrun simctl launch "$SIM" "$BID" -YiyeDemo YES -YiyeScreen "$s" "$@" -YiyeLang zh-Hans -YiyeAppearance "$ap" \
     -AppleLanguages "(zh-Hans)" -AppleLocale "zh_CN" >/dev/null || true
-  sleep 5
-  png="$dir/$(printf %02d $i)-$s.png"
+  sleep 6
   if xcrun simctl io "$SIM" screenshot --type=png "$png" >/dev/null 2>&1; then
     sips --resampleWidth 804 -s format jpeg -s formatOptions 84 "$png" --out "${png%.png}.jpg" >/dev/null && rm "$png"
   else
-    echo "截图失败：$s 388"; fail=1
+    echo "截图失败：$s $ap"; fail=1
   fi
-  i=$((i+1))
+}
+rm -rf "$OUT/388-dark" "$OUT/403"
+shot_trans dark 388-dark 1 trans-text
+shot_trans dark 388-dark 2 trans-photo
+shot_trans dark 388-dark 3 trans-history
+for ap in light dark; do
+  shot_trans "$ap" "403/$ap" 1 trans-queue
+  shot_trans "$ap" "403/$ap" 2 trans-cnc -YiyeTransPage screen
+  shot_trans "$ap" "403/$ap" 3 trans-speak
 done
 exit $fail

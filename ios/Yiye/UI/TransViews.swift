@@ -172,9 +172,10 @@ struct TransHome: View {
                 if let road = d.road {
                     TransWaiting(road: road)
                 } else if let e = d.shown {
+                    TransTongueLine(entry: e).padding(.bottom, 6)
                     TransTextBox(text: .constant(e.reply.text), name: "trans.result", size: TransType.big(app), weight: .medium, menu: t.t("trans.addWord"))
                     TransActions(entry: e, again: { d.go() })
-                    TransToolsBlock(tools: e.reply.cnc, lines: e.source.components(separatedBy: "\n")).id(e.id)
+                    TransToolsBlock(tools: e.reply.cnc).id(e.id)
                     TransTermsBlock(terms: e.reply.terms).id(e.id)
                 } else if let x = d.trouble {
                     TransTroubleLines(trouble: x)
@@ -217,6 +218,9 @@ struct TransWaiting: View {
 /// 没翻成：一句话，底下小字写两条路各卡在哪
 struct TransTroubleLines: View {
     let trouble: TransTrouble
+    /// 照片那页：底下的主按钮是「再拍一张」，再翻一次就放在这句话底下
+    var again: (() -> Void)?
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -227,9 +231,30 @@ struct TransTroubleLines: View {
             if !trouble.detail.isEmpty {
                 Text(trouble.detail).font(.system(size: 13)).foregroundStyle(Color(Ink.text3))
             }
+            if let again, !trouble.settled {
+                Button(app.lang.t("trans.again"), action: again)
+                    .buttonStyle(TransMainStyle(quiet: true))
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("trans.retry")
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 翻成了平时不翻的那种话（说了一句「翻成印尼语」、相机上选的）：译文上头一行小字
+struct TransTongueLine: View {
+    let entry: TransEntry
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let c = entry.tongue {
+            Text("→ " + TransTongue.name(c, zh: app.lang.isZh))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color(Ink.text3))
+                .accessibilityIdentifier("trans.tongue")
+        }
     }
 }
 
@@ -242,10 +267,24 @@ struct TransActions: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let d = TransDesk.shared, voice = TransVoice.shared, text = entry.reply.text
-        HStack(spacing: 0) {
+        let d = TransDesk.shared
+        VStack(alignment: .leading, spacing: 0) {
+            row(d)
+            if d.copied == entry.id {
+                Text(app.lang.t("trans.autoCopied"))
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color(Ink.text3))
+                    .accessibilityIdentifier("trans.autoCopied")
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private func row(_ d: TransDesk) -> some View {
+        let voice = TransVoice.shared, text = entry.reply.text
+        return HStack(spacing: 0) {
             icon("doc.on.doc", "trans.copy") { d.copy(text) }
-            icon(voice.saying == text ? "stop.fill" : "speaker.wave.2", voice.saying == text ? "trans.hush" : "trans.speak") { voice.toggle(text, app: app) }
+            icon(voice.saying == text ? "stop.fill" : "speaker.wave.2", voice.saying == text ? "trans.hush" : "trans.speak") { voice.toggle(text, lang: entry.target, app: app) }
             icon(d.noted(entry) ? "checkmark" : "note.text.badge.plus", "trans.note", on: d.noted(entry)) { d.note(entry) }
             if let album { icon("square.and.arrow.down", "trans.album", run: album) }
             Spacer(minLength: 8)
@@ -266,7 +305,6 @@ struct TransActions: View {
             }
         }
         .padding(.leading, -12)                                 // 图标的左边对齐上面的字
-        .padding(.top, 6)
     }
 
     private func icon(_ symbol: String, _ key: String, on: Bool = false, run: @escaping () -> Void) -> some View {
@@ -302,63 +340,45 @@ struct TransHead: View {
     }
 }
 
-/// 「这几把刀在干嘛」：一把刀一行，点开看原来的注释
+/// 一把刀一张卡，照程序里出现的先后：这是什么刀、切哪里、程序里原来的英文
 struct TransToolsBlock: View {
     let tools: [TransTool]
-    let lines: [String]
     @Environment(AppModel.self) private var app
-    @State private var opened: Set<Int> = []
 
     var body: some View {
         if !tools.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                TransHead(text: app.lang.t("trans.tools")).padding(.bottom, 4)
+            VStack(alignment: .leading, spacing: 8) {
+                TransHead(text: app.lang.t("trans.tools")).padding(.bottom, 2)
                 ForEach(tools.indices, id: \.self) { n in
-                    row(n, tools[n])
-                    if n < tools.count - 1 { Rectangle().fill(Color(Ink.rule)).frame(height: 0.5) }
+                    TransToolCard(tool: tools[n])
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(Ink.text).opacity(0.065)) }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("trans.tool.\(n)")
                 }
             }
-            .padding(.top, 26)
+            .padding(.top, 22)
         }
     }
+}
 
-    private func row(_ n: Int, _ x: TransTool) -> some View {
-        let origin = x.origins(in: lines), open = opened.contains(n)
-        return Button {
-            withAnimation(.easeOut(duration: 0.2)) { if open { opened.remove(n) } else { opened.insert(n) } }
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                if !x.tool.isEmpty {
-                    Text(x.tool)
-                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Color(Ink.accent))
-                        .frame(minWidth: 40, alignment: .leading)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(x.what).font(.system(size: 17)).foregroundStyle(Color(Ink.text))
-                    if !x.why.isEmpty { Text(x.why).font(.system(size: 13)).foregroundStyle(Color(Ink.text2)) }
-                    if open {
-                        ForEach(origin.indices, id: \.self) { k in
-                            Text(origin[k]).font(.system(size: 13, design: .monospaced)).foregroundStyle(Color(Ink.text3))
-                        }
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                Spacer(minLength: 4)
-                if !origin.isEmpty {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color(Ink.text3))
-                        .rotationEffect(.degrees(open ? 180 : 0))
-                }
-            }
-            .padding(.vertical, 11)
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-            .contentShape(Rectangle())
+struct TransToolCard: View {
+    let tool: TransTool
+    /// 照片上弹出来的那张（底下列着的不是）：界面测试分得开
+    var popped = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if !tool.tool.isEmpty { Text(tool.tool).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(Ink.accent)) }
+            Text(tool.what)
+                .font(.system(size: 17))
+                .foregroundStyle(Color(Ink.text))
+                .accessibilityIdentifier(popped ? "trans.card.what" : "trans.tool.what")
+            if !tool.why.isEmpty { Text(tool.why).font(.system(size: 13)).foregroundStyle(Color(Ink.text3)) }
         }
-        .buttonStyle(.plain)
-        .allowsHitTesting(!origin.isEmpty)
-        .accessibilityIdentifier("trans.tool.\(n)")
+        .multilineTextAlignment(.leading)
     }
 }
 
@@ -440,17 +460,6 @@ struct TransDock: View {
                     .clipped()
                     .accessibilityHidden(true)
             } else {
-                Button { mic.flip(app) } label: {
-                    Text(mic.lang == "zh-CN" ? "中" : "EN")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color(Ink.text2))
-                        .frame(width: 40, height: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, -5)                          // 挨着话筒：它管的是话筒听哪种话
-                .accessibilityLabel(t.t(mic.lang == "zh-CN" ? "trans.mic.zh" : "trans.mic.en"))
-                .accessibilityIdentifier("trans.mic.lang")
                 TransGrabButtons(camera: $camera, pick: $pick)
                 Spacer(minLength: 8)
                 main(d)
@@ -607,7 +616,7 @@ struct TransGrab: ViewModifier {
 
     /// 按了相机。没给过权限的：提一句，带「去设置」
     @MainActor static func shoot(_ app: AppModel, _ camera: Binding<Bool>) {
-        if app.demo != nil { DemoTrans.snap(); return }
+        if app.demo != nil { if UserDefaults.standard.bool(forKey: "YiyeTransCamera") { camera.wrappedValue = true } else { DemoTrans.snap() }; return }
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .denied, .restricted:
             app.show(app.lang.t("trans.cameraDenied"), action: app.lang.t("voice.openSettings"), seconds: 6) {
@@ -623,7 +632,7 @@ struct TransGrab: ViewModifier {
                 FallbackCamera(done: { img in
                     camera = false
                     if let img { TransDesk.shared.start(img) }
-                }, whole: true)
+                }, whole: true, still: app.demo != nil ? DemoTrans.still : nil)
                 .ignoresSafeArea()
             }
             .onChange(of: pick) { _, item in

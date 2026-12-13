@@ -5,21 +5,19 @@ import YiyeKit
 
 // 388 翻译 · 照片那一页：中文直接画在照片原来那几行上。按住看原文，松手回中文；点一行弹小卡；双指放大。
 // 等大脑的时候，认出来的行从上往下一行行亮。图是 TransPainter 画好的整张，这儿只管摆、翻、点。
+// 403：拍一张排一张，底下一排小图是这一轮拍的，点哪张大图换哪张；程序照片只在换刀那行旁边贴小标签，点了出那把刀。
 
 struct TransPhotoPage: View {
     let shot: TransShot
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var picked: Picked?
     @State private var camera = false
     @State private var pick: PhotosPickerItem?
-    /// 按住看过原文了：那句提示不再出来
-    @AppStorage("yiye.transHeld") private var held = false
 
-    private struct Picked: Equatable { var i: Int; var rect: CGRect }
     private var t: Lang { app.lang }
 
     var body: some View {
+        let d = TransDesk.shared
         VStack(spacing: 0) {
             SmartBar(centerInset: 104) {
                 Button { dismiss() } label: {
@@ -31,38 +29,157 @@ struct TransPhotoPage: View {
             } center: {
                 BarTitle(text: t.t("trans.photo"))
             } right: {
-                Button(t.t("common.close")) { TransDesk.shared.open = false }
+                Button(t.t("common.close")) { d.open = false }
                     .buttonStyle(SmartButtonStyle())
                     .accessibilityIdentifier("trans.close")
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    picture.zIndex(1)
-                    under
-                        .padding(.horizontal, 20)
-                        .padding(.top, 10)
-                        .padding(.bottom, 24)
-                }
-            }
-            .scrollBounceBehavior(.basedOnSize)
+            TransShotView(shot: shot).id(shot.id)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { dock }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if d.roll.count > 1 { TransStrip() }
+                HStack(spacing: 0) {
+                    TransGrabButtons(camera: $camera, pick: $pick, onlyAlbum: true)
+                    Spacer(minLength: 8)
+                    Button(t.t("trans.shootAgain")) { TransGrab.shoot(app, $camera) }          // 前一张还在翻也能接着拍
+                        .buttonStyle(TransMainStyle())
+                        .accessibilityIdentifier("trans.shootAgain")
+                }
+                .padding(.leading, 8)
+                .padding(.trailing, 14)
+                .padding(.vertical, 6)
+            }
+            .background { TransDockBack() }
+        }
         .modifier(TransGrab(camera: $camera, pick: $pick))
+    }
+}
+
+// ================================================================ 底下那排小图
+/// 这一轮拍的，最新的在最右边；不够一排就靠右摆，拇指近
+private struct TransStrip: View {
+    var body: some View {
+        let d = TransDesk.shared
+        ScrollViewReader { r in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(d.roll.enumerated()), id: \.element.id) { n, s in TransThumb(shot: s, n: n, on: s === d.shot).id(s.id) }
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 10)
+                .padding(.bottom, 4)
+            }
+            .defaultScrollAnchor(.trailing)
+            .onChange(of: d.shot?.id) { _, id in
+                if let id { withAnimation(.easeOut(duration: 0.2)) { r.scrollTo(id) } }
+            }
+        }
+    }
+}
+
+private struct TransThumb: View {
+    let shot: TransShot
+    let n: Int
+    let on: Bool
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Button { TransDesk.shared.show(shot) } label: {
+            ZStack {
+                if let i = shot.small { Image(uiImage: i).resizable().scaledToFill() } else { Color(Ink.btnPressed) }
+                if shot.busy { Color.black.opacity(shot.step == .waiting ? 0.45 : 0.3) }
+                if shot.step == .reading || shot.step == .asking { ProgressView().tint(.white) }
+            }
+            .frame(width: 56, height: 56)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color(Ink.paperEdge), lineWidth: 0.5) }
+            .overlay(alignment: .bottomTrailing) { badge.padding(3) }
+            .padding(3)
+            .overlay { if on { RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(Color(Ink.accent), lineWidth: 2) } }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) { TransDesk.shared.drop(shot) } label: { Label(app.lang.t("trans.delete"), systemImage: "trash") }
+        }
+        .accessibilityLabel(app.lang.f("trans.thumb", n + 1) + " · " + app.lang.t(mark))
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("trans.thumb.\(n)")
+    }
+
+    /// 右下角的小记号：排队是钟，好了是勾，没翻成是叹号；正在翻的中间转圈
+    @ViewBuilder private var badge: some View {
+        switch shot.step {
+        case .waiting: sign("clock.fill", .white, .black.opacity(0.55))
+        case .reading, .asking: EmptyView()
+        case .done: sign("checkmark.circle.fill", .white, TransMainStyle.deep)
+        case .failed: sign("exclamationmark.circle.fill", .white, Color(Ink.danger))
+        }
+    }
+
+    private func sign(_ name: String, _ a: Color, _ b: Color) -> some View {
+        Image(systemName: name).font(.system(size: 16, weight: .semibold)).symbolRenderingMode(.palette).foregroundStyle(a, b)
+    }
+
+    private var mark: String {
+        switch shot.step {
+        case .waiting: return "trans.mark.waiting"
+        case .reading, .asking: return "trans.mark.running"
+        case .done: return "trans.mark.done"
+        case .failed: return "trans.mark.failed"
+        }
+    }
+}
+
+// ================================================================ 大图和它底下的
+private struct TransShotView: View {
+    let shot: TransShot
+    @Environment(AppModel.self) private var app
+    @State private var picked: Picked?
+    /// 按住看过原文了：那句提示不再出来
+    @AppStorage("yiye.transHeld") private var held = false
+
+    private struct Picked: Equatable { var i: Int; var rect: CGRect }
+    private var t: Lang { app.lang }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                picture.zIndex(1)
+                under
+                    .padding(.horizontal, 20)
+                    .padding(.top, 10)
+                    .padding(.bottom, 24)
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
     // ------------------------------------------------ 照片
     private var picture: some View {
-        TransPicture(before: shot.picture, after: shot.painted, lines: shot.lines, waiting: shot.step == .asking, calm: app.demo != nil, picked: picked?.i,
-                     say: { l in (shot.entry?.reply.line(l.i)?.zh).map { $0 + "。" + l.text } ?? l.text },
+        TransPicture(before: shot.face, after: shot.painted, lines: shot.lines, tags: shot.tags, waiting: shot.step == .asking, calm: app.demo != nil, picked: picked?.i,
+                     say: { l in say(l) },
                      hold: { on in
                          if on { drop(); if app.demo == nil { held = true } }
                      },
                      tap: { i, rect in
                          withAnimation(.easeOut(duration: 0.15)) {
-                             picked = i.flatMap { n in shot.entry == nil || picked?.i == n ? nil : Picked(i: n, rect: rect) }
+                             picked = i.flatMap { n in picked?.i == n || !answers(n) ? nil : Picked(i: n, rect: rect) }
                          }
                      })
             .overlay { card }
+    }
+
+    private func say(_ l: TransLine) -> String {
+        guard let r = shot.entry?.reply else { return l.text }
+        if r.tagged { return r.tool(line: l.i, text: l.text).map { $0.tool + "。" + $0.what } ?? l.text }
+        return (r.line(l.i)?.zh).map { $0 + "。" + l.text } ?? l.text
+    }
+
+    /// 点这一行有没有东西好看。程序照片上只有说到刀的行有，坐标、主轴那些点了没反应
+    private func answers(_ i: Int) -> Bool {
+        guard let r = shot.entry?.reply, let l = shot.lines.first(where: { $0.i == i }) else { return false }
+        return !r.tagged || r.tool(line: i, text: l.text) != nil
     }
 
     private func drop() {
@@ -76,7 +193,13 @@ struct TransPhotoPage: View {
                 let low = p.rect.midY > g.size.height * 0.55
                 VStack(spacing: 0) {
                     if low { Spacer(minLength: 0) }
-                    TransLineCard(line: line, zh: shot.entry?.reply.line(p.i))
+                    Group {
+                        if let r = shot.entry?.reply, r.tagged, let tool = r.tool(line: p.i, text: line.text) {
+                            TransToolCard(tool: tool, popped: true).modifier(TransCardFace())
+                        } else {
+                            TransLineCard(line: line, zh: shot.entry?.reply.line(p.i))
+                        }
+                    }
                     if !low { Spacer(minLength: 0) }
                 }
                 .frame(maxWidth: .infinity)
@@ -90,7 +213,15 @@ struct TransPhotoPage: View {
     // ------------------------------------------------ 照片底下
     @ViewBuilder private var under: some View {
         let d = TransDesk.shared
-        if shot.step == .reading {
+        if shot.step == .waiting {
+            HStack(spacing: 10) {
+                Image(systemName: "clock").font(.system(size: 15)).foregroundStyle(Color(Ink.text3))
+                Text(t.f("trans.wait.line", d.place(shot))).font(.system(size: 15)).foregroundStyle(Color(Ink.text2))
+            }
+            .frame(minHeight: 32)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("trans.queued")
+        } else if shot.step == .reading {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
                 Text(t.t("trans.wait.reading")).font(.system(size: 15)).foregroundStyle(Color(Ink.text2))
@@ -99,16 +230,17 @@ struct TransPhotoPage: View {
         } else if shot.step == .asking {
             TransWaiting(road: shot.road ?? .api, photo: true)
         } else if let x = shot.trouble {
-            TransTroubleLines(trouble: x)
+            TransTroubleLines(trouble: x, again: { d.retry(shot) })
         } else if let e = shot.entry {
             VStack(alignment: .leading, spacing: 0) {
+                TransTongueLine(entry: e)
                 TransActions(entry: e, album: { d.album(shot) }, again: { d.retry(shot) })
                 if !held && !e.reply.blocks.isEmpty {
-                    Text(t.t("trans.photo.hint")).font(.system(size: 13)).foregroundStyle(Color(Ink.text3)).padding(.top, 2)
+                    Text(t.t(e.reply.tagged ? "trans.photo.hintTools" : "trans.photo.hint")).font(.system(size: 13)).foregroundStyle(Color(Ink.text3)).padding(.top, 2)
                 }
-                TransToolsBlock(tools: e.reply.cnc, lines: e.lines.map(\.text))
+                TransToolsBlock(tools: e.reply.cnc)
                 TransTermsBlock(terms: e.reply.terms)
-                if e.by == .system && !e.reply.blocks.isEmpty { pairs(e) } else { whole(e) }
+                if e.reply.tagged { EmptyView() } else if e.by == .system && !e.reply.blocks.isEmpty { pairs(e) } else { whole(e) }
             }
         }
     }
@@ -137,31 +269,6 @@ struct TransPhotoPage: View {
         .padding(.top, 26)
     }
 
-    // ------------------------------------------------ 底下那一排
-    private var dock: some View {
-        let d = TransDesk.shared
-        return HStack(spacing: 0) {
-            TransGrabButtons(camera: $camera, pick: $pick, onlyAlbum: shot.step == .done)
-            Spacer(minLength: 8)
-            if shot.busy {
-                Button(t.t("common.cancel")) { d.cancel(shot) }
-                    .buttonStyle(TransMainStyle(quiet: true))
-                    .accessibilityIdentifier("trans.cancel")
-            } else if shot.trouble != nil {
-                Button(t.t("trans.again")) { d.retry(shot) }
-                    .buttonStyle(TransMainStyle())
-                    .accessibilityIdentifier("trans.retry")
-            } else {
-                Button(t.t("trans.shootAgain")) { TransGrab.shoot(app, $camera) }
-                    .buttonStyle(TransMainStyle())
-                    .accessibilityIdentifier("trans.shootAgain")
-            }
-        }
-        .padding(.leading, 8)
-        .padding(.trailing, 14)
-        .padding(.vertical, 6)
-        .background { TransDockBack() }
-    }
 }
 
 /// 点一行弹的小卡：原文、中文、一句白话
@@ -186,14 +293,22 @@ struct TransLineCard: View {
                 }
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(14)
-        .frame(maxWidth: 420, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(Ink.paper))
-                .shadow(color: Color.black.opacity(0.22), radius: 12, x: 0, y: 4)
-        }
-        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(Ink.paperEdge), lineWidth: 0.75) }
+        .modifier(TransCardFace())
+    }
+}
+
+/// 浮在照片上的小卡长什么样
+struct TransCardFace: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(14)
+            .frame(maxWidth: 420, alignment: .leading)
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(Ink.paper))
+                    .shadow(color: Color.black.opacity(0.22), radius: 12, x: 0, y: 4)
+            }
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(Ink.paperEdge), lineWidth: 0.75) }
     }
 }
 
@@ -202,6 +317,8 @@ struct TransPicture: UIViewRepresentable {
     let before: UIImage
     let after: UIImage?
     let lines: [TransLine]
+    /// 程序照片上的小标签（after 那张图的像素）
+    let tags: [TransTag]
     /// 在等大脑：一行行亮
     let waiting: Bool
     /// 截图、UI 测试：不放循环的动画
@@ -220,7 +337,7 @@ struct TransPicture: UIViewRepresentable {
         v.hold = hold
         v.pick = tap
         v.show(before, lines)
-        v.cover(after)
+        v.cover(after, tags)
         v.wait(waiting)
         v.mark(picked)
     }
@@ -245,6 +362,7 @@ final class TransPictureView: UIScrollView, UIScrollViewDelegate {
     private let glow = CALayer()
     private let ring = CALayer()
     private var lines: [TransLine] = []
+    private var tags: [TransTag] = []
     private var waiting = false
     private var marked: Int?
     private var laid = CGSize.zero
@@ -283,8 +401,10 @@ final class TransPictureView: UIScrollView, UIScrollViewDelegate {
     }
 
     /// 画好的那张盖上去：刚等来的从上往下揭开，翻旧账的直接摆
-    func cover(_ img: UIImage?) {
+    func cover(_ img: UIImage?, _ marks: [TransTag]) {
         guard over.image !== img else { return }
+        tags = marks
+        defer { names() }                                        // 有译文了：读屏念的也换
         let fresh = over.image == nil && waiting && !calm
         over.image = img
         over.isHidden = img == nil
@@ -344,14 +464,29 @@ final class TransPictureView: UIScrollView, UIScrollViewDelegate {
         }
         light()
         circle()
-        stage.accessibilityElements = lines.map { l in
+        names()
+    }
+
+    /// 读屏、UI 测试认得的：一行一个，小标签也一个一个
+    private func names() {
+        guard laid.width > 1 else { return }
+        func spot(_ id: String, _ say: String, _ r: CGRect) -> UIAccessibilityElement {
             let e = UIAccessibilityElement(accessibilityContainer: stage)
-            e.accessibilityIdentifier = "trans.line.\(l.i)"
-            e.accessibilityLabel = say(l)
+            e.accessibilityIdentifier = id
+            e.accessibilityLabel = say
             e.accessibilityTraits = .button
-            e.accessibilityFrameInContainerSpace = around(l)
+            e.accessibilityFrameInContainerSpace = r
             return e
         }
+        stage.accessibilityElements = lines.map { spot("trans.line.\($0.i)", say($0), around(TransSpot($0, width: Double(laid.width), height: Double(laid.height)))) }
+            + tags.map { spot("trans.tag.\($0.i)", $0.text, around(here($0))) }
+    }
+
+    /// 小标签换成眼前这张图上的尺寸
+    private func here(_ t: TransTag) -> TransSpot {
+        guard let w = over.image?.size.width, w > 0 else { return t.spot }
+        let k = Double(laid.width / w), s = t.spot
+        return TransSpot(x: s.x * k, y: s.y * k, w: s.w * k, h: s.h * k, tilt: s.tilt)
     }
 
     /// 等着的时候从上往下一行行亮过去，慢慢地，循环
@@ -416,9 +551,8 @@ final class TransPictureView: UIScrollView, UIScrollViewDelegate {
         CATransaction.commit()
     }
 
-    /// 这一行的外框（没放大时的坐标）
-    private func around(_ l: TransLine) -> CGRect {
-        let s = TransSpot(l, width: Double(laid.width), height: Double(laid.height))
+    /// 斜着那一条的外框（没放大时的坐标）
+    private func around(_ s: TransSpot) -> CGRect {
         let ps = [s.point(0, 0), s.point(s.w, 0), s.point(0, s.h), s.point(s.w, s.h)]
         let xs = ps.map(\.x), ys = ps.map(\.y)
         let x0 = xs.min() ?? 0, y0 = ys.min() ?? 0
@@ -428,10 +562,15 @@ final class TransPictureView: UIScrollView, UIScrollViewDelegate {
     // ------------------------------------------------ 点、按住、放大
     @objc private func tapped(_ g: UITapGestureRecognizer) {
         guard laid.width > 1 else { return }
-        let p = g.location(in: stage)
-        guard let i = TransPlan.hit(Double(p.x / laid.width), Double(p.y / laid.height), lines: lines, width: Double(laid.width), height: Double(laid.height)),
-              let l = lines.first(where: { $0.i == i }) else { pick(nil, .zero); return }
-        let r = stage.convert(around(l), to: self).offsetBy(dx: -bounds.minX, dy: -bounds.minY)
+        let p = g.location(in: stage), x = Double(p.x / laid.width), y = Double(p.y / laid.height)
+        let spot: TransSpot, i: Int
+        if over.alpha > 0, let img = over.image, let k = TransTag.hit(x, y, tags: tags, width: Double(img.size.width), height: Double(img.size.height)),
+           let t = tags.first(where: { $0.i == k }) {
+            (spot, i) = (here(t), k)
+        } else if let k = TransPlan.hit(x, y, lines: lines, width: Double(laid.width), height: Double(laid.height)), let l = lines.first(where: { $0.i == k }) {
+            (spot, i) = (TransSpot(l, width: Double(laid.width), height: Double(laid.height)), k)
+        } else { pick(nil, .zero); return }
+        let r = stage.convert(around(spot), to: self).offsetBy(dx: -bounds.minX, dy: -bounds.minY)
         pick(i, r.intersection(CGRect(origin: .zero, size: bounds.size)))
     }
 

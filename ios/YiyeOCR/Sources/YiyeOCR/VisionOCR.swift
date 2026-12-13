@@ -53,7 +53,7 @@ public enum VisionOCR {
         var req = RecognizeDocumentsRequest()
         req.textRecognitionOptions.recognitionLanguages = languages().use
         req.textRecognitionOptions.useLanguageCorrection = true
-        req.textRecognitionOptions.automaticallyDetectLanguage = false
+        req.textRecognitionOptions.automaticallyDetectLanguage = true        // 403：26 张比过，开着更快更准，日文、泰文、越南文也认得出（关着只认中英）
         var all: [RecognizedTextObservation] = []
         if let doc = try await req.perform(on: image).first?.document {
             all = doc.text.lines
@@ -65,6 +65,7 @@ public enum VisionOCR {
             plain.recognitionLevel = .accurate
             plain.recognitionLanguages = languages().use
             plain.usesLanguageCorrection = true
+            plain.automaticallyDetectsLanguage = true
             all = try await plain.perform(on: image)
         }
         let W = Double(image.width), H = Double(image.height)

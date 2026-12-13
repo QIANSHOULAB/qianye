@@ -48,7 +48,7 @@ public struct TransAsk: Equatable, Sendable {
     public static let maxText = 30_000, maxLines = 400, maxDialect = 200
 
     public var mode: TransMode
-    /// zh-Hans / en
+    /// auto = 大脑自己看（中文翻英文，别的翻中文；话里带一句「翻成日文」就照那句）；相机上选了语言就是那个码
     public var target: String
     public var text: String
     public var lines: [TransLine]
@@ -114,7 +114,7 @@ public struct TransModels: Equatable, Sendable {
     public init(_ conf: [String: String] = [:]) {
         func pick(_ k: String, _ d: String) -> String { conf[k].map(\.trimmed).flatMap { $0.isEmpty ? nil : $0 } ?? d }
         text = ClaudeModel(model: pick("text_model", "claude-sonnet-5-5"), effort: pick("text_effort", "low"))
-        photo = ClaudeModel(model: pick("photo_model", "claude-opus-5-5"), effort: pick("photo_effort", "medium"))
+        photo = ClaudeModel(model: pick("photo_model", "claude-sonnet-5-5"), effort: pick("photo_effort", "low"))      // 403 实测：快四倍，人话分更高
     }
 
     public func of(_ m: TransMode) -> ClaudeModel { m == .text ? text : photo }
@@ -136,7 +136,7 @@ public struct TransZh: Codable, Equatable, Sendable {
     }
 }
 
-/// 一把刀：刀号、在干嘛、凭什么这么说
+/// 一把刀：刀号和中文刀名、切哪里、程序里的英文注释
 public struct TransTool: Codable, Equatable, Sendable {
     public var tool: String
     public var what: String
@@ -163,15 +163,11 @@ public struct TransTool: Codable, Equatable, Sendable {
         return out
     }
 
-    /// 原文里说这把刀的那几行（点开看原注释）：按刀号找；没有刀号的按名字找。最多三行
-    public func origins(in lines: [String]) -> [String] {
-        let name = tool.uppercased(), mine = TransTool.numbers(name)
-        let hits = lines.filter { l in
-            let u = l.uppercased()
-            if !mine.isEmpty { return !TransTool.numbers(u).isDisjoint(with: mine) }
-            return name.count >= 3 && u.contains(name)
-        }
-        return hits.prefix(3).map(\.trimmed)
+    /// 原文这一行说的是不是这把刀：按刀号认；没有刀号的按名字认
+    public func mentioned(in line: String) -> Bool {
+        let name = tool.uppercased(), mine = TransTool.numbers(name), u = line.uppercased()
+        if !mine.isEmpty { return !TransTool.numbers(u).isDisjoint(with: mine) }
+        return name.count >= 3 && u.contains(name)
     }
 }
 
@@ -180,6 +176,8 @@ public enum TransError: Error, Equatable, Sendable {
     case empty
     /// 照片上真没有字（手机没认出来，大脑看了也没有）：不用再问下一条路
     case blank
+    /// 有字，大脑看了说没有要翻的（全是型号、数字，或者本来就是那种话）：也不用再问下一条路
+    case plain
     /// 大管家回了一句人话
     case said(String)
     /// 等到点了没回信
@@ -198,12 +196,14 @@ public struct TransReply: Codable, Equatable, Sendable {
     public var blocks: [TransZh]
     public var cnc: [TransTool]
     public var terms: [TransTerm]
+    /// 翻成了哪种话（语言码）；老的、没写的是 nil
+    public var target: String?
 
-    public init(text: String, blocks: [TransZh] = [], cnc: [TransTool] = [], terms: [TransTerm] = []) {
-        self.text = text; self.blocks = blocks; self.cnc = cnc; self.terms = terms
+    public init(text: String, blocks: [TransZh] = [], cnc: [TransTool] = [], terms: [TransTerm] = [], target: String? = nil) {
+        self.text = text; self.blocks = blocks; self.cnc = cnc; self.terms = terms; self.target = target
     }
 
-    enum CodingKeys: String, CodingKey { case text, blocks, cnc, terms }
+    enum CodingKeys: String, CodingKey { case text, blocks, cnc, terms, target }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -211,18 +211,24 @@ public struct TransReply: Codable, Equatable, Sendable {
         blocks = Loose.list(c, .blocks)
         cnc = Loose.list(c, .cnc)
         terms = Loose.list(c, .terms)
+        target = TransTongue.code(Loose.string(c, .target))
     }
 
-    /// 大脑回的 JSON → 能用的。整段没写就拿各行拼；一个字的译文都没有：empty
-    public static func parse(_ json: Data) throws -> TransReply {
+    /// 大脑回的 JSON → 能用的。整段没写就拿每把刀、各行拼；一个字的译文都没有：empty。
+    /// photo：它老老实实给了一个空的 blocks，就是看过了、没有要翻的：plain
+    public static func parse(_ json: Data, photo: Bool = false) throws -> TransReply {
         guard let r = try? JSONDecoder().decode(TransReply.self, from: json) else { throw TransError.empty }
-        return try r.checked()
+        do { return try r.checked() } catch TransError.empty where photo {
+            let o = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any]
+            throw (o?["blocks"] as? [Any])?.isEmpty == true ? TransError.plain : TransError.empty
+        }
     }
 
     public func checked() throws -> TransReply {
         var r = self
         var seen: Set<Int> = []
         r.blocks = blocks.filter { !$0.zh.isEmpty && seen.insert($0.i).inserted }
+        if r.text.isEmpty { r.text = r.cnc.map { $0.tool.isEmpty ? $0.what : $0.tool + "：" + $0.what }.joined(separator: "\n") }
         if r.text.isEmpty { r.text = r.blocks.map(\.zh).joined(separator: "\n") }
         if r.text.isEmpty { throw TransError.empty }
         return r
@@ -235,7 +241,8 @@ extension ButlerResult {
     /// 大管家回的 stage=fanyi → 能用的；没翻成：它写的那句
     public func translation() throws -> TransReply {
         guard ok else { throw TransError.said((error ?? "").trimmed.isEmpty ? "大管家没翻出来" : (error ?? "").trimmed) }
-        return try TransReply(text: (text ?? "").trimmed, blocks: blocks ?? [], cnc: cnc ?? [], terms: terms ?? []).checked()
+        return try TransReply(text: (text ?? "").trimmed, blocks: blocks ?? [], cnc: cnc ?? [], terms: terms ?? [],
+                              target: target.flatMap(TransTongue.code)).checked()
     }
 }
 
@@ -306,7 +313,7 @@ public enum TransRoad: String, Codable, Sendable, CaseIterable {
                 return (try await walk(road), road)
             } catch {
                 if error is CancellationError || Task.isCancelled { throw CancellationError() }
-                if case TransError.blank = error { throw error }
+                if [TransError.blank, .plain].contains(error as? TransError) { throw error }
                 why[road] = words(error)
             }
         }
@@ -321,7 +328,7 @@ public enum TransRoad: String, Codable, Sendable, CaseIterable {
         case ClaudeRelayError.offline: return "offline"
         case ClaudeRelayError.other(let s): return s
         case TransError.said(let s): return s
-        case TransError.empty, TransError.blank: return "empty"
+        case TransError.empty, TransError.blank, TransError.plain: return "empty"
         case TransError.late, is Patience.Late: return "late"
         case TransError.away: return "away"
         case TransError.noPack: return "nopack"
@@ -332,7 +339,7 @@ public enum TransRoad: String, Codable, Sendable, CaseIterable {
 
 // ================================================================ 看一眼原文
 public enum TransText {
-    /// 翻成什么：有一半以上是汉字的翻成英文，别的都翻成中文（有假名的是日文，也翻成中文）
+    /// 没指定语言时翻成什么（大脑自己会看，这个给系统翻译、给「跟平时一不一样」用）：有一半以上是汉字的翻成英文，别的都翻成中文（有假名的是日文，也翻成中文）
     public static func target(for s: String) -> String {
         var han = 0, words = 0, inWord = false
         for u in s.unicodeScalars {
@@ -532,6 +539,13 @@ public struct TransEntry: Codable, Equatable, Sendable, Identifiable {
     }
 
     public var isPhoto: Bool { photo != nil }
+
+    /// 他点名要的那种话（「翻成日文」、相机上选的）；跟平时一样的（中翻英、外翻中）是 nil，不用特地写出来
+    public var tongue: String? {
+        let usual = isPhoto || !lines.isEmpty ? TransText.target(lines: lines.map(\.text)) : TransText.target(for: source)
+        guard let t = TransTongue.code(target), reply.cnc.isEmpty, !TransTongue.same(t, usual) else { return nil }
+        return t
+    }
 
     /// 列表上那一句：文字是原文第一行，照片是译文第一行
     public var headline: String {

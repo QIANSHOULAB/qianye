@@ -8127,6 +8127,23 @@
         }
       }
     },
+    "trans.autoCopied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied for you"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制"
+          }
+        }
+      }
+    },
     "trans.badPhoto": {
       "extractionState": "manual",
       "localizations": {
@@ -8722,6 +8739,74 @@
         }
       }
     },
+    "trans.mark.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好了"
+          }
+        }
+      }
+    },
+    "trans.mark.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没翻成"
+          }
+        }
+      }
+    },
+    "trans.mark.running": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "translating"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻"
+          }
+        }
+      }
+    },
+    "trans.mark.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in line"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排队"
+          }
+        }
+      }
+    },
     "trans.mic": {
       "extractionState": "manual",
       "localizations": {
@@ -8735,23 +8820,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "按住说话"
-          }
-        }
-      }
-    },
-    "trans.mic.en": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hears English. Tap for Chinese."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在听英文，点一下换中文"
           }
         }
       }
@@ -8786,23 +8854,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "话筒热身中…"
-          }
-        }
-      }
-    },
-    "trans.mic.zh": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hears Chinese. Tap for English."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在听中文，点一下换英文"
           }
         }
       }
@@ -8994,6 +9045,23 @@
         }
       }
     },
+    "trans.photo.hintTools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a label on the photo to see that tool."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点照片上的小标签，看那把刀"
+          }
+        }
+      }
+    },
     "trans.photoDone": {
       "extractionState": "manual",
       "localizations": {
@@ -9041,6 +9109,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "看不懂的、说不出口的，都丢这儿。"
+          }
+        }
+      }
+    },
+    "trans.plain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing here needs translating."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这张没有要翻的。"
           }
         }
       }
@@ -9113,23 +9198,6 @@
         }
       }
     },
-    "trans.stopped": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stopped. The photo’s still here."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "停了。照片还在，想翻再点。"
-          }
-        }
-      }
-    },
     "trans.terms": {
       "extractionState": "manual",
       "localizations": {
@@ -9198,6 +9266,74 @@
         }
       }
     },
+    "trans.thumb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 张"
+          }
+        }
+      }
+    },
+    "trans.tongue.auto": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动"
+          }
+        }
+      }
+    },
+    "trans.tongue.autoHow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinese to English, the rest to Chinese"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中文翻英文，别的翻中文"
+          }
+        }
+      }
+    },
+    "trans.tongue.pick": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate into"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻成什么"
+          }
+        }
+      }
+    },
     "trans.tools": {
       "extractionState": "manual",
       "localizations": {
@@ -9245,6 +9381,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude 没接通，大管家顶上…"
+          }
+        }
+      }
+    },
+    "trans.wait.line": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No. %lld in line. Hang tight."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排第 %lld，前头的翻完就轮到它"
           }
         }
       }

@@ -19,7 +19,8 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
         synth.delegate = self
     }
 
-    func toggle(_ text: String, app: AppModel) {
+    /// lang：译文是哪种话（翻成印尼语的得用印尼嗓子念）
+    func toggle(_ text: String, lang code: String, app: AppModel) {
         if saying == text { stop(); return }
         stop()
         let s = text.trimmed
@@ -32,9 +33,10 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
             try? session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
             try? session.setActive(true)
         }
-        let lang = PhoneVoice.language(of: s)
+        let lang = PhoneVoice.language(of: s), base = TransTongue.base(code)
         let u = AVSpeechUtterance(string: s)
-        u.voice = PhoneVoice.bestVoice(lang)
+        let native = ["zh", "en", "auto", ""].contains(base) ? nil : AVSpeechSynthesisVoice.speechVoices().first { TransTongue.base($0.language) == base }
+        u.voice = native ?? PhoneVoice.bestVoice(lang)
         u.rate = AVSpeechUtteranceDefaultSpeechRate * (lang == "en-US" ? 0.94 : 1)
         saying = text
         synth.speak(u)
@@ -62,7 +64,8 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
     }
 }
 
-/// 按住说话：按下就听，松开交出字。没按稳、没听见都只提一句，不留东西
+/// 按住说话：按下就听，松开交出字。没按稳、没听见都只提一句，不留东西。
+/// 说中文、说英文不用先选：两路一起听，听把握大的（403）
 @MainActor @Observable
 final class TransMic {
     static let shared = TransMic()
@@ -70,8 +73,6 @@ final class TransMic {
 
     private(set) var phase = Phase.off
     private(set) var rec: VoiceRecorder?
-    /// 听哪种话：zh-CN / en-US。记住上回的
-    private(set) var lang: String = UserDefaults.standard.string(forKey: "yiye.transLang") ?? "zh-CN"
     @ObservationIgnored private var held = false
     @ObservationIgnored private var since = Date()
 
@@ -80,11 +81,6 @@ final class TransMic {
     var levels: [Float] { rec?.levels ?? [] }
     /// 头一回要搬语音模型的那句
     var note: String? { rec?.note }
-
-    func flip(_ app: AppModel) {
-        lang = lang == "zh-CN" ? "en-US" : "zh-CN"
-        if app.demo == nil { UserDefaults.standard.set(lang, forKey: "yiye.transLang") }
-    }
 
     func press(_ app: AppModel) {
         guard phase == .off else { return }
@@ -98,13 +94,12 @@ final class TransMic {
         rec = r
         phase = .warming
         if app.demo != nil {                                        // 截图、UI 测试没有话筒：装作听见一句
-            r.fake(text: [DemoTrans.spoken(lang)], seconds: 3)
+            r.fake(text: [DemoTrans.spoken("zh-CN")], seconds: 3)
             phase = .listening
             return
         }
-        let lang = self.lang
         Task {
-            await r.start(languageID: lang, t: app.lang)
+            await r.start(languageID: "zh-CN", also: "en-US", t: app.lang)
             guard self.rec === r else { r.cancel(); return }
             switch r.phase {
             case .recording:
