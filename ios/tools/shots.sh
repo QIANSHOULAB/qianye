@@ -204,7 +204,9 @@ for s in board board-note; do
   fi
   i=$((i+1))
 done
-# 翻译（388、403）：深色三张；403 的连拍、机床程序、说一句，浅深各一张（一分钟）。大脑是假的，照片现画
+# 翻译（388、403）：深色三张；403 的连拍、机床程序、说一句，浅深各一张（一分半）。大脑是假的，照片现画。
+# 平时不拍（0.7.75 头一趟全绿，总时长超了 3 秒被掐、没发出去）：改了翻译页的长相，跑之前设 SHOTS_TRANS=1；不拍的时候仓库里留着上回的
+if [ -n "${SHOTS_TRANS:-}" ]; then
 shot_trans() {                                   # 深浅 文件夹 第几张 界面 [多带的参数]
   local ap="$1" dir="$OUT/$2" png
   png="$OUT/$2/$(printf %02d "$3")-$4.png"; local s="$4"; shift 4
@@ -229,4 +231,5 @@ for ap in light dark; do
   shot_trans "$ap" "403/$ap" 2 trans-cnc -YiyeTransPage screen
   shot_trans "$ap" "403/$ap" 3 trans-speak
 done
+fi
 exit $fail
