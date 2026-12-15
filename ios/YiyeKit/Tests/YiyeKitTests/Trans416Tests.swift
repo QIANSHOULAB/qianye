@@ -1,7 +1,7 @@
 import XCTest
 @testable import YiyeKit
 
-/// 416：拍机床程序，喇叭只念行话
+/// 416：拍机床程序，喇叭只念行话；417：只念英文那半
 final class Trans416Tests: XCTestCase {
     private let program = ["G0 G90 G54 X-235.684 Y-218.121 ;", "G43 H5 Z50. S5500 M3 ;",
                            "(D32.0 INSERT ENDMILL TOOL-T5 DIA.OFF.-D5 LEN.-H5)", "(D40 INSERT ENDMILL**ROUGH POCKET**)", "G1 Z.2 F2000. ;"]
@@ -18,8 +18,15 @@ final class Trans416Tests: XCTestCase {
         let talk = entry(program, cnc: tool, terms: terms).shopTalk(DialectBook())
         XCTAssertEqual(talk, terms)
         let said = TransSay.list(talk ?? [])
-        XCTAssertEqual(said.map(\.text), ["insert endmill", "镶片立铣刀", "rough pocket", "粗铣内腔"])
-        XCTAssertEqual(said.map(\.chinese), [false, true, false, true])
+        XCTAssertEqual(said.map(\.text), ["insert endmill", "rough pocket"])
+        XCTAssertFalse(said.contains { $0.chinese })
+        XCTAssertFalse(said.contains { $0.text.contains { $0.isNumber } })
+    }
+
+    /// 原文本身是中文的不念；一条英文都不剩就当这页没有行话
+    func testChineseIsNeverSaid() {
+        XCTAssertEqual(TransSay.list([TransTerm(from: "开粗", to: "rough"), terms[1]]).map(\.text), ["rough pocket"])
+        XCTAssertEqual(TransSay.list([TransTerm(from: "开粗", to: "rough")]), [])
     }
 
     /// 以前收过的：大脑这回没再提，页上有就照样念，排在新的后面；收没收进库，念的顺序不变

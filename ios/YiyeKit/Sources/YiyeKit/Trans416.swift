@@ -1,6 +1,6 @@
 import Foundation
 
-// 416：拍的是机床程序，喇叭只念行话（英文、中文），G 代码、坐标、转速一个不念。
+// 416：拍的是机床程序，喇叭只念行话，G 代码、坐标、转速一个不念。417：只念英文那半，中文叫法不念。
 
 /// 喇叭要念的一段：什么字、是不是中文嗓子念
 public struct TransSay: Equatable, Sendable {
@@ -27,8 +27,8 @@ public struct TransSay: Equatable, Sendable {
         return out
     }
 
-    /// 一条行话念两段：原文、叫法
-    public static func list(_ terms: [TransTerm]) -> [TransSay] { terms.flatMap { [TransSay($0.from), TransSay($0.to)] } }
+    /// 417 一条行话只念原文；叫法（中文）不念，原文本身是中文的也不念
+    public static func list(_ terms: [TransTerm]) -> [TransSay] { terms.map { TransSay($0.from) }.filter { !$0.chinese } }
 }
 
 extension TransEntry {

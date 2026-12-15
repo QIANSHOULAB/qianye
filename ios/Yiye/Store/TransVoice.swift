@@ -27,7 +27,7 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
         say(s.isEmpty ? [] : [(s, PhoneVoice.language(of: s), code)], key: text, app: app)
     }
 
-    /// 416 拍的是机床程序：只念行话，原文用英文嗓子、叫法用中文嗓子
+    /// 416 拍的是机床程序：只念行话（417 起只念英文原文），一条一停
     func toggle(_ parts: [TransSay], key: String, app: AppModel) {
         say(parts.map { ($0.text, $0.chinese ? "zh-CN" : "en-US", "") }, key: key, app: app)
     }
@@ -46,13 +46,13 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
             try? session.setActive(true)
         }
         saying = key
-        for (k, p) in parts.enumerated() {
+        for p in parts {
             let base = TransTongue.base(p.code)
             let u = AVSpeechUtterance(string: p.text)
             let native = ["zh", "en", "auto", ""].contains(base) ? nil : AVSpeechSynthesisVoice.speechVoices().first { TransTongue.base($0.language) == base }
             u.voice = native ?? PhoneVoice.bestVoice(p.lang)
             u.rate = AVSpeechUtteranceDefaultSpeechRate * (p.lang == "en-US" ? 0.94 : 1)
-            if parts.count > 1 && k % 2 == 1 { u.postUtteranceDelay = 0.35 }       // 一条行话念完歇一下
+            if parts.count > 1 { u.postUtteranceDelay = 0.5 }                       // 一条行话念完歇一下
             tail = ObjectIdentifier(u)
             synth.speak(u)
         }
