@@ -185,6 +185,15 @@ final class TransTests: XCTestCase {
             check(!hit.exists, "403-x-讲了别的", "底下不该出现「\(s)」")
         }
         shot("403-4-刀卡")
+        // 416 程序这页按喇叭：能念、变成停、再点停下
+        let speak = app.buttons["trans.speak"]
+        for _ in 0..<4 where !speak.isHittable { app.swipeDown() }
+        check(speak.isHittable, "416-x-没有喇叭", "程序这页没有喇叭键")
+        speak.tap()
+        check(app.buttons["trans.hush"].waitForExistence(timeout: 3), "416-x-没念", "点喇叭没开始念")
+        app.swipeUp()
+        check(app.staticTexts["FACE MILL"].waitForExistence(timeout: 3), "416-x-没行话", "程序这页底下没有行话")
+        shot("416-程序页念行话")
     }
 
     /// 403 连拍四张：小图四个、记号对；点第 2 张大图换；排着队的长按能删

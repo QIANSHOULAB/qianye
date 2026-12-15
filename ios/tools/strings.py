@@ -537,6 +537,7 @@ S = {
  "trans.autoCopied": ("已复制", "Copied for you"),
  "trans.speak": ("朗读", "Read aloud"),
  "trans.hush": ("停", "Stop"),
+ "trans.speak.none": ("这页没有行话", "No shop talk on this page"),
  "trans.note": ("存成便签", "Save as note"),
  "trans.savedNote": ("存进「翻译」夹子了", "Saved in the 翻译 folder"),
  "trans.savedAlready": ("存过了，就在「翻译」夹子里", "Already in the 翻译 folder"),

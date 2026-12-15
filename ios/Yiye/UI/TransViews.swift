@@ -282,9 +282,14 @@ struct TransActions: View {
 
     private func row(_ d: TransDesk) -> some View {
         let voice = TransVoice.shared, text = entry.reply.text
+        // 416 拍的是机床程序：喇叭只念行话
+        let talk = entry.shopTalk(d.dialect).map { $0.isEmpty ? [TransSay(app.lang.t("trans.speak.none"))] : TransSay.list($0) }
+        let key = talk.map { $0.map(\.text).joined(separator: "\n") } ?? text
         return HStack(spacing: 0) {
             icon("doc.on.doc", "trans.copy") { d.copy(text) }
-            icon(voice.saying == text ? "stop.fill" : "speaker.wave.2", voice.saying == text ? "trans.hush" : "trans.speak") { voice.toggle(text, lang: entry.target, app: app) }
+            icon(voice.saying == key ? "stop.fill" : "speaker.wave.2", voice.saying == key ? "trans.hush" : "trans.speak") {
+                if let talk { voice.toggle(talk, key: key, app: app) } else { voice.toggle(text, lang: entry.target, app: app) }
+            }
             icon(d.noted(entry) ? "checkmark" : "note.text.badge.plus", "trans.note", on: d.noted(entry)) { d.note(entry) }
             if let album { icon("square.and.arrow.down", "trans.album", run: album) }
             Spacer(minLength: 8)

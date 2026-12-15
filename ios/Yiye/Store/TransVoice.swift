@@ -13,6 +13,8 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var saying: String?
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
     @ObservationIgnored private var owns = false
+    /// 排着队念的最后一段：它念完才算念完
+    @ObservationIgnored private var tail: ObjectIdentifier?
 
     override init() {
         super.init()
@@ -21,10 +23,20 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
 
     /// lang：译文是哪种话（翻成印尼语的得用印尼嗓子念）
     func toggle(_ text: String, lang code: String, app: AppModel) {
-        if saying == text { stop(); return }
-        stop()
         let s = text.trimmed
-        guard !s.isEmpty else { return }
+        say(s.isEmpty ? [] : [(s, PhoneVoice.language(of: s), code)], key: text, app: app)
+    }
+
+    /// 416 拍的是机床程序：只念行话，原文用英文嗓子、叫法用中文嗓子
+    func toggle(_ parts: [TransSay], key: String, app: AppModel) {
+        say(parts.map { ($0.text, $0.chinese ? "zh-CN" : "en-US", "") }, key: key, app: app)
+    }
+
+    /// 一段段排着念。text：念什么；lang：哪个嗓子；code：译文是哪种话
+    private func say(_ parts: [(text: String, lang: String, code: String)], key: String, app: AppModel) {
+        if saying == key { stop(); return }
+        stop()
+        guard !parts.isEmpty else { return }
         if AudioPlayback.shared.playing { AudioPlayback.shared.pause() }
         // 陪玩、小书童开口说占着声音的时候别动它的会话，直接从那条路出声
         owns = !app.companion.holdsButler && !ShutongTalker.shared.on
@@ -33,13 +45,17 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
             try? session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
             try? session.setActive(true)
         }
-        let lang = PhoneVoice.language(of: s), base = TransTongue.base(code)
-        let u = AVSpeechUtterance(string: s)
-        let native = ["zh", "en", "auto", ""].contains(base) ? nil : AVSpeechSynthesisVoice.speechVoices().first { TransTongue.base($0.language) == base }
-        u.voice = native ?? PhoneVoice.bestVoice(lang)
-        u.rate = AVSpeechUtteranceDefaultSpeechRate * (lang == "en-US" ? 0.94 : 1)
-        saying = text
-        synth.speak(u)
+        saying = key
+        for (k, p) in parts.enumerated() {
+            let base = TransTongue.base(p.code)
+            let u = AVSpeechUtterance(string: p.text)
+            let native = ["zh", "en", "auto", ""].contains(base) ? nil : AVSpeechSynthesisVoice.speechVoices().first { TransTongue.base($0.language) == base }
+            u.voice = native ?? PhoneVoice.bestVoice(p.lang)
+            u.rate = AVSpeechUtteranceDefaultSpeechRate * (p.lang == "en-US" ? 0.94 : 1)
+            if parts.count > 1 && k % 2 == 1 { u.postUtteranceDelay = 0.35 }       // 一条行话念完歇一下
+            tail = ObjectIdentifier(u)
+            synth.speak(u)
+        }
     }
 
     func stop() {
@@ -55,9 +71,9 @@ final class TransVoice: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let said = utterance.speechString
+        let done = ObjectIdentifier(utterance)
         Task { @MainActor in
-            guard let now = self.saying, now.trimmed == said else { return }       // 停了又念别的：上一段的尾巴不算
+            guard self.saying != nil, self.tail == done else { return }           // 还没念到最后一段；停了又念别的：上一段的尾巴不算
             self.saying = nil
             self.quiet()
         }

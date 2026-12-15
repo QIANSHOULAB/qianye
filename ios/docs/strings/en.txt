@@ -547,6 +547,7 @@ trans.savedAlready	Already in the 翻译 folder
 trans.savedNote	Saved in the 翻译 folder
 trans.shootAgain	Take another
 trans.speak	Read aloud
+trans.speak.none	No shop talk on this page
 trans.terms	New shop talk
 trans.terms.keep	Keep for next time
 trans.terms.kept	Kept

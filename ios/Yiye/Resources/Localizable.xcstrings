@@ -9198,6 +9198,23 @@
         }
       }
     },
+    "trans.speak.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No shop talk on this page"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这页没有行话"
+          }
+        }
+      }
+    },
     "trans.terms": {
       "extractionState": "manual",
       "localizations": {

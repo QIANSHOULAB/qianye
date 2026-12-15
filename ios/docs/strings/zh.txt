@@ -547,6 +547,7 @@ trans.savedAlready	存过了，就在「翻译」夹子里
 trans.savedNote	存进「翻译」夹子了
 trans.shootAgain	再拍一张
 trans.speak	朗读
+trans.speak.none	这页没有行话
 trans.terms	新行话
 trans.terms.keep	收进方言库
 trans.terms.kept	收好了

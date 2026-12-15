@@ -1,3 +1,4 @@
+0.7.76：拍机床程序时按喇叭，只念这页的行话，英文一遍、中文一遍，G 代码和坐标一个数字都不念；这页没行话就说一句没有。拍说明书、标签照旧念整页。On CNC program photos the speaker reads only the shop talk.
 0.7.75：翻译页能连拍了。拍一张接着拍下一张，自己排队一张张翻，底下一排小图，点哪张看哪张；一张从快门到出字，快了差不多四倍。拍机床程序只讲两件事：这是什么刀、切哪里，照片上换刀那行旁边贴个小标签，坐标你比它熟，不啰嗦。按住话筒不用先挑中英文，翻成英文自动进剪贴板，松手就能去粘；话里带一句「翻成印尼语」就翻印尼语。相机上能挑翻成哪种话。Snap photos back to back, see just the tools on CNC programs, and get English copied for you.
 0.7.74：工具箱多了一格「翻译」。文字：粘贴、打字、按住说话都行，中英自己认方向，翻成人话；能复制、朗读、存便签。照片：拍一页，中文直接盖回原来那一行上，按住看原文，点一行看说明；拍到刀具单、程序，多一块「这几把刀在干嘛」。车间行话点一下收进方言库，以后都照你的叫法翻。直连 Claude，不通换大管家，再不通用 iPhone 自带的离线翻译，底下写着谁翻的。New in Toolbox: Translate. Text, voice or photos, with the Chinese painted right over the original line.
 0.7.73：听力原文页一打开就是全屏，不用再往上拉。往下拉还能停在半屏。The lyrics page now opens full screen.

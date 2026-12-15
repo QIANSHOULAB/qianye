@@ -155,7 +155,7 @@ enum DemoTrans {
         TransTool(tool: "T6 端铣刀 10mm", what: "精铣外形，零件外面那一圈", why: "10MM EM FINISH OD"),
         TransTool(tool: "T8 钻头 8.5mm", what: "钻 6 个通孔", why: "8.5 DRILL 6X THRU"),
         TransTool(tool: "T3 面铣刀 63mm", what: "猜的：铣顶面", why: "D63 FACE MILL"),
-    ], rows: [
+    ], terms: [TransTerm(from: "ROUGH OD", to: "粗铣外形"), TransTerm(from: "FACE MILL", to: "面铣刀")], rows: [
         Row(text: "FANUC Series 31i-MODEL B", y: 215, size: 40, mono: false),
         Row(text: "O1187 (COVER PLATE OP10)", y: 330, size: 44),
         Row(text: "N20 T5 M06 (12MM EM ROUGH OD)", zh: "端铣刀·外形", y: 440, size: 44),
