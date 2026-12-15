@@ -198,12 +198,16 @@ public struct TransReply: Codable, Equatable, Sendable {
     public var terms: [TransTerm]
     /// 翻成了哪种话（语言码）；老的、没写的是 nil
     public var target: String?
+    /// 420：大脑认出这是什么页：screen = 机床的屏幕（程序、报警、参数、保养……）；cnc = 别的跟 CNC 有关的（说明书、标牌）；没写 = 普通页
+    public var pageType: String?
 
-    public init(text: String, blocks: [TransZh] = [], cnc: [TransTool] = [], terms: [TransTerm] = [], target: String? = nil) {
-        self.text = text; self.blocks = blocks; self.cnc = cnc; self.terms = terms; self.target = target
+    public init(text: String, blocks: [TransZh] = [], cnc: [TransTool] = [], terms: [TransTerm] = [], target: String? = nil, page: String? = nil) {
+        self.text = text; self.blocks = blocks; self.cnc = cnc; self.terms = terms; self.target = target; self.pageType = page
     }
 
-    enum CodingKeys: String, CodingKey { case text, blocks, cnc, terms, target }
+    enum CodingKeys: String, CodingKey { case text, blocks, cnc, terms, target
+        case pageType = "page"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -212,6 +216,12 @@ public struct TransReply: Codable, Equatable, Sendable {
         cnc = Loose.list(c, .cnc)
         terms = Loose.list(c, .terms)
         target = TransTongue.code(Loose.string(c, .target))
+        pageType = TransReply.pageKind(Loose.string(c, .pageType))
+    }
+
+    static func pageKind(_ s: String?) -> String? {
+        let p = (s ?? "").trimmed.lowercased()
+        return ["screen", "cnc"].contains(p) ? p : nil
     }
 
     /// 大脑回的 JSON → 能用的。整段没写就拿每把刀、各行拼；一个字的译文都没有：empty。
@@ -242,7 +252,7 @@ extension ButlerResult {
     public func translation() throws -> TransReply {
         guard ok else { throw TransError.said((error ?? "").trimmed.isEmpty ? "大管家没翻出来" : (error ?? "").trimmed) }
         return try TransReply(text: (text ?? "").trimmed, blocks: blocks ?? [], cnc: cnc ?? [], terms: terms ?? [],
-                              target: target.flatMap(TransTongue.code)).checked()
+                              target: target.flatMap(TransTongue.code), page: TransReply.pageKind(page)).checked()
     }
 }
 
@@ -376,9 +386,11 @@ public struct DialectWord: Codable, Equatable, Sendable, Identifiable {
     public var at: Date
     /// 最近一次在原文里碰到它
     public var used: Date?
+    /// 420：翻到机床画面时自己收进来的（他自己加的、点过「收进方言库」的、改过的是 nil）：带给大脑时排在他自己的后面
+    public var auto: Bool?
 
-    public init(from: String, to: String, note: String = "", at: Date, used: Date? = nil) {
-        self.from = from; self.to = to; self.note = note; self.at = at; self.used = used
+    public init(from: String, to: String, note: String = "", at: Date, used: Date? = nil, auto: Bool? = nil) {
+        self.from = from; self.to = to; self.note = note; self.at = at; self.used = used; self.auto = auto
     }
 
     public var id: String { DialectBook.key(from) }
@@ -424,11 +436,24 @@ public struct DialectBook: Codable, Equatable, Sendable {
         let k = DialectBook.key(f)
         gone[k] = nil
         if let i = words.firstIndex(where: { $0.id == k }) {
-            words[i].from = f; words[i].to = t; words[i].note = note.trimmed; words[i].at = now
+            words[i].from = f; words[i].to = t; words[i].note = note.trimmed; words[i].at = now; words[i].auto = nil
         } else {
             words.append(DialectWord(from: f, to: t, note: note.trimmed, at: now))
         }
         return true
+    }
+
+    /// 420 机床画面上跟 CNC 有关的常用词：库里没有的直接收（英文在前）。他自己加的、改过的不动，他删掉的不再回来
+    @discardableResult
+    public mutating func autoPut(_ terms: [TransTerm], now: Date) -> Int {
+        var n = 0
+        for raw in terms {
+            let t = raw.englishFirst, f = t.from.trimmed, to = t.to.trimmed, k = DialectBook.key(f)
+            guard !f.isEmpty, !to.isEmpty, !f.hasHan, gone[k] == nil, !words.contains(where: { $0.id == k }) else { continue }
+            words.append(DialectWord(from: f, to: to, note: (t.note ?? "").trimmed, at: now, auto: true))
+            n += 1
+        }
+        return n
     }
 
     /// 改一条（原文也能改：改成了别的词，旧的那条拿掉）
@@ -467,19 +492,24 @@ public struct DialectBook: Codable, Equatable, Sendable {
         return false
     }
 
+    /// 页上有没有这个词：英文原文按整个词认；叫法是中文的（中文画面）也认叫法
+    static func appears(_ w: DialectWord, in hay: String) -> Bool {
+        has(hay, w.id) || (w.to.hasHan && hay.contains(key(w.to)))
+    }
+
     /// 这次带哪些：原文里有的先带，剩下的挑最近用过的，一共最多 200 条
     public func carried(for text: String) -> [TransTerm] {
         let hay = DialectBook.key(text)
-        let sorted = shown
-        let here = sorted.filter { DialectBook.has(hay, $0.id) }
-        let rest = sorted.filter { !DialectBook.has(hay, $0.id) }
+        let sorted = shown.filter { $0.auto != true } + shown.filter { $0.auto == true }          // 420：他自己的排在自动收的前面
+        let here = sorted.filter { DialectBook.appears($0, in: hay) }
+        let rest = sorted.filter { !DialectBook.appears($0, in: hay) }
         return (here + rest).prefix(DialectBook.carry).map { TransTerm(from: $0.from, to: $0.to, note: $0.note.isEmpty ? nil : $0.note) }
     }
 
     /// 原文里碰到的词：记一笔「刚用过」
     public mutating func touch(_ text: String, now: Date) {
         let hay = DialectBook.key(text)
-        for i in words.indices where DialectBook.has(hay, words[i].id) { words[i].used = now }
+        for i in words.indices where DialectBook.appears(words[i], in: hay) { words[i].used = now }
     }
 
     /// 从文件夹导入：一个词两边都有，留晚的那份；这边后来删掉的不再回来

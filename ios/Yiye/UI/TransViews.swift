@@ -176,7 +176,7 @@ struct TransHome: View {
                     TransTextBox(text: .constant(e.reply.text), name: "trans.result", size: TransType.big(app), weight: .medium, menu: t.t("trans.addWord"))
                     TransActions(entry: e, again: { d.go() })
                     TransToolsBlock(tools: e.reply.cnc).id(e.id)
-                    TransTermsBlock(terms: e.reply.terms).id(e.id)
+                    TransTermsBlock(terms: e.reply.terms, all: e.reply.isCNC).id(e.id)
                 } else if let x = d.trouble {
                     TransTroubleLines(trouble: x)
                 }
@@ -390,13 +390,15 @@ struct TransToolCard: View {
 /// 大脑碰到的新行话：点一下收进车间方言库，以后都照这个说
 struct TransTermsBlock: View {
     let terms: [TransTerm]
+    /// 420 跟 CNC 有关的页：这页的词全列出来（已经自己收进库的打勾），不只列库里还没有的
+    var all = false
     @Environment(AppModel.self) private var app
     /// 打开时库里还没有的那几条：收了就打勾，不当场消失
     @State private var offered: [TransTerm]?
 
     var body: some View {
         let d = TransDesk.shared
-        let list = offered ?? d.dialect.fresh(terms)
+        let list = all ? TransTermsBlock.every(terms) : (offered ?? d.dialect.fresh(terms))
         let left = d.dialect.fresh(list)
         Group {
             if !list.isEmpty {
@@ -418,6 +420,12 @@ struct TransTermsBlock: View {
             }
         }
         .onAppear { if offered == nil { offered = d.dialect.fresh(terms) } }
+    }
+
+    /// 这页的词，英文在前，同一个词只列一回
+    private static func every(_ terms: [TransTerm]) -> [TransTerm] {
+        var seen: Set<String> = []
+        return terms.map(\.englishFirst).filter { !$0.to.trimmed.isEmpty && seen.insert(DialectBook.key($0.from)).inserted }
     }
 
     private func row(_ x: TransTerm, kept: Bool, alone: Bool) -> some View {

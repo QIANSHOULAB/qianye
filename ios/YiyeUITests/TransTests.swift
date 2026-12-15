@@ -189,6 +189,21 @@ final class TransTests: XCTestCase {
         shot("416-程序页行话")
     }
 
+    /// 420 中文的机床画面：翻成英文，状态栏的编号不进译文，这页的 CNC 词自己收进了方言库（打着勾）
+    func testChineseMachineScreen() {
+        launch("trans", ["-YiyeTransPage", "service"])
+        let cam = app.buttons["trans.camera"]
+        check(cam.waitForExistence(timeout: 8), "420-x-没有相机", "翻译页没打开，或者没有相机")
+        cam.tap()
+        let out = app.textViews["trans.result"]
+        check(has(out, "Maintenance cycle", 20), "420-x-没译成英文", "中文画面该翻成英文")
+        check(!has(out, "4142", 1) && !has(out, "N00090", 1), "420-x-编号进了译文", "状态栏的编号不该在整页译文里")
+        app.swipeUp()
+        check(app.staticTexts["Grease"].waitForExistence(timeout: 3), "420-x-没有行话", "这页的行话没列出来")
+        check(!app.buttons["trans.keep"].exists, "420-x-还要点收", "自己收进库了，不该还有「收进方言库」")
+        shot("420-中文机床画面")
+    }
+
     /// 403 连拍四张：小图四个、记号对；点第 2 张大图换；排着队的长按能删
     func testQueue() {
         launch("trans", ["-YiyeTransPace", "6"])

@@ -770,7 +770,8 @@ final class TransDesk {
         guard !e.reply.text.isEmpty else { return }
         var d = dialect
         d.touch(e.source, now: Date())
-        if d != dialect { dialect = d; saveDialect(mirror: false) }          // 只是记一笔「刚用过」，不往 iCloud 抄
+        let added = e.reply.isCNC ? d.autoPut(e.reply.terms, now: Date()) : 0     // 420 跟 CNC 有关的常用词自己收进库
+        if d != dialect { dialect = d; saveDialect(mirror: added > 0) }          // 只是记一笔「刚用过」不往 iCloud 抄；收了新词要抄
     }
 
     func thumb(_ e: TransEntry) -> UIImage? {

@@ -54,7 +54,7 @@ final class Trans416Tests: XCTestCase {
     }
 
     func testShortCodesStayLetters() {
-        XCTAssertEqual(TransSay("OD ROUGH CNC TAP").text, "OD rough CNC tap")
+        XCTAssertEqual(TransSay("OD ROUGH CNC TAP").text, "OD rough CNC TAP")
         XCTAssertEqual(TransSay("Run-out").text, "Run-out")
     }
 }

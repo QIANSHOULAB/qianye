@@ -32,7 +32,7 @@ enum DemoTrans {
     /// 照每一行的字找译文：本机真认出来的，隔得远的几段会拆成几行，断法跟画的时候不一样
     private static func look(_ ask: TransAsk) -> TransReply {
         let words = Set(ask.lines.map { key($0.text) })
-        let page = pages.max { a, b in hits(a, words) < hits(b, words) } ?? notice
+        let page = every.max { a, b in hits(a, words) < hits(b, words) } ?? notice
         var r = page.reply
         r.blocks = ask.lines.compactMap { l in page.rows.first { key($0.text) == key(l.text) && !$0.zh.isEmpty }.map { TransZh(i: l.i, zh: $0.zh, note: $0.note) } }
         r.target = ask.target == TransTongue.auto ? "zh-Hans" : ask.target
@@ -99,15 +99,16 @@ enum DemoTrans {
 
     /// 按相机、按相册：三张轮着来
     static func snap() {
-        let first = pages.firstIndex { $0.name == UserDefaults.standard.string(forKey: "YiyeTransPage") } ?? 0
-        let p = pages[(first + snapped) % pages.count]
+        let want = UserDefaults.standard.string(forKey: "YiyeTransPage")
+        let first = pages.firstIndex { $0.name == want } ?? 0
+        let p = want == "service" ? service : pages[(first + snapped) % pages.count]
         snapped += 1
         TransDesk.shared.start(p.shot.image, lines: UserDefaults.standard.bool(forKey: "YiyeTransOCR") ? [] : p.shot.lines)
     }
 
     /// 相机页里装作取景的那张
     static var still: UIImage { opening.shot.image }
-    private static var opening: Page { pages.first { $0.name == UserDefaults.standard.string(forKey: "YiyeTransPage") } ?? notice }
+    private static var opening: Page { every.first { $0.name == UserDefaults.standard.string(forKey: "YiyeTransPage") } ?? notice }
 
     private struct Row {
         let text: String
@@ -127,17 +128,37 @@ enum DemoTrans {
         var dark = false
         var cnc: [TransTool] = []
         var terms: [TransTerm] = []
+        /// 420 大脑认出的页：screen = 机床屏幕
+        var kind: String?
         let shot: (image: UIImage, lines: [TransLine])
 
-        init(_ name: String, dark: Bool = false, cnc: [TransTool] = [], terms: [TransTerm] = [], rows: [Row]) {
-            self.name = name; self.rows = rows; self.dark = dark; self.cnc = cnc; self.terms = terms
+        init(_ name: String, dark: Bool = false, cnc: [TransTool] = [], terms: [TransTerm] = [], kind: String? = nil, rows: [Row]) {
+            self.name = name; self.rows = rows; self.dark = dark; self.cnc = cnc; self.terms = terms; self.kind = kind
             shot = DemoTrans.draw(rows, dark: dark)
         }
 
-        var reply: TransReply { TransReply(text: "", cnc: cnc, terms: terms) }
+        var reply: TransReply { TransReply(text: "", cnc: cnc, terms: terms, page: kind) }
     }
 
     private static let pages = [notice, screen, sheet]
+    /// 轮着来的三张之外，-YiyeTransPage service 才出现的：420 中文的机床保养画面
+    private static var every: [Page] { pages + [service] }
+
+    private static let service = Page("service", dark: true, terms: [
+        TransTerm(from: "EMG", to: "急停"), TransTerm(from: "ILK", to: "互锁"), TransTerm(from: "Maintenance Cycle", to: "保养周期"),
+        TransTerm(from: "Grease", to: "润滑脂"), TransTerm(from: "Axis", to: "轴"),
+    ], kind: "screen", rows: [
+        Row(text: "4142", y: 235, size: 44),
+        Row(text: "N00090", y: 330, size: 44),
+        Row(text: "EMG", y: 425, size: 44),
+        Row(text: "ILK", y: 520, size: 44),
+        Row(text: "0002", y: 615, size: 44),
+        Row(text: "排序", zh: "Sort", y: 760, size: 52, mono: false),
+        Row(text: "保养周期", zh: "Maintenance cycle", y: 880, size: 52, mono: false),
+        Row(text: "已选", zh: "Selected", y: 1000, size: 52, mono: false),
+        Row(text: "保养项目", zh: "Maintenance items", y: 1120, size: 52, mono: false),
+        Row(text: "手动给所有轴加润滑脂。", zh: "Manually grease all axes.", y: 1240, size: 52, mono: false),
+    ])
 
     private static let notice = Page("notice", terms: [TransTerm(from: "SHIFT LEAD", to: "班长")], rows: [
         Row(text: "NOTICE", zh: "通知", y: 235, size: 84, bold: true, mono: false),

@@ -126,7 +126,9 @@ extension TransReply {
     /// 整页译文：大脑只回要翻的那几行，别的照原文补进去，从上到下。没有一行一行的：就是那一整段
     public func page(_ lines: [TransLine]) -> String {
         guard !tagged, !blocks.isEmpty, !lines.isEmpty else { return text }
-        return lines.map { line($0.i)?.zh ?? $0.text }.joined(separator: "\n")
+        // 420 机床画面：没翻的行是状态栏的编号、计数，不进译文（喇叭、复制都不带）
+        let out = lines.compactMap { line($0.i)?.zh ?? (isScreen ? nil : $0.text) }.joined(separator: "\n")
+        return out.isEmpty ? text : out
     }
 
     /// 这一行说的是哪把刀：小标签跟刀一个顺序；对不上数的按刀号找

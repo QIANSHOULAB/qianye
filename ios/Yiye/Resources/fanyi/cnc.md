@@ -14,6 +14,7 @@
 车间方言库（`dialect`，每条 `from` → `to`，`note` 是备注）优先：刀和部位的叫法库里有的一律照库里的。
 
 只回一个 JSON 对象，不要别的字，不要代码围栏：
-{"cnc": [{"tool": "T5 端铣刀 12mm", "what": "粗铣外形，零件外面那一圈", "why": "12MM EM ROUGH OD"}], "blocks": [{"i": 2, "zh": "端铣刀·外形"}], "terms": []}
+{"page": "screen", "cnc": [{"tool": "T5 端铣刀 12mm", "what": "粗铣外形，零件外面那一圈", "why": "12MM EM ROUGH OD"}], "blocks": [{"i": 2, "zh": "端铣刀·外形"}], "terms": [{"from": "END MILL", "to": "端铣刀"}]}
 
-`terms`：方言库里没有、值得他收进库的行话（`from` 原文，`to` 你用的叫法），最多 3 条，没有就空数组。
+`page`：一律写 `screen`。
+`terms`：这一页上跟 CNC 有关的常用词都给，按在页上出现的先后，最多 12 条，方言库（`dialect`）里已经有的不用再给。`from` 写英文，`to` 写中文叫法。缩写算，天天用的词也算（END MILL 端铣刀、FACE MILL 面铣刀、ROUGH 粗加工、FIN 精加工、TAP 丝攻、COOLANT 冷却液、OFFSET 补正）。不算：数字、编号、坐标、程序号、哪个 app 都有的界面字。拿不准是不是 CNC 词的不给。没有就空数组。

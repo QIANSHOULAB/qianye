@@ -239,7 +239,7 @@ private struct TransShotView: View {
                     Text(t.t(e.reply.tagged ? "trans.photo.hintTools" : "trans.photo.hint")).font(.system(size: 13)).foregroundStyle(Color(Ink.text3)).padding(.top, 2)
                 }
                 TransToolsBlock(tools: e.reply.cnc)
-                TransTermsBlock(terms: e.reply.terms)
+                TransTermsBlock(terms: e.reply.terms, all: e.reply.isCNC)
                 if e.reply.tagged { EmptyView() } else if e.by == .system && !e.reply.blocks.isEmpty { pairs(e) } else { whole(e) }
             }
         }

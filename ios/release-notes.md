@@ -1,3 +1,4 @@
+0.7.78：翻译页拍机床画面，不管是程序、保养、报警还是参数，喇叭都只念英文行话。中文的机床画面翻成英文，状态栏的编号不再混进译文；这页上跟 CNC 有关的常用词（急停、互锁、保养周期、润滑脂、轴……）自己收进方言库，打着勾，收错了去方言库里改、删，你自己加的、改过的永远压过它。Machine screens of any kind now read only the English shop talk; Chinese screens translate to English, and CNC words land in your shop dictionary on their own.
 0.7.77：拍机床程序时按喇叭，行话只念英文，一条一停，中文不念了。The speaker now reads only the English shop talk.
 0.7.76：拍机床程序时按喇叭，只念这页的行话，英文一遍、中文一遍，G 代码和坐标一个数字都不念；这页没行话就说一句没有。拍说明书、标签照旧念整页。On CNC program photos the speaker reads only the shop talk.
 0.7.75：翻译页能连拍了。拍一张接着拍下一张，自己排队一张张翻，底下一排小图，点哪张看哪张；一张从快门到出字，快了差不多四倍。拍机床程序只讲两件事：这是什么刀、切哪里，照片上换刀那行旁边贴个小标签，坐标你比它熟，不啰嗦。按住话筒不用先挑中英文，翻成英文自动进剪贴板，松手就能去粘；话里带一句「翻成印尼语」就翻印尼语。相机上能挑翻成哪种话。Snap photos back to back, see just the tools on CNC programs, and get English copied for you.
