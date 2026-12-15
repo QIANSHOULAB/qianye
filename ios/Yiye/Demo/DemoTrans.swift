@@ -35,7 +35,7 @@ enum DemoTrans {
         let page = every.max { a, b in hits(a, words) < hits(b, words) } ?? notice
         var r = page.reply
         r.blocks = ask.lines.compactMap { l in page.rows.first { key($0.text) == key(l.text) && !$0.zh.isEmpty }.map { TransZh(i: l.i, zh: $0.zh, note: $0.note) } }
-        r.target = ask.target == TransTongue.auto ? "zh-Hans" : ask.target
+        r.target = ask.target == TransTongue.auto ? (page.name == "service" ? "en" : "zh-Hans") : ask.target
         r.text = r.blocks.isEmpty ? page.rows.map(\.zh).filter { !$0.isEmpty }.joined(separator: "\n") : ""
         return (try? r.checked()) ?? r
     }
