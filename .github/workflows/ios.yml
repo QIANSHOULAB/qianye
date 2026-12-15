@@ -32,7 +32,7 @@ jobs:
   build:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 120          # 417：界面测试 + 截图已经 57 分钟上下，75 会掐在最后截图那步
     steps:
       - uses: actions/checkout@v4
 
