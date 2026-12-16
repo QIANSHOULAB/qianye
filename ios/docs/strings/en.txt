@@ -278,6 +278,7 @@ listen.addedPhone	Added. The butler's out, so your phone's voice fills in for no
 listen.always	Loop
 listen.arrived	Fresh from the butler: %@. Queued in Listening.
 listen.cat.book	Books
+listen.cat.chat	Game chat
 listen.cat.news	News
 listen.close	Close
 listen.dub	Have the butler voice it
@@ -289,6 +290,7 @@ listen.dubSent	Sent to the butler. The audio lands back on this note.
 listen.dubbed	The butler voiced “%@”
 listen.empty	Nothing to listen to yet. Swipe left on a note, tap the headphones, done.
 listen.empty.book	No books yet. Drop one into Toolbox → Books.
+listen.empty.chat	No game chats yet. Play on the handheld and your butler chats with you in English; close the game and the chat lands here as a listening piece.
 listen.empty.news	No news yet. Your butler brings a batch each day.
 listen.follow	Follow
 listen.fresh	New ones to hear

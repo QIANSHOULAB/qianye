@@ -6,7 +6,7 @@ final class ListenCategory428Tests: XCTestCase {
     func testWhichCategory() {
         XCTAssertEqual(ListenCategory.of(bookTag: ""), .news)                 // 每天的简讯、114 的文章简写
         XCTAssertEqual(ListenCategory.of(bookTag: "{\"id\":\"b1\"}"), .book)
-        XCTAssertEqual(ListenCategory.all, [.news, .book])
+        XCTAssertEqual(ListenCategory.all, [.news, .book, .chat])          // 432：多了陪聊
         XCTAssertEqual(ListenCategory.named("book"), .book)
         XCTAssertNil(ListenCategory.named("music"))                            // 不认识的（以后删了一类）
         XCTAssertNil(ListenCategory.named(nil))
