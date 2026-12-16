@@ -567,6 +567,8 @@ struct TextSheet: View {
     private var t: Lang { app.lang }
     /// 381：换篇时卡片开着，先欠着，卡片一关再换
     @State private var owed = false
+    /// 437：简写资料这一段是哪个模型写的（「Sonnet 5.5」）；不是书、老稿子是空
+    @State private var writtenBy = ""
 
     /// 222：点中的词或整句（卡片开着）
     @State private var pick: TextPick?
@@ -608,6 +610,13 @@ struct TextSheet: View {
                 .padding(.horizontal, 20)
                 .contentShape(Rectangle())
                 .onTapGesture { close() }
+            if !writtenBy.isEmpty {
+                Text(t.f("book.by", writtenBy))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color(Ink.text3))
+                    .padding(.top, 2)
+                    .accessibilityIdentifier("listen.sheetBy")
+            }
             ScrollViewReader { proxy in
                 textArea(self.lines)
                     .task(id: followKey) { await follow(proxy) }
@@ -627,6 +636,7 @@ struct TextSheet: View {
         .onChange(of: player.track) { old, new in followTrack(old, new) }
         .onChange(of: pick == nil) { _, closed in if closed && owed { switchNow() } }
         .onAppear(perform: demoPick)
+        .task(id: track.note) { writtenBy = BookTag.decode(app.note(track.note)?.book ?? "")?.by ?? "" }
         .onDisappear { translator.cancel() }
     }
 

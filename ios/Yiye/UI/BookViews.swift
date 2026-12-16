@@ -235,7 +235,15 @@ private struct BookChapters: View {
         .contentShape(Rectangle())
     }
 
+    /// 437：挑了的章后面写是哪个模型写的（每章可以不一样）
     private func line(_ ch: BookChapter) -> String {
+        let base = baseLine(ch)
+        guard ch.picked || ch.state != "none" else { return base }
+        let st = BookDesk.shared.status
+        return base + " · " + BookModelChoice.label(ch.model.isEmpty ? st.defaultModel : ch.model, in: st)
+    }
+
+    private func baseLine(_ ch: BookChapter) -> String {
         switch ch.line {
         case .none: return ch.parts == 1 ? t.t("book.ch.none.1") : t.f("book.ch.none", ch.parts)
         case .queued(let n): return n == 1 ? t.t("book.ch.queued.1") : t.f("book.ch.queued", n)
@@ -246,21 +254,58 @@ private struct BookChapters: View {
         }
     }
 
+    /// 437：选模型（Opus / Sonnet / Haiku，名单是大管家每天问 Anthropic 来的）：每个写着现在是哪一版、这几章用它大概多少钱
+    private func modelRow(_ d: BookDesk) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(d.modelOptions) { m in
+                    let on = d.model == m.family
+                    let s = d.chosenSum(book, model: m.family)
+                    Button { d.choose(m.family) } label: {
+                        VStack(spacing: 1) {
+                            Text(m.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text))
+                            Text(m.label).font(.system(size: 11)).foregroundStyle(Color(Ink.text2))
+                            Text(s.priced ? t.f("book.model.cost", BookCost.dollars(s.usd)) : "—")
+                                .font(.system(size: 11)).foregroundStyle(Color(Ink.text3))
+                        }
+                        .frame(minWidth: 92)
+                        .padding(.vertical, 6)
+                        .padding(.horizontal, 8)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color(Ink.accent).opacity(0.12) : Color(Ink.paper)))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(on ? Ink.accent : Ink.rule), lineWidth: on ? 1.5 : 0.5))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(m.label)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("book.model.\(m.family)")
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+
     private func pickBar(_ sum: BookCost.Sum) -> some View {
         let d = BookDesk.shared
-        return HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(t.f("book.pick.sum", sum.chapters, sum.parts))
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text))
-                Text(t.f("book.pick.cost", BookCost.dollars(sum.usd), sum.minutes))
-                    .font(.system(size: 12)).foregroundStyle(Color(Ink.text2))
+        return VStack(spacing: 6) {
+            Text(t.t("book.model.title")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 6)
+            modelRow(d)
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t.f("book.pick.sum", sum.chapters, sum.parts))
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text))
+                    Text(sum.priced ? t.f("book.pick.cost", BookCost.dollars(sum.usd), sum.minutes) : t.f("book.pick.cost.nop", sum.minutes))
+                        .font(.system(size: 12)).foregroundStyle(Color(Ink.text2))
+                }
+                Spacer(minLength: 0)
+                Button(t.t("book.pick.go")) { d.pick(book) }
+                    .buttonStyle(SmartButtonStyle(prominent: true, minWidth: 96))
+                    .accessibilityIdentifier("book.pick")
             }
-            Spacer(minLength: 0)
-            Button(t.t("book.pick.go")) { d.pick(book) }
-                .buttonStyle(SmartButtonStyle(prominent: true, minWidth: 96))
-                .accessibilityIdentifier("book.pick")
+            .padding(.horizontal, 16)
         }
-        .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color(Ink.paper).overlay(alignment: .top) { Rectangle().fill(Color(Ink.rule)).frame(height: 0.5) }.ignoresSafeArea(edges: .bottom))
     }

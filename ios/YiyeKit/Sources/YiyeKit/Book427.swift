@@ -34,9 +34,11 @@ public struct BookAsk: Codable, Equatable, Sendable {
     public var name: String?
     public var bid: String?
     public var chapters: [Int]?
+    /// 437：挑章时每一章用哪个模型家族（{"3": "sonnet"}）；没带 = 大管家照默认（Opus）
+    public var models: [String: String]?
 
-    public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil) {
-        self.op = op; self.name = name; self.bid = bid; self.chapters = chapters
+    public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil, models: [String: String]? = nil) {
+        self.op = op; self.name = name; self.bid = bid; self.chapters = chapters; self.models = models
     }
 }
 
@@ -60,18 +62,26 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
     public var sent: Int
     /// none / queued / working / stuck / paused / done
     public var state: String
-    /// 大管家估的这一章要花多少美元（API 额度）
+    /// 大管家估的这一章要花多少美元（API 额度）：这一章用的模型（没选 = 默认）的价
     public var usd: Double
+    /// 437：这一章挑的模型家族（"sonnet"）；空 = 没挑过 / 老大管家，照默认
+    public var model: String
+    /// 437：这一章换成每个家族各要多少美元（{"opus": 0.5, "sonnet": 0.25}），没定价的家族没有
+    public var usdBy: [String: Double]
 
     public var id: Int { n }
 
     public init(n: Int, title: String, words: Int, parts: Int, picked: Bool = false, written: Int = 0, voiced: Int = 0, sent: Int = 0,
-                state: String = "none", usd: Double = 0) {
+                state: String = "none", usd: Double = 0, model: String = "", usdBy: [String: Double] = [:]) {
         self.n = n; self.title = title; self.words = words; self.parts = parts; self.picked = picked
         self.written = written; self.voiced = voiced; self.sent = sent; self.state = state; self.usd = usd
+        self.model = model; self.usdBy = usdBy
     }
 
-    private enum CodingKeys: String, CodingKey { case n, title, words, parts, picked, written, voiced, sent, state, usd }
+    private enum CodingKeys: String, CodingKey {
+        case n, title, words, parts, picked, written, voiced, sent, state, usd, model
+        case usdBy = "usd_by"
+    }
 
     /// 缺字段当没有：回信少一个字段，整本书的目录不能作废
     public init(from decoder: Decoder) throws {
@@ -86,6 +96,8 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         sent = (try? c.decodeIfPresent(Int.self, forKey: .sent)) ?? 0
         state = (try? c.decodeIfPresent(String.self, forKey: .state)) ?? "none"
         usd = (try? c.decodeIfPresent(Double.self, forKey: .usd)) ?? 0
+        model = ((try? c.decodeIfPresent(String.self, forKey: .model)) ?? "").lowercased()
+        usdBy = (try? c.decodeIfPresent([String: Double].self, forKey: .usdBy)) ?? [:]
     }
 
     /// 一章走到哪了（界面照它说话）
@@ -155,18 +167,83 @@ public struct BookInfo: Codable, Equatable, Sendable, Identifiable {
     public var allDone: Bool { hasPicked && chapters.filter { $0.picked }.allSatisfy { $0.isDone } }
 }
 
+/// 437：能选的一个模型：家族、现在是哪一版（「Sonnet 5.5」）、每百万词元进 / 出的美元（没定价是 nil）
+public struct BookModel: Codable, Equatable, Sendable, Identifiable {
+    public var family: String
+    public var label: String
+    public var inUSD: Double?
+    public var outUSD: Double?
+
+    public var id: String { family }
+
+    public init(family: String, label: String, inUSD: Double? = nil, outUSD: Double? = nil) {
+        self.family = family; self.label = label; self.inUSD = inUSD; self.outUSD = outUSD
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case family, label
+        case inUSD = "in", outUSD = "out"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let fam = try c.decode(String.self, forKey: .family).lowercased()
+        family = fam
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? fam.capitalized
+        inUSD = try? c.decodeIfPresent(Double.self, forKey: .inUSD)
+        outUSD = try? c.decodeIfPresent(Double.self, forKey: .outUSD)
+    }
+
+    /// 选项上的大字：「Sonnet」
+    public var name: String { family.capitalized }
+}
+
 public struct BookStatus: Codable, Equatable, Sendable {
     public var books: [BookInfo]
     public var at: String?
+    /// 437：现在能选的模型（大管家每天问一次 Anthropic 的模型列表，出新模型自己多一项）；没说 = 老大管家
+    public var models: [BookModel]
+    /// 437：没选过时用哪个家族（大管家说，现在是 opus）
+    public var defaultModel: String
 
-    public init(books: [BookInfo] = [], at: String? = nil) { self.books = books; self.at = at }
+    public init(books: [BookInfo] = [], at: String? = nil, models: [BookModel] = [], defaultModel: String = "opus") {
+        self.books = books; self.at = at; self.models = models; self.defaultModel = defaultModel
+    }
 
-    private enum CodingKeys: String, CodingKey { case books, at }
+    private enum CodingKeys: String, CodingKey {
+        case books, at, models
+        case defaultModel = "default_model"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         at = try? c.decodeIfPresent(String.self, forKey: .at)
         books = c.contains(.books) ? Loose.list(c, .books) : []
+        models = c.contains(.models) ? Loose.list(c, .models) : []
+        defaultModel = ((try? c.decodeIfPresent(String.self, forKey: .defaultModel)) ?? "opus").lowercased()
+    }
+}
+
+/// 437：选模型这一格的规矩（不碰界面）
+public enum BookModelChoice {
+    /// 大管家还没说名单（老版本、还没连上）垫底：三个老家族，只有名字没有版本
+    public static let fallback: [BookModel] = [BookModel(family: "opus", label: "Opus"), BookModel(family: "sonnet", label: "Sonnet"),
+                                               BookModel(family: "haiku", label: "Haiku")]
+
+    public static func options(_ st: BookStatus) -> [BookModel] { st.models.isEmpty ? fallback : st.models }
+
+    /// 现在选的是哪个：存着的那个还在名单里就用它（选了就一直用，直到他再换）；不在了（那个家族下线了）用大管家说的默认，再不行第一个
+    public static func resolve(saved: String?, status: BookStatus) -> String {
+        let list = options(status)
+        if let s = saved?.lowercased(), list.contains(where: { $0.family == s }) { return s }
+        let d = status.defaultModel.lowercased()
+        if list.contains(where: { $0.family == d }) { return d }
+        return list.first?.family ?? "opus"
+    }
+
+    /// 「Sonnet 5.5」；名单里没有的家族写家族名
+    public static func label(_ family: String, in st: BookStatus) -> String {
+        options(st).first { $0.family == family.lowercased() }?.label ?? family.capitalized
     }
 }
 
@@ -174,14 +251,17 @@ public struct BookStatus: Codable, Equatable, Sendable {
 public struct BookReply: Codable, Equatable, Sendable {
     public var op: String
     public var bid: String?
-    /// 办不成的原因：locked（加了锁）/ unreadable（读不出来）/ unknown（大管家那头没有这本书了）/ failed
+    /// 办不成的原因：locked（加了锁）/ unreadable（读不出来）/ unknown（大管家那头没有这本书了）/ model（挑的模型现在用不了）/ failed
     public var why: String?
     public var queued: [Int]?
     public var already: [Int]?
+    /// 437：已经在写的章换不了模型（写到一半不换），这几章还用原来的
+    public var kept: [Int]?
     public var status: BookStatus?
 
-    public init(op: String, bid: String? = nil, why: String? = nil, queued: [Int]? = nil, already: [Int]? = nil, status: BookStatus? = nil) {
-        self.op = op; self.bid = bid; self.why = why; self.queued = queued; self.already = already; self.status = status
+    public init(op: String, bid: String? = nil, why: String? = nil, queued: [Int]? = nil, already: [Int]? = nil, kept: [Int]? = nil,
+                status: BookStatus? = nil) {
+        self.op = op; self.bid = bid; self.why = why; self.queued = queued; self.already = already; self.kept = kept; self.status = status
     }
 }
 
@@ -193,13 +273,16 @@ public struct BookTag: Codable, Equatable, Sendable {
     public var chapterTitle: String
     public var part: Int
     public var parts: Int
+    /// 437：这一段是哪个模型写的（「Sonnet 5.5」）；老稿子没有
+    public var by: String?
 
-    public init(id: String, title: String, chapter: Int, chapterTitle: String = "", part: Int, parts: Int) {
+    public init(id: String, title: String, chapter: Int, chapterTitle: String = "", part: Int, parts: Int, by: String? = nil) {
         self.id = id; self.title = title; self.chapter = chapter; self.chapterTitle = chapterTitle; self.part = part; self.parts = parts
+        self.by = by
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, chapter, part, parts
+        case id, title, chapter, part, parts, by
         case chapterTitle = "chapter_title"
     }
 
@@ -211,6 +294,8 @@ public struct BookTag: Codable, Equatable, Sendable {
         chapterTitle = (try? c.decodeIfPresent(String.self, forKey: .chapterTitle)) ?? ""
         part = (try? c.decodeIfPresent(Int.self, forKey: .part)) ?? 1
         parts = (try? c.decodeIfPresent(Int.self, forKey: .parts)) ?? 1
+        let b = (try? c.decodeIfPresent(String.self, forKey: .by)) ?? ""
+        by = b.isEmpty ? nil : b
     }
 
     /// 听力里这本书当「一天」用的钥匙（循环亮不亮、放完接着放谁都按它）
@@ -271,12 +356,31 @@ public enum BookGroups {
 
 // ================================================================ 挑章时顺带写一句要花多少
 public enum BookCost {
-    /// 大管家那头算价钱的口径（428 起 Opus：一百万词元进 4 美元、出 20 美元，思考的词元也按出算）。
-    /// 每段：写法词表加指令约 6400 词元进，约 2700 词元出，思考约 4000 词元。平时用大管家给的价，这个只在它没给时垫底
+    /// 大管家那头算价钱的口径（428 起 Opus：一百万词元进 4 美元、出 20 美元，思考的词元也按出算；437 起各家族各一组价，
+    /// 大管家在名单里给）。每段：写法词表加指令约 6400 词元进，约 2700 词元出，思考约 4000 词元。
+    /// 平时用大管家给的价，这个只在它没给时垫底
     public static func estimate(words: Int, parts: Int) -> Double {
+        estimate(words: words, parts: parts, priceIn: 4.0, priceOut: 20.0)
+    }
+
+    static func estimate(words: Int, parts: Int, priceIn: Double, priceOut: Double) -> Double {
         let tin = Double(words) * 1.4 + Double(parts) * 6400
         let tout = Double(parts) * (2700 + 4000)
-        return (tin * 4.0 + tout * 20.0) / 1_000_000
+        return (tin * priceIn + tout * priceOut) / 1_000_000
+    }
+
+    /// 垫底的家族价（每百万词元进 / 出）：照 Anthropic 价格页（437）。名单里没有的家族没有价 = nil
+    static let rates: [String: (Double, Double)] = ["opus": (4.0, 20.0), "sonnet": (2.0, 10.0), "haiku": (0.10, 0.50)]
+
+    /// 这一章换成这个家族要多少：大管家给的 usdBy 优先；老大管家只给 usd（Opus 价）；再不行按垫底价算；没价就是 nil
+    public static func usd(_ ch: BookChapter, model: String, prices: [BookModel] = []) -> Double? {
+        let m = model.lowercased()
+        if let v = ch.usdBy[m] { return v }
+        if m == "opus", ch.usd > 0, ch.usdBy.isEmpty { return ch.usd }
+        var r: (Double, Double)? = rates[m]
+        if let p = prices.first(where: { $0.family == m }), let i = p.inUSD, let o = p.outUSD { r = (i, o) }
+        guard let rr = r else { return nil }
+        return estimate(words: ch.words, parts: ch.parts, priceIn: rr.0, priceOut: rr.1)
     }
 
     public struct Sum: Equatable, Sendable {
@@ -285,14 +389,20 @@ public enum BookCost {
         public var usd: Double
         /// 听完大约几分钟（一段 6 到 8 分钟，取 7）
         public var minutes: Int
+        /// 437：每一章都有价；挑的模型没定价就是 false，界面不写数
+        public var priced: Bool = true
     }
 
-    /// 挑的这几章：还没写完的才算钱
-    public static func sum(_ chosen: [BookChapter]) -> Sum {
+    /// 挑的这几章用这个模型写：还没写完的才算钱
+    public static func sum(_ chosen: [BookChapter], model: String = "opus", prices: [BookModel] = []) -> Sum {
         let todo = chosen.filter { $0.pickable }
         let parts = todo.reduce(0) { $0 + max(0, $1.parts - $1.sent) }
-        let usd = todo.reduce(0.0) { $0 + ($1.usd > 0 ? $1.usd : estimate(words: $1.words, parts: $1.parts)) }
-        return Sum(chapters: todo.count, parts: parts, usd: usd, minutes: parts * 7)
+        var usd = 0.0
+        var priced = true
+        for ch in todo {
+            if let v = Self.usd(ch, model: model, prices: prices) { usd += v } else { priced = false }
+        }
+        return Sum(chapters: todo.count, parts: parts, usd: usd, minutes: parts * 7, priced: priced)
     }
 
     /// 「约 0.35 美元」：不到一分钱写「不到 0.01」；一位小数不够就两位

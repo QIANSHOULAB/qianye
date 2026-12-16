@@ -315,7 +315,8 @@ enum Demo {
             ctx.insert(folder)
             let parts: [(Int, String, Int, Int)] = [(8, "Explanation", 2, 3), (7, "A Sudden Shock", 1, 1), (8, "Explanation", 1, 3), (8, "Explanation", 3, 3)]
             for (k, p) in parts.enumerated() {
-                let tag = BookTag(id: "demo-timemachine", title: "The Time Machine", chapter: p.0, chapterTitle: p.1, part: p.2, parts: p.3)
+                let tag = BookTag(id: "demo-timemachine", title: "The Time Machine", chapter: p.0, chapterTitle: p.1, part: p.2, parts: p.3,
+                                  by: p.0 == 8 ? "Sonnet 5.5" : "Opus 5.5")
                 let title = "The Time Machine · Chapter \(p.0) · Part \(p.2)"
                 let n = add("# \(title)\nThe Time Traveller sat back and looked at us. He had just shown us something very odd.", ago: Double(60 * (3 + k)), folder: folder, kind: "listen")
                 n.book = tag.encoded()

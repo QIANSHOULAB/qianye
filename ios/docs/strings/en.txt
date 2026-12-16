@@ -48,6 +48,7 @@ board.note	Written by your butler. Edits get overwritten.
 book.all	All
 book.away	The butler is offline. It’s queued and runs when the butler is back.
 book.badKind	Can’t read this kind of file
+book.by	Written by %@
 book.ch.done	Done · %lld parts in Listen
 book.ch.done.1	Done · 1 part in Listen
 book.ch.none	Not picked · %lld parts
@@ -66,9 +67,14 @@ book.formats	E-books, PDF, Word, plain text. Locked ones won’t open.
 book.go	Resume
 book.group.n	%lld parts
 book.group.n.1	1 part
+book.kept	Chapters already underway keep their writer.
 book.locked	This one is locked. Can’t open it.
+book.model.cost	About $%@
+book.model.gone	That model isn’t available now. Pick another.
+book.model.title	Who writes it (any chapter, any model)
 book.noPair	Not connected to the butler yet
 book.pick.cost	About $%1$@ · about %2$lld min of listening
+book.pick.cost.nop	No price yet · about %lld min of listening
 book.pick.go	Start
 book.pick.sum	Chapters %1$lld · parts %2$lld
 book.picked	Queued. Parts land in Listen one by one. You can close the app.

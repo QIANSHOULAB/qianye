@@ -749,6 +749,23 @@
         }
       }
     },
+    "book.by": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written by %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 写的"
+          }
+        }
+      }
+    },
     "book.ch.done": {
       "extractionState": "manual",
       "localizations": {
@@ -1055,6 +1072,23 @@
         }
       }
     },
+    "book.kept": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapters already underway keep their writer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经开写的章不换人，还是原来那位。"
+          }
+        }
+      }
+    },
     "book.locked": {
       "extractionState": "manual",
       "localizations": {
@@ -1068,6 +1102,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "这本加了锁，打不开"
+          }
+        }
+      }
+    },
+    "book.model.cost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About $%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "约 %@ 美元"
+          }
+        }
+      }
+    },
+    "book.model.gone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That model isn’t available now. Pick another."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模型现在用不了，换一个。"
+          }
+        }
+      }
+    },
+    "book.model.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who writes it (any chapter, any model)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谁来写（每章可以换人）"
           }
         }
       }
@@ -1102,6 +1187,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "约 %1$@ 美元 · 听完约 %2$lld 分钟"
+          }
+        }
+      }
+    },
+    "book.pick.cost.nop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No price yet · about %lld min of listening"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "价钱还没定 · 听完约 %lld 分钟"
           }
         }
       }

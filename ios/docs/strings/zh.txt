@@ -48,6 +48,7 @@ board.note	大管家代笔，改了下回照样盖掉
 book.all	全选
 book.away	大管家不在线。已经放好，它一上线就办。
 book.badKind	这种文件读不了
+book.by	%@ 写的
 book.ch.done	写完了 · %lld 段在听力里
 book.ch.done.1	写完了 · 1 段在听力里
 book.ch.none	没挑 · %lld 段
@@ -66,9 +67,14 @@ book.formats	电子书、PDF、Word、文本都行。加了锁的不行。
 book.go	接着来
 book.group.n	%lld 段
 book.group.n.1	1 段
+book.kept	已经开写的章不换人，还是原来那位。
 book.locked	这本加了锁，打不开
+book.model.cost	约 %@ 美元
+book.model.gone	这个模型现在用不了，换一个。
+book.model.title	谁来写（每章可以换人）
 book.noPair	还没连上大管家
 book.pick.cost	约 %1$@ 美元 · 听完约 %2$lld 分钟
+book.pick.cost.nop	价钱还没定 · 听完约 %lld 分钟
 book.pick.go	开写
 book.pick.sum	%1$lld 章 · %2$lld 段
 book.picked	排上了。写好一段送一段，手机关了也行。
