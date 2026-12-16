@@ -81,6 +81,8 @@ final class ShutongModel {
     @ObservationIgnored private var sweepRid: String?
     @ObservationIgnored private var chatWait: [String: (line: UUID, round: Int, at: Date)] = [:]
     @ObservationIgnored private var hearWait: Set<String> = []
+    /// 426：点一下说话寄去认的几条：认回来（或等不到）就交给发那头，只交一次
+    @ObservationIgnored private var tapWait: [String: (fallback: String, deliver: (String) -> Void)] = [:]
     @ObservationIgnored private var nextTry: [UUID: Date] = [:]
     /// 143：收拾请求正在寄着的几条
     @ObservationIgnored private var tidySending: Set<UUID> = []
@@ -442,6 +444,11 @@ final class ShutongModel {
     // ---------------------------------------------------------------- 回信
     func answer(_ r: ButlerResult) {
         load()
+        if tapWait[r.id] != nil {                                              // 426：点一下说话寄去认的
+            let h = (r.heard ?? r.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            tapSettle(r.id, r.ok ? h : nil)
+            return
+        }
         if r.stage == "shutong-hear" || hearWait.contains(r.id) { heard(r); return }
         if let app, let n = app.allNotes().first(where: { $0.shutongState.rid == r.id }) { tidyReply(r, n); return }
         if r.id == sweepRid { sweepReply(r); return }
@@ -732,6 +739,33 @@ final class ShutongModel {
             try? await Task.sleep(nanoseconds: 30_000_000_000)
             if self.hearWait.remove(rid) != nil { self.hearing = false; self.app?.show(self.t("shutong.hearTimeout")) }
         }
+    }
+
+    /// 426：点一下说话说完了：录音寄给大管家认；认回来用它的字，几秒没回、不在线、没认出来，就用手机自己认的（fallback）。
+    /// 认好的字交给 deliver（它把字放进输入框、发出去）；只交一次
+    func hearThen(_ wav: Data, fallback: String, deliver: @escaping (String) -> Void) {
+        guard let app else { deliver(fallback); return }
+        let rid = UUID().uuidString
+        let path = "附件/shutong-\(rid.prefix(8)).wav"
+        let req = ButlerRequest.shutongHear(id: rid, audio: path, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        tapWait[rid] = (fallback, deliver)
+        hearing = true
+        Task {
+            switch await app.butler.sendShutong(req, files: [path: wav]) {
+            case .sent(let pc): if !pc { self.tapSettle(rid, nil) }
+            case .noPair, .failed: self.tapSettle(rid, nil)
+            }
+        }
+        Task {                                                           // 6 秒没认回来：不等了，用手机认的
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            self.tapSettle(rid, nil)
+        }
+    }
+
+    private func tapSettle(_ rid: String, _ butler: String?) {
+        guard let w = tapWait.removeValue(forKey: rid) else { return }
+        if hearWait.isEmpty && tapWait.isEmpty { hearing = false }
+        if let text = TapTalkText.pick(butler: butler, phone: w.fallback) { w.deliver(text) }
     }
 
     private func heard(_ r: ButlerResult) {

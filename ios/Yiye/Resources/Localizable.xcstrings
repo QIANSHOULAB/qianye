@@ -7940,6 +7940,40 @@
         }
       }
     },
+    "talk.listening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening… pause 3 s and it sends"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在听…说完停三秒自己发"
+          }
+        }
+      }
+    },
+    "talk.mic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to talk, it sends itself after 3 s of quiet. Hold works too"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一下说话，说完停三秒自己发；按住也行"
+          }
+        }
+      }
+    },
     "theme.brief": {
       "extractionState": "manual",
       "localizations": {

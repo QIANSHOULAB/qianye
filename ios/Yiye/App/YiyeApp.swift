@@ -66,10 +66,10 @@ struct RootView: View {
             if let s = app.demo?.screen, ["dove", "dove-done", "secret"].contains(s) { DoveModel.shared.demo(s) }
         }
         .task {                                                                                    // 250 UI 测试：名单、从提醒进群
-            if let s = app.demo?.screen, ["bots", "link-group", "link-eye", "heavy", "heavy-link", "shidu", "shidu-fresh"].contains(s) {
+            if let s = app.demo?.screen, ["bots", "link-group", "link-eye", "talk-listen", "heavy", "heavy-link", "shidu", "shidu-fresh"].contains(s) {
                 app.started()
                 try? await Task.sleep(nanoseconds: 800_000_000)
-                if s == "link-eye" {
+                if s == "link-eye" || s == "talk-listen" {
                     BotsModel.shared.demoEye()
                 } else if s.hasPrefix("shidu") {
                     BotsModel.shared.demoShidu(fresh: s == "shidu-fresh")                                                       // 287：Song 发消息卡死的那个窗
@@ -84,8 +84,12 @@ struct RootView: View {
                     app.openLink(u)
                 } else if s == "bots" || s == "heavy" || s.hasPrefix("shidu") {
                     BotsModel.shared.showList()
-                } else if let u = URL(string: s == "link-eye" ? "yiye://bot?id=bdemoeye1&msg=zdemo1" : "yiye://group?id=gdemo0001") {
+                } else if let u = URL(string: s == "talk-listen" ? "yiye://bot?id=bdemoeye1" : s == "link-eye" ? "yiye://bot?id=bdemoeye1&msg=zdemo1" : "yiye://group?id=gdemo0001") {
                     app.openLink(u)
+                }
+                if s == "talk-listen" {                                                            // 426：话筒正在听的样子
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    TapTalk.shared.fake()
                 }
             }
         }

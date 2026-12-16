@@ -527,6 +527,9 @@ S = {
  "autoread.nowReading": ("ONE 正在念", "ONE is reading"),
  "settings.autoRead": ("聊天回了字自动念", "Read replies aloud"),
  "settings.autoReadHint": ("用晓晓的声音念，锁屏也念；开关也在聊天页顶上的小喇叭。", "In Xiaoxiao’s voice, even on the lock screen. Same switch as the speaker up top in chats."),
+ # 426 点一下说话
+ "talk.mic": ("点一下说话，说完停三秒自己发；按住也行", "Tap to talk, it sends itself after 3 s of quiet. Hold works too"),
+ "talk.listening": ("在听…说完停三秒自己发", "Listening… pause 3 s and it sends"),
  "editor.spoken": ("原话", "Original words"),
  "editor.useSpoken": ("换回原话", "Use original words"),
  "editor.isSpoken": ("正文就是原话", "This is the original."),

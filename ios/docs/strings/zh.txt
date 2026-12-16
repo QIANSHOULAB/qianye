@@ -471,6 +471,8 @@ star.banned	以后不用 %@
 star.by	%@ 配的
 star.n	%lld 星
 star.undo	撤回
+talk.listening	在听…说完停三秒自己发
+talk.mic	点一下说话，说完停三秒自己发；按住也行
 theme.brief	简报
 theme.note	便签
 theme.white	白纸

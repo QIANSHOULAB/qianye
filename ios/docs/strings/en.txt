@@ -471,6 +471,8 @@ star.banned	No more %@
 star.by	Voiced by %@
 star.n	%lld stars
 star.undo	Undo
+talk.listening	Listening… pause 3 s and it sends
+talk.mic	Tap to talk, it sends itself after 3 s of quiet. Hold works too
 theme.brief	Brief
 theme.note	Note
 theme.white	Plain

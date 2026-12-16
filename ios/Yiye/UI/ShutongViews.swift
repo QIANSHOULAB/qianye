@@ -7,7 +7,6 @@ import YiyeKit
 struct ShutongSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var holding = false
     @State private var fakeSay = ""
     /// 265：只画最后一截，从这一行画起（往上翻到顶再往前补）
     @State private var firstID: UUID?
@@ -101,7 +100,7 @@ struct ShutongSheet: View {
         }
         .background(PaperBackground().ignoresSafeArea())
         .onAppear { m.load(); m.markRead(); HangCrumbs.shared.screen("小书童窗") }   // 158：开了窗，大管家的话都算看过；287
-        .onDisappear { BarkModel.shared.focus = nil; if m.recording { m.stopRecording() }; ShutongTalker.shared.stop() }          // 357：退出整页的账在 BotsSheet 的 onDisappear
+        .onDisappear { BarkModel.shared.focus = nil; if m.recording { m.stopRecording() }; TapTalk.shared.abandon(); ShutongTalker.shared.stop() }          // 357：退出整页的账在 BotsSheet 的 onDisappear
         .fullScreenCover(isPresented: $remote.guideOpen) { RemoteSheet() }     // 197：从带路卡上开遥控，叠在小书童上面（240 盖满）
     }
 
@@ -188,25 +187,13 @@ struct ShutongSheet: View {
     private func inputBar(_ model: ShutongModel) -> some View {
         @Bindable var m = model
         return HStack(alignment: .bottom, spacing: 8) {
-            // 按住说：松开把录音寄给大管家认字（SenseVoice），认出的字放进输入框
-            Image(systemName: m.recording ? "mic.fill" : (m.hearing ? "ellipsis" : "mic"))
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(Color(m.recording ? Ink.danger : Ink.text2))
-                .frame(width: 44, height: 44)
-                .background { Circle().fill(Color(Ink.btnPressed).opacity(m.recording ? 1 : 0)) }
-                .contentShape(Circle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !holding else { return }
-                        holding = true
-                        m.startRecording()
-                    }
-                    .onEnded { _ in
-                        holding = false
-                        m.stopRecording()
-                    })
-                .accessibilityLabel(t.t("shutong.hold"))
-            TextField(m.recording ? t.t("shutong.hold") : (m.hearing ? t.t("shutong.hearing") : t.t("shutong.placeholder")),
+            // 426：点一下说话，说完停 3 秒自己发；按住说照旧：松开把录音寄给大管家认字（SenseVoice），认出的字放进输入框
+            TalkMic(send: { heard in
+                m.input = TapTalkText.joined(m.input, heard)
+                typing = false
+                m.send()
+            })
+            TextField(TalkMic.placeholder(t, idle: t.t("shutong.placeholder")),
                       text: $m.input, axis: .vertical)
                 .font(.system(size: 17))
                 .lineLimit(1...5)

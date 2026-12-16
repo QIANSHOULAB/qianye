@@ -20,7 +20,7 @@ struct BotsSheet: View {
         .overlay(alignment: .bottom) { ToastView() }
         .onAppear { m.load(); LibraryModel.shared.sync() }                  // 258：顺手取灵感库新的
         .onDisappear {
-            m.open = false; m.focus = nil; if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }
+            m.open = false; m.focus = nil; if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }; TapTalk.shared.abandon()
             HangCrumbs.shared.screen("便签列表")                                   // 287
         }
     }
@@ -482,7 +482,7 @@ private struct BotChatView: View {
             BotInputBar(window: window, typing: $typing)                               // 287：打字只重算输入栏，不碰上面的聊天
         }
         .onAppear { m.load(); SendClock.shared.watch(); HangCrumbs.shared.screen("机器人窗「\(m.name(window))」") }   // 287
-        .onDisappear { if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() } }
+        .onDisappear { if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }; TapTalk.shared.abandon() }
         .fullScreenCover(item: $viewing) { BotPictureViewer(shown: $0) }
     }
 
@@ -565,7 +565,6 @@ private struct BotInputBar: View {
     let window: String
     var typing: FocusState<Bool>.Binding
     @Environment(AppModel.self) private var app
-    @State private var holding = false
 
     private var t: Lang { app.lang }
     private var m: BotsModel { BotsModel.shared }
@@ -618,29 +617,14 @@ private struct BotInputBar: View {
         let s = ShutongModel.shared
         let canSend = !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return HStack(alignment: .bottom, spacing: 8) {
-            // 按住说：跟小书童一条路（大管家认字），认出的字放进输入框，看一眼再发
-            Image(systemName: s.recording ? "mic.fill" : (s.hearing ? "ellipsis" : "mic"))
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(Color(s.recording ? Ink.danger : Ink.text2))
-                .frame(width: 44, height: 44)
-                .background { Circle().fill(Color(Ink.btnPressed).opacity(s.recording ? 1 : 0)) }
-                .contentShape(Circle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !holding else { return }
-                        holding = true
-                        let id = window
-                        s.startRecording(into: { heard in
-                            let old = BotsModel.shared.inputs[id] ?? ""
-                            BotsModel.shared.inputs[id] = old.isEmpty ? heard : old + " " + heard
-                        })
-                    }
-                    .onEnded { _ in
-                        holding = false
-                        s.stopRecording()
-                    })
-                .accessibilityLabel(t.t("shutong.hold"))
-            TextField(s.recording ? t.t("shutong.hold") : (s.hearing ? t.t("shutong.hearing") : t.t("bots.placeholder")),
+            // 426：点一下说话，说完停 3 秒自己发；按住说照旧（跟小书童一条路，认出的字放进输入框，看一眼再发）
+            TalkMic(hold: { heard in
+                BotsModel.shared.inputs[window] = TapTalkText.joined(BotsModel.shared.inputs[window] ?? "", heard)
+            }, send: { heard in
+                BotsModel.shared.inputs[window] = TapTalkText.joined(BotsModel.shared.inputs[window] ?? "", heard)
+                BotsModel.shared.say(window)
+            })
+            TextField(TalkMic.placeholder(t, idle: t.t("bots.placeholder")),
                       text: text, axis: .vertical)
                 .font(.system(size: 17))
                 .lineLimit(1...5)
