@@ -25,15 +25,25 @@ struct PlaylistScreen: View {
     private var t: Lang { app.lang }
 
     /// 按天分好的（笔记 createdAt，手机的时区）
-    private var days: [ListenDay<UUID>] { ListenDays.group(notes.map { (id: $0.id, at: $0.createdAt) }) }
-    /// 144：那几天的「yyyy-MM-dd」，从上到下
-    private var dayKeys: [String] { days.map { ListenLoop.key($0.start) } }
+    private var days: [ListenDay<UUID>] { ListenDays.group(notes.filter { $0.book.isEmpty }.map { (id: $0.id, at: $0.createdAt) }) }
+    /// 427：简写资料送来的，一本书一个组（组里照章、段排）
+    private var shelves: [BookShelfGroup<UUID>] {
+        BookGroups.split(notes.filter { !$0.book.isEmpty }.map { (id: $0.id, at: $0.createdAt, tag: BookTag.decode($0.book)) }).books
+    }
+    /// 一天一组、一本书一组，新的在上面
+    private var sections: [ListenSection] {
+        (days.map { ListenSection(key: ListenLoop.key($0.start), at: $0.start, title: dayTitle($0.start), ids: $0.ids) }
+            + shelves.map { ListenSection(key: $0.key, at: $0.latest, title: bookTitle($0), ids: $0.ids) })
+            .sorted { $0.at > $1.at }
+    }
+    /// 144：那几天（和几本书）的钥匙，从上到下
+    private var dayKeys: [String] { sections.map(\.key) }
     private var today: String { ListenLoop.key(Date()) }
 
     /// 能放的（有录音的那些），照分组从上到下的顺序
     private var tracks: [Track] {
         let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        return ListenDays.flat(days).compactMap { id in byID[id].flatMap { n in app.track(n) } }
+        return sections.flatMap(\.ids).compactMap { id in byID[id].flatMap { n in app.track(n) } }
     }
 
     var body: some View {
@@ -66,8 +76,8 @@ struct PlaylistScreen: View {
                 let keys = dayKeys
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 8) {
-                        ForEach(days, id: \.start) { day in
-                            header(day, first: day.start == days.first?.start, keys: keys)
+                        ForEach(sections, id: \.key) { day in
+                            header(day, first: day.key == sections.first?.key, keys: keys)
                             ForEach(day.ids, id: \.self) { id in
                                 if let n = byID[id] {
                                     if let i = tracks.firstIndex(where: { $0.note == n.id }) {
@@ -237,11 +247,11 @@ struct PlaylistScreen: View {
     }
 
     /// 一天的小标题；🔁 开着时右边一个小圈（亮 = 这天在循环里），第一个标题旁边还有「全部」（144）
-    private func header(_ day: ListenDay<UUID>, first: Bool, keys: [String]) -> some View {
-        let key = ListenLoop.key(day.start)
+    private func header(_ day: ListenSection, first: Bool, keys: [String]) -> some View {
+        let key = day.key
         let loop = app.settings.listenLoop
         let lit = loop.shown(keys).contains(key)
-        let title = dayTitle(day.start)
+        let title = day.title
         let today = self.today
         return HStack(alignment: .center, spacing: 2) {
             DayHeader(text: title, top: 0)
@@ -275,6 +285,11 @@ struct PlaylistScreen: View {
         .padding(.top, 16)
     }
 
+    /// 427：一本书的小标题：书名 · 几段
+    private func bookTitle(_ g: BookShelfGroup<UUID>) -> String {
+        g.title.isEmpty ? t.t("note.untitled") : g.title + " · " + (g.ids.count == 1 ? t.t("book.group.n.1") : t.f("book.group.n", g.ids.count))
+    }
+
     /// 组的小标题：今天、昨天，再早的写日期加星期（不是今年的带年份）
     private func dayTitle(_ start: Date) -> String {
         switch ListenDays.label(start) {
@@ -288,6 +303,14 @@ struct PlaylistScreen: View {
         }
     }
 
+}
+
+/// 听力列表的一组：一天，或者一本书（427）
+private struct ListenSection {
+    var key: String
+    var at: Date
+    var title: String
+    var ids: [UUID]
 }
 
 /// 354：列表里正在放的那行的「0:12 / 0:45 · 第 1 遍 / 3」。读进度的只有它，一秒刷 20 回只重画这一行字

@@ -1,0 +1,346 @@
+import Foundation
+
+// 427：工具箱「简写资料」。他传一本书（电子书、PDF、文档），大管家拆章，他挑哪几章，大管家一段一段简写成英文听力稿、
+// 配上音，写好一段送一段，进听力里「一本书一个组」。这里是不碰界面的那部分：信怎么写、回信怎么读、挑章时的价钱、
+// 一章走到哪了、听力里怎么把一本书的段排成一组。干活在大管家那头（pc-butler handheld/books.py），手机这头只摆、只点。
+
+// ================================================================ 能传哪些文件
+public enum BookFormats {
+    /// 能吃的格式（看后缀名；大管家那头再按文件真身认一遍）
+    public static let extensions = ["pdf", "epub", "mobi", "azw3", "azw", "docx", "txt", "text", "rtf", "md", "markdown", "html", "htm", "xhtml"]
+    /// 一封信最大 24 MB（加密、装信封以后）：原文件超过这个数就传不上去，直说
+    public static let maxBytes = 16 * 1024 * 1024
+
+    public static func accepted(name: String) -> Bool {
+        extensions.contains((name as NSString).pathExtension.lowercased())
+    }
+
+    public static func isPDF(name: String) -> Bool { (name as NSString).pathExtension.lowercased() == "pdf" }
+
+    public static func tooBig(_ bytes: Int) -> Bool { bytes > maxBytes }
+
+    /// 书名：文件名去掉后缀和下划线
+    public static func title(fromFile name: String) -> String {
+        let base = ((name as NSString).lastPathComponent as NSString).deletingPathExtension
+        return base.replacingOccurrences(of: "_", with: " ").trimmingCharacters(in: .whitespaces)
+    }
+}
+
+// ================================================================ 信：手机问什么
+/// 请求里 `book` 那一块（ask = "book"）
+public struct BookAsk: Codable, Equatable, Sendable {
+    /// open（文件在信的 files["book"] 里）/ pick（挑章）/ status / stop / go / drop
+    public var op: String
+    public var name: String?
+    public var bid: String?
+    public var chapters: [Int]?
+
+    public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil) {
+        self.op = op; self.name = name; self.bid = bid; self.chapters = chapters
+    }
+}
+
+extension ButlerRequest {
+    public static func book(id: String, ask: BookAsk, at: String, app: String) -> ButlerRequest {
+        var r = ButlerRequest(id: id, note: "", kind: .text, text: "", images: nil, unsure: nil, ask: "book", at: at, app: app)
+        r.book = ask
+        return r
+    }
+}
+
+// ================================================================ 信：大管家回什么
+public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
+    public var n: Int
+    public var title: String
+    public var words: Int
+    public var parts: Int
+    public var picked: Bool
+    public var written: Int
+    public var voiced: Int
+    public var sent: Int
+    /// none / queued / working / stuck / paused / done
+    public var state: String
+    /// 大管家估的这一章要花多少美元（API 额度）
+    public var usd: Double
+
+    public var id: Int { n }
+
+    public init(n: Int, title: String, words: Int, parts: Int, picked: Bool = false, written: Int = 0, voiced: Int = 0, sent: Int = 0,
+                state: String = "none", usd: Double = 0) {
+        self.n = n; self.title = title; self.words = words; self.parts = parts; self.picked = picked
+        self.written = written; self.voiced = voiced; self.sent = sent; self.state = state; self.usd = usd
+    }
+
+    private enum CodingKeys: String, CodingKey { case n, title, words, parts, picked, written, voiced, sent, state, usd }
+
+    /// 缺字段当没有：回信少一个字段，整本书的目录不能作废
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        n = try c.decode(Int.self, forKey: .n)
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        words = (try? c.decodeIfPresent(Int.self, forKey: .words)) ?? 0
+        parts = max(1, (try? c.decodeIfPresent(Int.self, forKey: .parts)) ?? 1)
+        picked = (try? c.decodeIfPresent(Bool.self, forKey: .picked)) ?? false
+        written = (try? c.decodeIfPresent(Int.self, forKey: .written)) ?? 0
+        voiced = (try? c.decodeIfPresent(Int.self, forKey: .voiced)) ?? 0
+        sent = (try? c.decodeIfPresent(Int.self, forKey: .sent)) ?? 0
+        state = (try? c.decodeIfPresent(String.self, forKey: .state)) ?? "none"
+        usd = (try? c.decodeIfPresent(Double.self, forKey: .usd)) ?? 0
+    }
+
+    /// 一章走到哪了（界面照它说话）
+    public enum Line: Equatable, Sendable {
+        /// 没挑
+        case none
+        /// 挑了，还没轮到
+        case queued(parts: Int)
+        /// 在做：写了几段、配了几段、送了几段，一共几段
+        case working(written: Int, voiced: Int, sent: Int, parts: Int)
+        case stuck
+        case paused
+        case done(parts: Int)
+    }
+
+    public var line: Line {
+        switch state {
+        case "done": return .done(parts: parts)
+        case "queued": return .queued(parts: parts)
+        case "working": return .working(written: written, voiced: voiced, sent: sent, parts: parts)
+        case "stuck": return .stuck
+        case "paused": return .paused
+        default: return picked ? .queued(parts: parts) : .none
+        }
+    }
+
+    /// 能再挑：没写完的（写过的章再挑不重写）
+    public var pickable: Bool { state != "done" }
+    public var isDone: Bool { state == "done" }
+}
+
+public struct BookInfo: Codable, Equatable, Sendable, Identifiable {
+    public var bid: String
+    public var title: String
+    /// idle / working / paused / stuck
+    public var state: String
+    /// 一句人话：在写第几章第几段 / 卡在哪
+    public var note: String
+    public var chapters: [BookChapter]
+    public var skipped: [String]
+
+    public var id: String { bid }
+
+    public init(bid: String, title: String, state: String = "idle", note: String = "", chapters: [BookChapter] = [], skipped: [String] = []) {
+        self.bid = bid; self.title = title; self.state = state; self.note = note; self.chapters = chapters; self.skipped = skipped
+    }
+
+    private enum CodingKeys: String, CodingKey { case bid, title, state, note, chapters, skipped }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        bid = try c.decode(String.self, forKey: .bid)
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        state = (try? c.decodeIfPresent(String.self, forKey: .state)) ?? "idle"
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
+        skipped = (try? c.decodeIfPresent([String].self, forKey: .skipped)) ?? []
+        chapters = c.contains(.chapters) ? Loose.list(c, .chapters) : []        // 坏的一章跳过，不连累整本
+    }
+
+    /// 挑了的章里：已经送完的段数 / 一共几段
+    public var progress: (sent: Int, parts: Int) {
+        let mine = chapters.filter { $0.picked }
+        return (mine.reduce(0) { $0 + $1.sent }, mine.reduce(0) { $0 + $1.parts })
+    }
+
+    public var hasPicked: Bool { chapters.contains { $0.picked } }
+    public var allDone: Bool { hasPicked && chapters.filter { $0.picked }.allSatisfy { $0.isDone } }
+}
+
+public struct BookStatus: Codable, Equatable, Sendable {
+    public var books: [BookInfo]
+    public var at: String?
+
+    public init(books: [BookInfo] = [], at: String? = nil) { self.books = books; self.at = at }
+
+    private enum CodingKeys: String, CodingKey { case books, at }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        at = try? c.decodeIfPresent(String.self, forKey: .at)
+        books = c.contains(.books) ? Loose.list(c, .books) : []
+    }
+}
+
+/// 回信里 `book` 那一块（stage = "book"）
+public struct BookReply: Codable, Equatable, Sendable {
+    public var op: String
+    public var bid: String?
+    /// 办不成的原因：locked（加了锁）/ unreadable（读不出来）/ unknown（大管家那头没有这本书了）/ failed
+    public var why: String?
+    public var queued: [Int]?
+    public var already: [Int]?
+    public var status: BookStatus?
+
+    public init(op: String, bid: String? = nil, why: String? = nil, queued: [Int]? = nil, already: [Int]? = nil, status: BookStatus? = nil) {
+        self.op = op; self.bid = bid; self.why = why; self.queued = queued; self.already = already; self.status = status
+    }
+}
+
+// ================================================================ 听力里一本书一个组：每一段信上带的标
+public struct BookTag: Codable, Equatable, Sendable {
+    public var id: String
+    public var title: String
+    public var chapter: Int
+    public var chapterTitle: String
+    public var part: Int
+    public var parts: Int
+
+    public init(id: String, title: String, chapter: Int, chapterTitle: String = "", part: Int, parts: Int) {
+        self.id = id; self.title = title; self.chapter = chapter; self.chapterTitle = chapterTitle; self.part = part; self.parts = parts
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, chapter, part, parts
+        case chapterTitle = "chapter_title"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        chapter = (try? c.decodeIfPresent(Int.self, forKey: .chapter)) ?? 0
+        chapterTitle = (try? c.decodeIfPresent(String.self, forKey: .chapterTitle)) ?? ""
+        part = (try? c.decodeIfPresent(Int.self, forKey: .part)) ?? 1
+        parts = (try? c.decodeIfPresent(Int.self, forKey: .parts)) ?? 1
+    }
+
+    /// 听力里这本书当「一天」用的钥匙（循环亮不亮、放完接着放谁都按它）
+    public var groupKey: String { "book:" + id }
+
+    public func encoded() -> String {
+        let e = JSONEncoder()
+        e.outputFormatting = [.sortedKeys]
+        return (try? String(data: e.encode(self), encoding: .utf8)) ?? ""
+    }
+
+    public static func decode(_ s: String) -> BookTag? {
+        guard !s.isEmpty, let d = s.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(BookTag.self, from: d)
+    }
+}
+
+/// 一本书在听力里的一组：书名，段（照章、段的顺序）
+public struct BookShelfGroup<ID: Hashable>: Equatable {
+    public var book: String
+    public var title: String
+    public var ids: [ID]
+    /// 这组里最新一段到的时间：组按它排，新的在上面
+    public var latest: Date
+    public var key: String { "book:" + book }
+}
+
+public enum BookGroups {
+    /// 听力里的笔记分成两样：不是书的（照旧按天分），书的（一本一组）。items 是（id，到的时间，书的标）
+    public static func split<ID: Hashable>(_ items: [(id: ID, at: Date, tag: BookTag?)]) -> (plain: [(id: ID, at: Date)], books: [BookShelfGroup<ID>]) {
+        var plain: [(id: ID, at: Date)] = []
+        var order: [String] = []
+        var by: [String: [(id: ID, at: Date, tag: BookTag)]] = [:]
+        for it in items {
+            if let t = it.tag {
+                if by[t.id] == nil { order.append(t.id) }
+                by[t.id, default: []].append((it.id, it.at, t))
+            } else {
+                plain.append((it.id, it.at))
+            }
+        }
+        var groups: [BookShelfGroup<ID>] = []
+        for key in order {
+            let rows = by[key] ?? []
+            let sorted = rows.enumerated().sorted { a, b in
+                let x = a.element.tag, y = b.element.tag
+                if x.chapter != y.chapter { return x.chapter < y.chapter }
+                if x.part != y.part { return x.part < y.part }
+                return a.offset < b.offset
+            }.map { $0.element }
+            groups.append(BookShelfGroup(book: key, title: sorted.first?.tag.title ?? "", ids: sorted.map { $0.id },
+                                         latest: rows.map { $0.at }.max() ?? Date.distantPast))
+        }
+        groups.sort { $0.latest > $1.latest }
+        return (plain, groups)
+    }
+}
+
+// ================================================================ 挑章时顺带写一句要花多少
+public enum BookCost {
+    /// 大管家那头算价钱的口径（Sonnet：一百万词元进 3 美元、出 15 美元）。每段：写法词表加指令约 6400 词元进，约 2700 词元出
+    public static func estimate(words: Int, parts: Int) -> Double {
+        let tin = Double(words) * 1.4 + Double(parts) * 6400
+        let tout = Double(parts) * 2700
+        return (tin * 3.0 + tout * 15.0) / 1_000_000
+    }
+
+    public struct Sum: Equatable, Sendable {
+        public var chapters: Int
+        public var parts: Int
+        public var usd: Double
+        /// 听完大约几分钟（一段 6 到 8 分钟，取 7）
+        public var minutes: Int
+    }
+
+    /// 挑的这几章：还没写完的才算钱
+    public static func sum(_ chosen: [BookChapter]) -> Sum {
+        let todo = chosen.filter { $0.pickable }
+        let parts = todo.reduce(0) { $0 + max(0, $1.parts - $1.sent) }
+        let usd = todo.reduce(0.0) { $0 + ($1.usd > 0 ? $1.usd : estimate(words: $1.words, parts: $1.parts)) }
+        return Sum(chapters: todo.count, parts: parts, usd: usd, minutes: parts * 7)
+    }
+
+    /// 「约 0.35 美元」：不到一分钱写「不到 0.01」；一位小数不够就两位
+    public static func dollars(_ usd: Double) -> String {
+        if usd < 0.005 { return "0.01" }
+        if usd >= 10 { return String(format: "%.0f", usd) }
+        return String(format: "%.2f", usd)
+    }
+}
+
+// ================================================================ 手机这头：一次上传走到哪了
+public struct BookUpload: Codable, Equatable, Sendable, Identifiable {
+    public enum Step: String, Codable, Sendable { case reading, sending, waiting, opened, failed }
+
+    /// 寄出去那封 open 信的 id
+    public var id: String
+    public var name: String
+    /// 手机里留的那份（Application Support/Books/ 下的文件名）：大管家那头把书清掉了，不用他再选一遍文件
+    public var file: String
+    public var step: Step
+    public var bid: String?
+    public var error: String?
+    public var locked: Bool
+    public var at: Date
+    /// PDF 读到第几页 / 共几页（认字也算）
+    public var page: Int
+    public var pages: Int
+
+    public init(id: String, name: String, file: String, step: Step = .reading, bid: String? = nil, error: String? = nil, locked: Bool = false,
+                at: Date = Date(), page: Int = 0, pages: Int = 0) {
+        self.id = id; self.name = name; self.file = file; self.step = step; self.bid = bid; self.error = error; self.locked = locked
+        self.at = at; self.page = page; self.pages = pages
+    }
+
+    /// 回信来了：开成了记下 bid；开不成记原因
+    public mutating func apply(ok: Bool, reply: BookReply?, error: String?) {
+        if ok, let bid = reply?.bid {
+            self.bid = bid
+            step = .opened
+            self.error = nil
+        } else {
+            step = .failed
+            locked = reply?.why == "locked"
+            self.error = (error ?? "").isEmpty ? "大管家没读出这个文件" : error
+        }
+    }
+
+    /// 信在信箱里等了这么久还没回话：当没回（它可能关着机，信不会丢，开机就办），界面写「大管家不在线」
+    public static let quiet: TimeInterval = 120
+
+    public func isQuiet(now: Date) -> Bool { step == .waiting && now.timeIntervalSince(at) > BookUpload.quiet }
+}

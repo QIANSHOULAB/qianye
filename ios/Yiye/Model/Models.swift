@@ -45,6 +45,8 @@ final class Note {
     var spoken: String = ""
     /// 跟书童打交道的状态（136，JSON，ShutongNoteState）：等着收拾 / 寄出去了 / 收拾过
     var shutong: String = ""
+    /// 427：简写资料送来的一段，哪本书的第几章第几段（BookTag 的 JSON）；听力里一本书一个组。空 = 不是书
+    var book: String = ""
     var folder: Folder?
 
     init() {}

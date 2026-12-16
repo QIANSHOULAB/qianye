@@ -389,6 +389,8 @@ struct ListScreen: View {
             RemoteModel.shared.open = true           // 172：遥控（RootView 里的 sheet）
         case .trans:
             TransDesk.shared.open = true             // 388：翻译（RootView 里盖满）
+        case .book:
+            BookDesk.shared.open = true              // 427：简写资料（RootView 里盖满）
         }
     }
 

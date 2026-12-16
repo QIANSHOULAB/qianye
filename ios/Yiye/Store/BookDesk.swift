@@ -1,0 +1,348 @@
+import Foundation
+import Observation
+import SwiftUI
+import UIKit
+import YiyeKit
+
+// 427 简写资料：工具箱里那一格的总管。他传一本书（电子书、PDF、文档），大管家拆章；他挑章，大管家一段一段写、配音、送进听力。
+// 手机这头只管：把文件寄过去（PDF 先在手机上读出字）、挑章、摆进度、停 / 接着来 / 扔。长活都在电脑上，手机关了也不停。
+// 信的格式、回信怎么读、价钱怎么估都在 YiyeKit（Book427.swift，有单测）。
+
+@MainActor @Observable
+final class BookDesk {
+    static let shared = BookDesk()
+    weak var app: AppModel?
+
+    /// 页面开着（RootView 里盖满）
+    var open = false
+    /// 大管家最后一次说的书和各章走到哪了（存在手机上，没连上也看得到）
+    private(set) var status = BookStatus()
+    /// 传上去的书：读字中、寄出中、等回话、没读出来
+    private(set) var uploads: [BookUpload] = []
+    /// 正看着哪一本的章节表
+    var shown: String?
+    /// 章节表里勾的章
+    var chosen: Set<Int> = []
+    var refreshing = false
+    var lastAsk: Date?
+
+    /// 等回话的信（ButlerService 认回信用）：传书的 + 手机没问就推来的也认 stage
+    var waitingIDs: Set<String> { Set(uploads.filter { $0.step == .waiting || $0.step == .sending }.map(\.id)).union(asked) }
+    @ObservationIgnored private var asked: Set<String> = []
+    /// 大管家说「没有这本书」时，重传完要接着挑的章
+    @ObservationIgnored private var redo: [String: [Int]] = [:]
+    @ObservationIgnored private var loop: Task<Void, Never>?
+
+    /// 电脑不在线时信箱会把信转给掌机（20 秒后）。两台各记各的书，回信带 host；手机把各台说的并在一起摆，哪台说了算哪台那几本
+    @ObservationIgnored private var byHost: [String: [BookInfo]] = [:]
+
+    private let statusKey = "book427.status", uploadsKey = "book427.uploads", hostsKey = "book427.hosts"
+
+    private init() {
+        if let d = UserDefaults.standard.data(forKey: statusKey), let s = try? JSONDecoder().decode(BookStatus.self, from: d) { status = s }
+        if let d = UserDefaults.standard.data(forKey: uploadsKey), let u = try? JSONDecoder().decode([BookUpload].self, from: d) { uploads = u }
+        if let d = UserDefaults.standard.data(forKey: hostsKey), let h = try? JSONDecoder().decode([String: [BookInfo]].self, from: d) { byHost = h }
+        else { byHost = ["": status.books] }
+        // 上次读到一半 / 寄到一半关掉的：没有半截的活可续，标成没传成，他点一下重传
+        for i in uploads.indices where uploads[i].step == .reading || uploads[i].step == .sending {
+            uploads[i].step = .failed
+            uploads[i].error = "没传完，再点一下"
+        }
+    }
+
+    private var demo: Bool { app?.demo != nil }
+    private func t(_ k: String) -> String { app?.lang.t(k) ?? k }
+    private func say(_ s: String) { app?.show(s, seconds: 5) }
+
+    // ---------------------------------------------------------------- 开关
+    func opened() {
+        if let n = shown, !status.books.contains(where: { $0.bid == n }) { shown = nil }
+        refresh()
+        loop?.cancel()
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                guard let self, self.open else { return }
+                if self.status.books.contains(where: { $0.state == "working" }) || self.uploads.contains(where: { $0.step == .waiting }) { self.refresh() }
+            }
+        }
+    }
+
+    func closed() { loop?.cancel(); loop = nil }
+
+    /// 问大管家现在各本书走到哪了
+    func refresh() {
+        guard !demo, let app else { return }
+        let id = UUID().uuidString
+        asked.insert(id)
+        refreshing = true
+        lastAsk = Date()
+        Task {
+            _ = await app.butler.sendBook(req(id, BookAsk(op: "status")))
+            try? await Task.sleep(nanoseconds: 12_000_000_000)
+            asked.remove(id)
+            refreshing = false
+        }
+    }
+
+    private func req(_ id: String, _ ask: BookAsk) -> ButlerRequest {
+        ButlerRequest.book(id: id, ask: ask, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+    }
+
+    // ---------------------------------------------------------------- 传书
+    /// 文件选好了（文件选择器、从别的 App「用 ONE 打开」都走这里）
+    func add(_ url: URL) {
+        let name = url.lastPathComponent
+        guard BookFormats.accepted(name: name) else { say(t("book.badKind")); return }
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size > 0 else { say(t("book.empty")); return }
+        if BookFormats.tooBig(size) { say(t("book.tooBig")); return }
+        // 手机留一份：大管家那头把书清掉了，不用他再选一遍
+        let id = UUID().uuidString
+        let keep = String(id.prefix(8)) + "-" + name
+        guard let dest = Self.folder()?.appendingPathComponent(keep), (try? FileManager.default.copyItem(at: url, to: dest)) != nil else {
+            say(t("book.empty"))
+            return
+        }
+        let up = BookUpload(id: id, name: name, file: keep, step: .reading)
+        uploads.insert(up, at: 0)
+        save()
+        send(id)
+    }
+
+    /// 别的 App 里「用 ONE 打开」来的：直接进「简写资料」页并传上去
+    func addShared(_ url: URL) {
+        open = true
+        add(url)
+    }
+
+    /// 重传一份（点了「再试」，或大管家说没有这本书）
+    func retry(_ id: String) {
+        guard let i = uploads.firstIndex(where: { $0.id == id }) else { return }
+        uploads[i].step = .reading
+        uploads[i].error = nil
+        uploads[i].locked = false
+        uploads[i].at = Date()
+        save()
+        send(id)
+    }
+
+    func discard(_ id: String) {
+        guard let i = uploads.firstIndex(where: { $0.id == id }) else { return }
+        remove(file: uploads[i].file)
+        uploads.remove(at: i)
+        save()
+    }
+
+    private func send(_ id: String) {
+        guard let app, let i = uploads.firstIndex(where: { $0.id == id }) else { return }
+        let up = uploads[i]
+        guard let url = Self.folder()?.appendingPathComponent(up.file) else { return }
+        Task {
+            var bytes: Data
+            var name = up.name
+            if BookFormats.isPDF(name: up.name) {
+                do {
+                    bytes = try await BookPDF.read(url) { page, pages in
+                        self.edit(id) { $0.page = page; $0.pages = pages }
+                    }
+                } catch let e as BookPDF.Fail {
+                    self.edit(id) { $0.step = .failed; $0.locked = e.locked; $0.error = e.locked ? self.t("book.locked") : e.words }
+                    return
+                } catch {
+                    self.edit(id) { $0.step = .failed; $0.error = error.localizedDescription }
+                    return
+                }
+                name += ".json"
+            } else {
+                guard let d = try? Data(contentsOf: url) else { self.edit(id) { $0.step = .failed; $0.error = self.t("book.empty") }; return }
+                bytes = d
+            }
+            if BookFormats.tooBig(bytes.count) { self.edit(id) { $0.step = .failed; $0.error = self.t("book.tooBig") }; return }
+            self.edit(id) { $0.step = .sending }
+            let ask = BookAsk(op: "open", name: name)
+            switch await app.butler.sendBook(self.req(id, ask), files: ["book": bytes]) {
+            case .sent(let here):
+                self.edit(id) { $0.step = .waiting; $0.at = Date() }
+                if !here { self.say(self.t("book.away")) }
+            case .noPair:
+                self.edit(id) { $0.step = .failed; $0.error = self.t("book.noPair") }
+            case .failed(let why):
+                self.edit(id) { $0.step = .failed; $0.error = why }
+            }
+        }
+    }
+
+    private func edit(_ id: String, _ f: (inout BookUpload) -> Void) {
+        guard let i = uploads.firstIndex(where: { $0.id == id }) else { return }
+        f(&uploads[i])
+        save()
+    }
+
+    // ---------------------------------------------------------------- 挑章
+    func toggle(_ n: Int) {
+        if chosen.contains(n) { chosen.remove(n) } else { chosen.insert(n) }
+    }
+
+    func chosenSum(_ book: BookInfo) -> BookCost.Sum {
+        BookCost.sum(book.chapters.filter { chosen.contains($0.n) })
+    }
+
+    /// 全选还没写完的
+    func selectAll(_ book: BookInfo) {
+        let todo = book.chapters.filter { $0.pickable }.map(\.n)
+        chosen = chosen.count == todo.count ? [] : Set(todo)
+    }
+
+    func pick(_ book: BookInfo) {
+        let list = chosen.sorted()
+        guard !list.isEmpty else { return }
+        chosen = []
+        // 先在手机上画出「排上了」，回信再校正
+        editBook(book.bid) { b in
+            for i in b.chapters.indices where list.contains(b.chapters[i].n) && b.chapters[i].pickable {
+                b.chapters[i].picked = true
+                if b.chapters[i].state == "none" { b.chapters[i].state = "queued" }
+            }
+            if b.state == "idle" { b.state = "working" }
+        }
+        post(BookAsk(op: "pick", bid: book.bid, chapters: list))
+        say(t("book.picked"))
+    }
+
+    func control(_ book: BookInfo, _ op: String) {
+        editBook(book.bid) { $0.state = op == "stop" ? "paused" : "working" }
+        post(BookAsk(op: op, bid: book.bid))
+    }
+
+    func drop(_ book: BookInfo) {
+        status.books.removeAll { $0.bid == book.bid }
+        for k in byHost.keys { byHost[k]?.removeAll { $0.bid == book.bid } }
+        shown = nil
+        if let u = uploads.first(where: { $0.bid == book.bid }) { discard(u.id) }
+        persistStatus()
+        post(BookAsk(op: "drop", bid: book.bid))
+    }
+
+    private func post(_ ask: BookAsk) {
+        guard !demo, let app else { return }
+        let id = UUID().uuidString
+        asked.insert(id)
+        Task {
+            if case .sent(false) = await app.butler.sendBook(req(id, ask)) { say(t("book.away")) }
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            asked.remove(id)
+        }
+    }
+
+    private func editBook(_ bid: String, _ f: (inout BookInfo) -> Void) {
+        guard let i = status.books.firstIndex(where: { $0.bid == bid }) else { return }
+        f(&status.books[i])
+        persistStatus()
+    }
+
+    // ---------------------------------------------------------------- 回信
+    func answer(_ r: ButlerResult) {
+        let key = r.re ?? r.id
+        let mine = uploads.first(where: { $0.id == key || $0.id == r.id })
+        guard let b = r.book else {
+            if let mine { edit(mine.id) { $0.apply(ok: r.ok, reply: nil, error: r.error) } }
+            return
+        }
+        if !r.ok, b.why == "unknown", let bid = b.bid ?? mine?.bid ?? shown,
+           let up = uploads.first(where: { $0.bid == bid }) {
+            // 大管家那头没有这本书了（清了、换了电脑）：用手机留的那份再传，传完接着挑
+            redo[bid] = (status.books.first { $0.bid == bid }?.chapters.filter { $0.picked && $0.pickable }.map(\.n)) ?? []
+            retry(up.id)
+            return
+        }
+        if let st = b.status { merge(st, host: r.host) }
+        if b.op == "open", let mine {
+            edit(mine.id) { $0.apply(ok: r.ok, reply: b, error: r.error) }
+            if r.ok, let bid = b.bid {
+                if let pending = redo.removeValue(forKey: bid) { post(BookAsk(op: "pick", bid: bid, chapters: pending)) }
+            } else if b.why == "locked" {
+                edit(mine.id) { $0.locked = true; $0.error = self.t("book.locked") }
+            }
+        }
+        purge()
+    }
+
+    // ---------------------------------------------------------------- 放在手机上的
+    static func folder() -> URL? {
+        guard let base = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
+        let dir = base.appendingPathComponent("Books", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var u = dir
+        var rv = URLResourceValues()
+        rv.isExcludedFromBackup = true
+        try? u.setResourceValues(rv)
+        return dir
+    }
+
+    private func remove(file: String) {
+        guard let url = Self.folder()?.appendingPathComponent(file) else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    private func save() {
+        if let d = try? JSONEncoder().encode(uploads) { UserDefaults.standard.set(d, forKey: uploadsKey) }
+    }
+
+    /// 大管家说了各本书的实情：已经开成的、书却不在名单里的（它清了，或他在别处扔了），手机那份也清掉
+    private func purge() {
+        let alive = Set(status.books.map(\.bid))
+        for u in uploads where u.step == .opened {
+            if let bid = u.bid, !alive.contains(bid) { remove(file: u.file); uploads.removeAll { $0.id == u.id } }
+        }
+        save()
+    }
+
+    private func persistStatus() {
+        if let d = try? JSONEncoder().encode(status) { UserDefaults.standard.set(d, forKey: statusKey) }
+        if let d = try? JSONEncoder().encode(byHost) { UserDefaults.standard.set(d, forKey: hostsKey) }
+    }
+
+    /// 一台大管家说了它那几本书：换掉它上一回说的，别的台说的留着；摆出来是各台的并起来（同一本两台都有，排前面的台说了算）
+    private func merge(_ st: BookStatus, host: String?) {
+        byHost[host ?? ""] = st.books
+        var out: [BookInfo] = []
+        var seen = Set<String>()
+        for key in byHost.keys.sorted() {
+            for b in byHost[key] ?? [] where seen.insert(b.bid).inserted { out.append(b) }
+        }
+        status = BookStatus(books: out, at: st.at)
+        persistStatus()
+    }
+
+    /// 传书栏里摆的：还没开成的
+    var pending: [BookUpload] { uploads.filter { $0.step != .opened } }
+
+    // ---------------------------------------------------------------- 截图 / UI 测试
+    func demoSeed(_ screen: String) {
+        status = BookDemo.status
+        byHost = ["demo": status.books]
+        uploads = screen == "book-upload" ? [BookDemo.upload] : []
+        if screen == "book-chapters" || screen == "book-progress" { shown = status.books.first?.bid }
+        if screen == "book-chapters" { chosen = [3, 4] }
+        persistStatus()
+    }
+}
+
+/// 截图用的样板：一本公版书，几章在写、几章写完
+enum BookDemo {
+    static var status: BookStatus {
+        let ch: [BookChapter] = [
+            BookChapter(n: 1, title: "I. Introduction", words: 1200, parts: 1, picked: true, written: 1, voiced: 1, sent: 1, state: "done", usd: 0.07),
+            BookChapter(n: 2, title: "II. The Machine", words: 2100, parts: 1, picked: true, written: 1, voiced: 1, sent: 1, state: "done", usd: 0.09),
+            BookChapter(n: 3, title: "VIII. Explanation", words: 4200, parts: 3, picked: true, written: 2, voiced: 1, sent: 1, state: "working", usd: 0.20),
+            BookChapter(n: 4, title: "IX. The Morlocks", words: 3300, parts: 2, picked: true, written: 0, voiced: 0, sent: 0, state: "queued", usd: 0.15),
+            BookChapter(n: 5, title: "X. When Night Came", words: 2800, parts: 2, picked: false, state: "none", usd: 0.14),
+            BookChapter(n: 6, title: "XI. The Palace of Green Porcelain", words: 900, parts: 1, picked: false, state: "none", usd: 0.06),
+        ]
+        return BookStatus(books: [BookInfo(bid: "demo-timemachine", title: "The Time Machine", state: "working", note: "", chapters: ch, skipped: ["Contents", "License"])], at: nil)
+    }
+
+    static var upload: BookUpload { BookUpload(id: "demo-up", name: "Dracula.pdf", file: "demo", step: .reading, page: 112, pages: 410) }
+}

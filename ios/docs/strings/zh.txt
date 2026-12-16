@@ -45,6 +45,51 @@ batch.move	挪到…
 batch.selected	选了 %lld 条
 batch.trash	扔
 board.note	大管家代笔，改了下回照样盖掉
+book.all	全选
+book.away	大管家不在线。已经放好，它一上线就办。
+book.badKind	这种文件读不了
+book.ch.done	写完了 · %lld 段在听力里
+book.ch.done.1	写完了 · 1 段在听力里
+book.ch.none	没挑 · %lld 段
+book.ch.none.1	没挑 · 1 段
+book.ch.paused	停着
+book.ch.queued	排着队 · 共 %lld 段
+book.ch.queued.1	排着队 · 共 1 段
+book.ch.stuck	卡住了，过会儿自己再试
+book.ch.working	写了 %1$lld · 配了 %2$lld · 送了 %3$lld / 共 %4$lld 段
+book.choose	选一本书
+book.drop	不要这本了
+book.drop.ask	这本书和没写完的章都不要了？已经送进听力的留着。
+book.empty	这个文件是空的
+book.empty.shelf	一本书都没有。丢一本进来，我嚼碎了念给你听。
+book.formats	电子书、PDF、Word、文本都行。加了锁的不行。
+book.go	接着来
+book.group.n	%lld 段
+book.group.n.1	1 段
+book.locked	这本加了锁，打不开
+book.noPair	还没连上大管家
+book.pick.cost	约 %1$@ 美元 · 听完约 %2$lld 分钟
+book.pick.go	开写
+book.pick.sum	%1$lld 章 · %2$lld 段
+book.picked	排上了。写好一段送一段，手机关了也行。
+book.skipped	没算进去：%@
+book.stop	停一停
+book.sum.done	写完了，%lld 段都在听力里
+book.sum.done.1	写完了，这一段在听力里
+book.sum.none	%lld 章，还没挑
+book.sum.none.1	1 章，还没挑
+book.sum.paused	停着 · 送了 %1$lld / %2$lld 段
+book.sum.stuck	卡住了，过会儿自己再试
+book.sum.working	送了 %1$lld / %2$lld 段
+book.tooBig	太大了，超过 16 MB
+book.up.failed	没传成
+book.up.opening	读字中…
+book.up.quiet	大管家不在线。书放着，它一上线就办。
+book.up.reading	读字中 %1$lld / %2$lld 页
+book.up.remove	不要了
+book.up.retry	再传一次
+book.up.sending	寄给大管家…
+book.up.waiting	大管家在拆章节…
 bots.back	返回
 bots.builtin	小书童的人设在大管家那里，只看不改
 bots.chief	总管
@@ -479,6 +524,7 @@ theme.white	白纸
 time.yesterday	昨天
 toast.deleted	删了「%@」
 toast.undo	撤销
+tools.book	简写资料
 tools.deep	深聊
 tools.dove	飞鸽传书
 tools.remote	遥控

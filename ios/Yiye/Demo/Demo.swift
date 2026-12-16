@@ -293,6 +293,26 @@ enum Demo {
         if cfg.screen == "caret-note" {
             caretID = add("# Weekly plan\n\nAlpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega.\n\n## Parts\n\n- first apple item\n- second banana item\n\nLast line of the note.", ago: 30, folder: work).id
         }
+        // 427：听力里一本书一个组（只在这个画面加）：《The Time Machine》两章共四段，故意倒着放进去，看是不是照章、段排
+        let book = "book-listen"
+        if cfg.screen == book {
+            let folder = Folder(name: zh ? "书" : "Books", order: 4)
+            ctx.insert(folder)
+            let parts: [(Int, String, Int, Int)] = [(8, "Explanation", 2, 3), (7, "A Sudden Shock", 1, 1), (8, "Explanation", 1, 3), (8, "Explanation", 3, 3)]
+            for (k, p) in parts.enumerated() {
+                let tag = BookTag(id: "demo-timemachine", title: "The Time Machine", chapter: p.0, chapterTitle: p.1, part: p.2, parts: p.3)
+                let title = "The Time Machine · Chapter \(p.0) · Part \(p.2)"
+                let n = add("# \(title)\nThe Time Traveller sat back and looked at us. He had just shown us something very odd.", ago: Double(60 * (3 + k)), folder: folder, kind: "listen")
+                n.book = tag.encoded()
+                n.inListen = true
+                let text = n.markdown
+                let sentences = Listen.sentences(text)
+                if let rel = Demo.silence(app.attachments, name: Listen.deliveryName(note: n.id, ext: "m4a"), seconds: Double(sentences.count) * 4.5) {
+                    n.audioPaths = [rel]
+                    app.setMarks(n, path: rel, marks: sentences.enumerated().map { ListenMark(t: Double($0.offset) * 4.5, s: $0.element) })
+                }
+            }
+        }
         try? ctx.save()
 
         switch cfg.screen {
@@ -312,6 +332,9 @@ enum Demo {
         case "settings", "settings-theme", "settings-bark": app.path = [.settings]
         case "voice": app.voiceTarget = .new
         case "listen": app.listening = ListenOpen(startNote: listenFirst)
+        case "book-listen": app.listening = ListenOpen(startNote: nil)                         // 427：一本书一个组
+        case let s where s.hasPrefix("book-"): BookDesk.shared.demoSeed(s); BookDesk.shared.open = true     // 427：简写资料（书架、传书、挑章、进度）
+        case "book": BookDesk.shared.demoSeed("book"); BookDesk.shared.open = true
         case "listen-loop":
             // 144：🔁 开着、亮两天（今天和前天）
             let today = ListenLoop.key(now)

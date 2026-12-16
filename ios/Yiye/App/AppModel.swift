@@ -96,6 +96,7 @@ final class AppModel {
         BotsModel.shared.app = self                         // 250 机器人
         LibraryModel.shared.app = self                      // 258 灵感库
         TransDesk.shared.app = self                         // 388 翻译
+        BookDesk.shared.app = self                          // 427 简写资料
         ClaudeLine.shared.app = self                        // 388 直连 Claude 的那根线
         ShutongTalker.shared.app = self                     // 137 书童开口说
         EarDiagSender.shared.app = self                     // 170 说话出错、界面卡：诊断寄给大管家
@@ -394,7 +395,7 @@ final class AppModel {
     func track(_ n: Note) -> Track? {
         guard let path = n.listenPath else { return nil }
         return Track(note: n.id, path: path, title: n.title.isEmpty ? t.t("note.untitled") : n.title, marks: n.markTable[path] ?? [],
-                     day: ListenLoop.key(n.createdAt))
+                     day: n.book.isEmpty ? ListenLoop.key(n.createdAt) : (BookTag.decode(n.book)?.groupKey ?? ListenLoop.key(n.createdAt)))
     }
 
     /// 放进听力 / 从听力拿掉。放进去时还没录音：大管家在线就交它配音，不在线手机先念
@@ -617,6 +618,7 @@ final class AppModel {
         n.inListen = true
         if let at = d.at.flatMap({ ISOTime.date($0) }) { n.createdAt = at; n.modifiedAt = at }
         n.folder = folderNamed(d.folder ?? "英语")
+        n.book = d.book?.encoded() ?? ""
         context.insert(n)
         linkSimplified(request: d.request, note: id)
         shelf.delivered(id, audio: nil, voice: nil, trans: d.trans)

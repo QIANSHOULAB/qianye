@@ -185,6 +185,8 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     public var group: String?
     /// 336（v3.36）："skill" = 一行小条（「记下了：…」「本事本整理过，合并了 N 条」），进它的窗或 group 那个群
     public var strip: String?
+    /// 427（v3.40）：这一段是哪本书的第几章第几段（听力里一本书一个组）
+    public var book: BookTag?
     public init(v: Int = Butler.version, id: String, kind: String = "listen", title: String? = nil, text: String,
                 audio: String?, marks: [ListenMark]?, folder: String? = nil, at: String? = nil, note: String? = nil, request: String? = nil,
                 voice: ListenVoice? = nil, trans: ListenTrans? = nil) {

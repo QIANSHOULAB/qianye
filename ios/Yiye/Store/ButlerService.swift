@@ -236,7 +236,7 @@ final class ButlerService {
             MailAction.decide(env, waiting: waiting, dubbing: dubbing, words: words.requestIDs, looks: looks, keeps: Set(keepWait.keys), articles: Set(articles.keys), doves: doves,
                               shutongs: shutongs.union(ShutongModel.shared.waitingIDs), talks: talks, votes: votes.requestIDs,
                               bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs,
-                              trans: TransDesk.shared.waitingIDs)
+                              trans: TransDesk.shared.waitingIDs, books: BookDesk.shared.waitingIDs)
         }
         // 287：机器人、小书童、灵感库、送来的这些先认，用不着翻便签；认不出（便签的回信）才把全部便签翻一遍。
         // 以前每来一封都在主线程上把几百条便签整个取出来、一条条拆状态，机器人回一句也翻
@@ -343,6 +343,9 @@ final class ButlerService {
             return true
         case .trans(let r):                                 // 388 翻译：直连 Claude 的通行证、「收到」、译文
             TransDesk.shared.answer(r)
+            return true
+        case .book(let r):                                  // 427 简写资料：开书、挑章的回话，大管家推来的进度
+            BookDesk.shared.answer(r)
             return true
         case .deliver(let d, let audio):
             app.addDelivery(d, audio: audio)
@@ -900,6 +903,21 @@ final class ButlerService {
                 withdrawn.insert(req.id)                 // 自己撤的，别算成大管家取走了（271）
                 try? await mail.ack(sent.seq)
             }
+            return .sent(sent.pc)
+        } catch {
+            return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)
+        }
+    }
+
+    // ---------------------------------------------------------------- 简写资料（427）
+    /// 寄一封书的信（只走信箱）。大管家不在也不撤回：信在信箱里放 7 天，它一上线就办（书是长活，不怕晚）。
+    /// .sent(false) = 信箱说两台大管家现在都不在；信已经放好了
+    func sendBook(_ req: ButlerRequest, files: [String: Data] = [:]) async -> LookSent {
+        if mail == nil { connectMail() }
+        guard let mail else { return .noPair }
+        do {
+            let sent = try await mail.send(.request(req, files: files), timeout: files.isEmpty ? 20 : 90)
+            rememberSeq(req.id, sent.seq)
             return .sent(sent.pc)
         } catch {
             return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)

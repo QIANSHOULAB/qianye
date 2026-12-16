@@ -54,6 +54,7 @@ struct RootView: View {
         .background { Color.clear.fullScreenCover(isPresented: $bots.open) { BotsSheet() } }       // 250 机器人（330 起整页盖满，跟听力一样）
         .background { Color.clear.fullScreenCover(isPresented: $remote.open) { RemoteSheet() } }   // 172 遥控（240 起盖满整屏）
         .background { Color.clear.fullScreenCover(isPresented: $trans.open) { TransScreen() } }    // 388 翻译
+        .modifier(BookCover())                                                                     // 427 简写资料
         .task {                                                                                    // 截图、UI 测试用
             if let s = app.demo?.screen, ["shutong", "shutong-confirm", "shutong-slip", "shutong-tell", "shutong-links", "guide", "askok", "shutong-quiet"].contains(s) {
                 app.started()
@@ -100,7 +101,9 @@ struct RootView: View {
                 BarkModel.shared.demoLink(s)
             }
         }
-        .onOpenURL { app.openLink($0) }                                                            // 204：Bark 提醒点进来
+        .onOpenURL { url in
+            if url.isFileURL { BookDesk.shared.addShared(url) } else { app.openLink(url) }      // 427：「用 ONE 打开」一本书
+        }                                                            // 204：Bark 提醒点进来
         .onAppear { app.started() }
     }
 }
@@ -114,5 +117,14 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
 
     public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         viewControllers.count > 1
+    }
+}
+
+/// 427 简写资料：盖满的那一页。单独成一块：RootView 的 body 里再叠一层 background，编译器会算不过来
+struct BookCover: ViewModifier {
+    @Bindable private var book = BookDesk.shared
+
+    func body(content: Content) -> some View {
+        content.background { Color.clear.fullScreenCover(isPresented: $book.open) { BookScreen() } }
     }
 }

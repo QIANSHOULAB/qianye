@@ -65,6 +65,8 @@ public struct ButlerRequest: Codable, Equatable, Sendable {
     public var target: String?
     public var blocks: [TransBlock]?
     public var dialect: [TransTerm]?
+    /// ask=book（427，v3.40）：简写资料——开一本书、挑章、问进度、停、接着来、扔。见 Book427.swift
+    public var book: BookAsk?
 
     /// ask：fix = 理顺（结果回 已理顺/）；speak = 配音（0.4.0 起，结果走 送来/，带 note）；word = 会了 / 不会（088，见 WordMark.swift）
     public init(id: String, note: String, kind: ButlerKind, text: String, images: [String]?, unsure: [String]?, ask: String = "fix", at: String, app: String) {
@@ -122,6 +124,8 @@ public struct ButlerResult: Codable, Equatable, Sendable {
     public var target: String?
     /// 这页是什么（420，v3.39）：screen / cnc / 没有
     public var page: String?
+    /// 简写资料的回信（427，stage = book）：开成了没有、书的目录、各章走到哪
+    public var book: BookReply?
     public init(v: Int = 1, id: String, note: String, ok: Bool, text: String?, changes: String?, error: String?, model: String? = nil, at: String? = nil,
                 audio: String? = nil, timing: [String: Double]? = nil, host: String? = nil, heard: String? = nil,
                 stage: String? = nil, title: String? = nil, re: String? = nil, file: String? = nil, why: String? = nil, shutong: ShutongReply? = nil) {
@@ -132,7 +136,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         self.shutong = shutong
     }
 
-    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page }
+    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page, book }
 
     /// 新加的几个字段读不懂就当没有（timing 里混了不是数的，整封信不能因为它作废）
     public init(from decoder: Decoder) throws {
@@ -170,6 +174,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         terms = c.contains(.terms) ? Loose.list(c, .terms) : nil
         target = try? c.decodeIfPresent(String.self, forKey: .target)
         page = try? c.decodeIfPresent(String.self, forKey: .page)
+        book = try? c.decodeIfPresent(BookReply.self, forKey: .book)
     }
 }
 

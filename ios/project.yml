@@ -9,8 +9,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.7.80"
-    CURRENT_PROJECT_VERSION: "71"
+    MARKETING_VERSION: "0.7.81"
+    CURRENT_PROJECT_VERSION: "72"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -47,6 +47,19 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: lab.qianshou.yiye
             CFBundleURLSchemes: [yiye]
+        # 427：别的 App 里「用 ONE 打开」一本书（PDF、电子书、文档），进工具箱的「简写资料」
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Book
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.adobe.pdf
+              - org.idpf.epub-container
+              - public.plain-text
+              - public.rtf
+              - public.html
+              - net.daringfireball.markdown
+              - org.openxmlformats.wordprocessingml.document
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
