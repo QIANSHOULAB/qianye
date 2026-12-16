@@ -277,6 +277,8 @@ listen.added	放进听力了
 listen.addedPhone	进听力了。大管家不在，先拿手机的嗓子凑合念。
 listen.always	一直
 listen.arrived	大管家送来一篇：%@。听力里排好队了。
+listen.cat.book	书
+listen.cat.news	新闻
 listen.close	关
 listen.dub	交大管家配音
 listen.dubEmpty	这条没字，配不了音。
@@ -286,6 +288,8 @@ listen.dubQueued	排上了，大管家一上线就开嗓。
 listen.dubSent	交给大管家了，配完音自己回到这条。
 listen.dubbed	大管家配好音了：%@
 listen.empty	听力还是空的。列表里左滑一条、点小耳机，就塞进来了。
+listen.empty.book	还没有书。工具箱里「简写资料」丢一本进来。
+listen.empty.news	新闻还没来。大管家每天送一份。
 listen.follow	跟着放
 listen.fresh	有新稿子没听
 listen.loopAll	整串循环

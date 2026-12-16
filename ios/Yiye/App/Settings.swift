@@ -39,6 +39,9 @@ final class Settings {
     /// 144：🔁 开着时哪几天在循环里（"yyyy-MM-dd"，"*" = 全亮）、这套亮法是哪天定的（换一天回到只亮今天）
     var listenLoopDays: [String] { didSet { save("yiye.listenLoopDays", listenLoopDays) } }
     var listenLoopDay: String { didSet { save("yiye.listenLoopDay", listenLoopDay) } }
+    /// 428：听力上次停在哪一类（news / book）、每一类上次停在哪一条（笔记 id）
+    var listenCategory: String { didSet { save("yiye.listenCategory", listenCategory) } }
+    var listenLast: [String: String] { didSet { save("yiye.listenLast", listenLast) } }
     /// 222：原文页「跟着放」（正在放的那句自己滚到中间）。默认开，记住
     var listenFollow: Bool { didSet { save("yiye.listenFollow", listenFollow) } }
 
@@ -88,6 +91,8 @@ final class Settings {
                                      litDay: persist ? d.string(forKey: "yiye.listenLoopDay") : nil, today: today)
         listenLoopDays = loaded.lit.sorted()
         listenLoopDay = loaded.litDay
+        listenCategory = persist ? (d.string(forKey: "yiye.listenCategory") ?? "") : ""
+        listenLast = persist ? ((d.dictionary(forKey: "yiye.listenLast") as? [String: String]) ?? [:]) : [:]
         listenFollow = persist ? (d.object(forKey: "yiye.listenFollow") as? Bool ?? true) : true
         callLockOK = persist ? d.bool(forKey: "yiye.callLockOK") : false
         callCarry = persist ? (d.stringArray(forKey: "yiye.callCarry") ?? []) : []

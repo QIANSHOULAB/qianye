@@ -4642,6 +4642,40 @@
         }
       }
     },
+    "listen.cat.book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Books"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书"
+          }
+        }
+      }
+    },
+    "listen.cat.news": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "News"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新闻"
+          }
+        }
+      }
+    },
     "listen.close": {
       "extractionState": "manual",
       "localizations": {
@@ -4791,6 +4825,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "听力还是空的。列表里左滑一条、点小耳机，就塞进来了。"
+          }
+        }
+      }
+    },
+    "listen.empty.book": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No books yet. Drop one into Toolbox → Books."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有书。工具箱里「简写资料」丢一本进来。"
+          }
+        }
+      }
+    },
+    "listen.empty.news": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No news yet. Your butler brings a batch each day."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新闻还没来。大管家每天送一份。"
           }
         }
       }

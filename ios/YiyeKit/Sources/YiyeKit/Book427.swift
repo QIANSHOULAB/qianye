@@ -271,11 +271,12 @@ public enum BookGroups {
 
 // ================================================================ 挑章时顺带写一句要花多少
 public enum BookCost {
-    /// 大管家那头算价钱的口径（Sonnet：一百万词元进 3 美元、出 15 美元）。每段：写法词表加指令约 6400 词元进，约 2700 词元出
+    /// 大管家那头算价钱的口径（428 起 Opus：一百万词元进 4 美元、出 20 美元，思考的词元也按出算）。
+    /// 每段：写法词表加指令约 6400 词元进，约 2700 词元出，思考约 4000 词元。平时用大管家给的价，这个只在它没给时垫底
     public static func estimate(words: Int, parts: Int) -> Double {
         let tin = Double(words) * 1.4 + Double(parts) * 6400
-        let tout = Double(parts) * 2700
-        return (tin * 3.0 + tout * 15.0) / 1_000_000
+        let tout = Double(parts) * (2700 + 4000)
+        return (tin * 4.0 + tout * 20.0) / 1_000_000
     }
 
     public struct Sum: Equatable, Sendable {

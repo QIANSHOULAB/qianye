@@ -295,7 +295,7 @@ enum Demo {
         }
         // 427：听力里一本书一个组（只在这个画面加）：《The Time Machine》两章共四段，故意倒着放进去，看是不是照章、段排
         let book = "book-listen"
-        if cfg.screen == book {
+        if cfg.screen == book || cfg.screen == "listen-cat" {
             let folder = Folder(name: zh ? "书" : "Books", order: 4)
             ctx.insert(folder)
             let parts: [(Int, String, Int, Int)] = [(8, "Explanation", 2, 3), (7, "A Sudden Shock", 1, 1), (8, "Explanation", 1, 3), (8, "Explanation", 3, 3)]
@@ -332,7 +332,10 @@ enum Demo {
         case "settings", "settings-theme", "settings-bark": app.path = [.settings]
         case "voice": app.voiceTarget = .new
         case "listen": app.listening = ListenOpen(startNote: listenFirst)
-        case "book-listen": app.listening = ListenOpen(startNote: nil)                         // 427：一本书一个组
+        case "book-listen":                                                                     // 427：一本书一个组（428：停在「书」那一类）
+            app.settings.listenCategory = "book"
+            app.listening = ListenOpen(startNote: nil)
+        case "listen-cat": app.listening = ListenOpen(startNote: nil)                           // 428：新闻 / 书两类，默认停在新闻
         case let s where s.hasPrefix("book-"): BookDesk.shared.demoSeed(s); BookDesk.shared.open = true     // 427：简写资料（书架、传书、挑章、进度）
         case "book": BookDesk.shared.demoSeed("book"); BookDesk.shared.open = true
         case "listen-loop":

@@ -19,6 +19,9 @@ struct PlaylistScreen: View {
     /// 382：原文页一打开就是全屏；他拉成半屏以后换篇还是半屏，关掉再开回到全屏
     @State private var textDetent: PresentationDetent = .large
     @State private var began = false
+    /// 428：顶上挑的那一类（没挑过 = 照 `current` 算：从哪篇进来的、上次停在哪）、打开后要滚到的那一条
+    @State private var picked: ListenCategory?
+    @State private var scrollTo: UUID?
     /// 小耳机收全（112）：听力不管哪条路进来都在，加上 Song 自己点小耳机放进来的普通便签。条件放在代码里（查询里写太复杂，编译器吃不下）
     private var notes: [Note] { everything.filter { ListenRule.inPlaylist(kind: $0.kind, inListen: $0.inListen, trashed: $0.trashed) } }
     private var player: AudioPlayback { AudioPlayback.shared }
@@ -30,11 +33,28 @@ struct PlaylistScreen: View {
     private var shelves: [BookShelfGroup<UUID>] {
         BookGroups.split(notes.filter { !$0.book.isEmpty }.map { (id: $0.id, at: $0.createdAt, tag: BookTag.decode($0.book)) }).books
     }
-    /// 一天一组、一本书一组，新的在上面
+    /// 428：每一类里有几条（决定打开时停在哪一类）
+    private var counts: [String: Int] {
+        var c: [String: Int] = [:]
+        for n in notes { c[ListenCategory.of(bookTag: n.book).id, default: 0] += 1 }
+        return c
+    }
+    /// 428：从某一篇进来的（写字页的小耳机），停在那一篇的类
+    private var startCategory: ListenCategory? {
+        open.startNote.flatMap { id in notes.first { $0.id == id } }.map { ListenCategory.of(bookTag: $0.book) }
+    }
+    /// 428：现在看的是哪一类
+    private var current: ListenCategory {
+        picked ?? ListenCategories.opening(start: startCategory, saved: app.settings.listenCategory, counts: counts)
+    }
+    /// 428：听书、🔁 关着：连播只在这一本书里走，放到最后一段就停
+    private var bookOnly: Bool { current == .book && !app.settings.listenLoop.on }
+    /// 新闻：一天一组；书：一本书一组。新的在上面
     private var sections: [ListenSection] {
-        (days.map { ListenSection(key: ListenLoop.key($0.start), at: $0.start, title: dayTitle($0.start), ids: $0.ids) }
-            + shelves.map { ListenSection(key: $0.key, at: $0.latest, title: bookTitle($0), ids: $0.ids) })
-            .sorted { $0.at > $1.at }
+        let list = current == .book
+            ? shelves.map { ListenSection(key: $0.key, at: $0.latest, title: bookTitle($0), ids: $0.ids) }
+            : days.map { ListenSection(key: ListenLoop.key($0.start), at: $0.start, title: dayTitle($0.start), ids: $0.ids) }
+        return list.sorted { $0.at > $1.at }
     }
     /// 144：那几天（和几本书）的钥匙，从上到下
     private var dayKeys: [String] { sections.map(\.key) }
@@ -74,25 +94,49 @@ struct PlaylistScreen: View {
             } else {
                 let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                 let keys = dayKeys
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
-                        ForEach(sections, id: \.key) { day in
-                            header(day, first: day.key == sections.first?.key, keys: keys)
-                            ForEach(day.ids, id: \.self) { id in
-                                if let n = byID[id] {
-                                    if let i = tracks.firstIndex(where: { $0.note == n.id }) {
-                                        row(i, tracks, heard: n.heardAt != nil, keys: keys)
-                                    } else {
-                                        waitingRow(n)
+                // 428：新闻 / 书。点哪类只看哪类
+                Segmented(items: ListenCategory.all.map { ($0, t.t($0.titleKey)) },
+                          selection: Binding(get: { current }, set: { choose($0) }))
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("listen.categories")
+                if sections.isEmpty {
+                    Spacer()
+                    Text(t.t(current.emptyKey))
+                        .font(.system(size: 16))
+                        .foregroundStyle(Color(Ink.text2))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
+                        .frame(maxWidth: .infinity)
+                    Spacer()
+                } else {
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(alignment: .leading, spacing: 8) {
+                                ForEach(sections, id: \.key) { day in
+                                    header(day, first: day.key == sections.first?.key, keys: keys)
+                                    ForEach(day.ids, id: \.self) { id in
+                                        if let n = byID[id] {
+                                            Group {
+                                                if let i = tracks.firstIndex(where: { $0.note == n.id }) {
+                                                    row(i, tracks, heard: n.heardAt != nil, keys: keys)
+                                                } else {
+                                                    waitingRow(n)
+                                                }
+                                            }
+                                            .id(n.id)
+                                        }
                                     }
                                 }
                             }
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 12)
                         }
+                        .onAppear { scrollBack(proxy) }
+                        .onChange(of: scrollTo) { _, _ in scrollBack(proxy) }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
                 }
-                PlayerBar(tracks: tracks)
+                PlayerBar(tracks: tracks, bookOnly: bookOnly)
             }
         }
         .background(DeskBackground().ignoresSafeArea())
@@ -106,7 +150,42 @@ struct PlaylistScreen: View {
             }
         }
         .onAppear(perform: begin)
-        .onChange(of: tracks) { _, new in player.refresh(new) }      // 144：循环到一半来了新稿子，排进去（亮着的话）
+        .onChange(of: tracks) { _, new in player.refresh(liveQueue(new)) }      // 144：循环到一半来了新稿子，排进去（亮着的话）
+        .onChange(of: player.track?.note) { _, note in remember(note) }          // 428：放到哪条记哪条，下次打开回到那里
+    }
+
+    /// 428：挑一类。正在放的不停（它的队还是原来那类的）；这类上次停的那条滚到眼前
+    private func choose(_ c: ListenCategory) {
+        guard c != current else { return }
+        picked = c
+        app.settings.listenCategory = c.id
+        scrollTo = resumeNote(in: c)
+    }
+
+    /// 428：这一类里上次停的那条（还在才算）
+    private func resumeNote(in c: ListenCategory) -> UUID? {
+        let ids = (c == .book ? shelves.flatMap(\.ids) : days.flatMap(\.ids))
+        return ListenCategories.resume(saved: app.settings.listenLast[c.id], in: ids.map(\.uuidString)).flatMap(UUID.init(uuidString:))
+    }
+
+    private func scrollBack(_ proxy: ScrollViewProxy) {
+        guard let id = scrollTo else { return }
+        DispatchQueue.main.async {
+            proxy.scrollTo(id, anchor: .center)
+            scrollTo = nil
+        }
+    }
+
+    private func remember(_ note: UUID?) {
+        guard let note, let n = notes.first(where: { $0.id == note }) else { return }
+        let c = ListenCategory.of(bookTag: n.book)
+        app.settings.listenLast = ListenCategories.remember(note.uuidString, in: c, into: app.settings.listenLast)
+    }
+
+    /// 428：正在放的那本书的各段（听书、🔁 关着时队只有这一本）；别的时候就是整个列表
+    private func liveQueue(_ tracks: [Track]) -> [Track] {
+        guard bookOnly, player.playlist, let cur = player.track else { return tracks }
+        return tracks.filter { $0.day == cur.day }
     }
 
     private func begin() {
@@ -114,6 +193,10 @@ struct PlaylistScreen: View {
         began = true
         player.repeatTarget = app.settings.listenRepeat
         player.rate = Float(app.settings.listenRate)
+        let first = current
+        picked = first                                           // 428：这回停在哪一类定下来，记住
+        app.settings.listenCategory = first.id
+        if open.startNote == nil { scrollTo = resumeNote(in: first) }
         let today = self.today
         app.changeLoop { $0.open(today: today) }               // 144：换了一天，回到只亮今天
         let tracks = self.tracks
@@ -122,7 +205,8 @@ struct PlaylistScreen: View {
         if player.track?.note != id || !player.playlist {
             let keys = dayKeys, day = tracks[i].day
             app.changeLoop { $0.played(day: day, days: keys, today: today) }
-            player.play(tracks, from: i, store: app.attachments)
+            let q = ListenQueue.scoped(tracks, from: i, bookOnly: bookOnly)
+            player.play(q.tracks, from: q.start, store: app.attachments)
         }
         if open.showText { textFor = tracks[i] }
     }
@@ -156,7 +240,8 @@ struct PlaylistScreen: View {
                 else {
                     let today = self.today
                     app.changeLoop { $0.played(day: tr.day, days: keys, today: today) }   // 144：点了没亮那天的一篇：循环换成只亮那天
-                    player.play(tracks, from: i, store: app.attachments)
+                    let q = ListenQueue.scoped(tracks, from: i, bookOnly: bookOnly)       // 428：听书只在这一本里连播
+                    player.play(q.tracks, from: q.start, store: app.attachments)
                 }
             } label: {
                 HStack(spacing: 12) {
@@ -305,6 +390,15 @@ struct PlaylistScreen: View {
 
 }
 
+/// 428：从第 i 篇开始放，队里放哪些（规则在 YiyeKit 的 ListenScope）
+enum ListenQueue {
+    static func scoped(_ tracks: [Track], from i: Int, bookOnly: Bool) -> (tracks: [Track], start: Int) {
+        let idx = ListenScope.indices(dayOf: tracks.map(\.day), from: i, bookOnly: bookOnly)
+        guard let at = idx.firstIndex(of: i) else { return (tracks, i) }
+        return (idx.map { tracks[$0] }, at)
+    }
+}
+
 /// 听力列表的一组：一天，或者一本书（427）
 private struct ListenSection {
     var key: String
@@ -377,6 +471,8 @@ private struct PlayerProgress: View {
 /// 底下的播放条：上一篇、放/停、下一篇，进度，每篇几遍、倍速
 struct PlayerBar: View {
     let tracks: [Track]
+    /// 428：听书、🔁 关着：从列表里开始放时队只有那一本书
+    var bookOnly = false
     @Environment(AppModel.self) private var app
     private var player: AudioPlayback { AudioPlayback.shared }
     private var t: Lang { app.lang }
@@ -404,7 +500,10 @@ struct PlayerBar: View {
                     .accessibilityLabel(t.t("listen.prev"))
                 Button {
                     if player.playlist, player.track != nil { player.playing ? player.pause() : player.resume() }
-                    else if !tracks.isEmpty { player.play(tracks, from: firstLit, store: app.attachments) }
+                    else if !tracks.isEmpty {
+                        let q = ListenQueue.scoped(tracks, from: firstLit, bookOnly: bookOnly)
+                        player.play(q.tracks, from: q.start, store: app.attachments)
+                    }
                 } label: {
                     Image(systemName: player.playlist && player.playing ? "pause.fill" : "play.fill")
                         .font(.system(size: 22))
