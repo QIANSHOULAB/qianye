@@ -200,7 +200,7 @@ final class AutoRead {
     // ---------------------------------------------------------------- 播放完的回调（只转给上面）
     private final class Hands: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegate, @unchecked Sendable {
         var finished: (@MainActor (AnyObject) -> Void)?
-        func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { done() }
+        func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) { done(player) }
         func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) { done(player) }
         func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { done(synthesizer) }
         func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { done(synthesizer) }
