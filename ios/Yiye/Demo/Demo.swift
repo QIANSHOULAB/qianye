@@ -310,7 +310,8 @@ enum Demo {
         }
         // 427：听力里一本书一个组（只在这个画面加）：《The Time Machine》两章共四段，故意倒着放进去，看是不是照章、段排
         let book = "book-listen"
-        if cfg.screen == book || cfg.screen == "listen-cat" {
+        var bookFirst: UUID?
+        if cfg.screen == book || cfg.screen == "listen-cat" || cfg.screen == "book-text" {
             let folder = Folder(name: zh ? "书" : "Books", order: 4)
             ctx.insert(folder)
             let parts: [(Int, String, Int, Int)] = [(8, "Explanation", 2, 3), (7, "A Sudden Shock", 1, 1), (8, "Explanation", 1, 3), (8, "Explanation", 3, 3)]
@@ -320,6 +321,7 @@ enum Demo {
                 let title = "The Time Machine · Chapter \(p.0) · Part \(p.2)"
                 let n = add("# \(title)\nThe Time Traveller sat back and looked at us. He had just shown us something very odd.", ago: Double(60 * (3 + k)), folder: folder, kind: "listen")
                 n.book = tag.encoded()
+                if k == 0 { bookFirst = n.id }
                 n.inListen = true
                 let text = n.markdown
                 let sentences = Listen.sentences(text)
@@ -351,6 +353,9 @@ enum Demo {
         case "book-listen":                                                                     // 427：一本书一个组（428：停在「书」那一类）
             app.settings.listenCategory = "book"
             app.listening = ListenOpen(startNote: nil)
+        case "book-text":                                                                       // 437：书里的一段打开原文，标题下写「Sonnet 5.5 写的」
+            app.settings.listenCategory = "book"
+            app.listening = ListenOpen(startNote: bookFirst, showText: true)
         case "listen-cat": app.listening = ListenOpen(startNote: nil)                           // 428：新闻 / 书两类，默认停在新闻
         case "listen-chat":                                                                     // 432：陪聊一类（游戏陪聊的整理）
             app.settings.listenCategory = "chat"
