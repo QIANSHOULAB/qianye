@@ -55,10 +55,11 @@ struct RootView: View {
         .background { Color.clear.fullScreenCover(isPresented: $remote.open) { RemoteSheet() } }   // 172 遥控（240 起盖满整屏）
         .background { Color.clear.fullScreenCover(isPresented: $trans.open) { TransScreen() } }    // 388 翻译
         .task {                                                                                    // 截图、UI 测试用
-            if let s = app.demo?.screen, ["shutong", "shutong-confirm", "shutong-slip", "shutong-tell", "shutong-links", "guide", "askok"].contains(s) {
+            if let s = app.demo?.screen, ["shutong", "shutong-confirm", "shutong-slip", "shutong-tell", "shutong-links", "guide", "askok", "shutong-quiet"].contains(s) {
                 app.started()
                 try? await Task.sleep(nanoseconds: 400_000_000)
-                ShutongModel.shared.demo(s)
+                if s == "shutong-quiet" { AutoRead.shared.on = false }                     // 425：喇叭关着的样子
+                ShutongModel.shared.demo(s == "shutong-quiet" ? "shutong" : s)
             }
         }
         .task {                                                                                    // 截图用

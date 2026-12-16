@@ -388,6 +388,7 @@ final class ShutongModel {
 
     // ---------------------------------------------------------------- 聊天窗：他说一句
     func send() {
+        AutoRead.shared.stop()                                              // 425：他又发了一句，正在念的马上停
         HangCrumbs.shared.did("点了发送")                                     // 287：卡住了报得出刚点了什么
         load()
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -458,6 +459,7 @@ final class ShutongModel {
         }
         lines[i].state = "answered"
         act(rep.acts ?? [], mode: "chat", say: (rep.say ?? r.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+        AutoRead.shared.hear(id: r.id, rep.say ?? r.text ?? "")           // 425：小书童回的话自动念
         if let rel = rep.relay {                                          // 331：小书童转给了哪个合伙人、它说了什么
             relayLines(Relay331.origin(rel, rid: r.id))
             BotsModel.shared.keepCopy(rel.doer, Relay331.copy(rel, his: lines[i].text, rid: r.id))

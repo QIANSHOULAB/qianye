@@ -26,6 +26,9 @@ article.silent	大管家没回话，用现在的字也行
 article.simplified	简写好了，点这里去听
 article.simplify	简写
 article.simplifying	大管家在简写，写好了配上音
+autoread.nowReading	ONE 正在念
+autoread.off	回答自动念：关着，点一下开
+autoread.on	回答自动念：开着，点一下关
 bark.copied	钥匙拷好了，10 分钟后自己消失
 bark.copyAgain	再拷一次钥匙
 bark.demoOff	鸽子到了：提醒里不带内容了
@@ -350,6 +353,8 @@ secret.copy	复制
 secret.stamp	机密
 secret.title	特勤局机密文件
 settings.appearance	外观
+settings.autoRead	聊天回了字自动念
+settings.autoReadHint	用晓晓的声音念，锁屏也念；开关也在聊天页顶上的小喇叭。
 settings.backupHave	备用通道：有
 settings.backupOn	走备用通道
 settings.bark	提醒

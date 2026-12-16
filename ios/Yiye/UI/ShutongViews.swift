@@ -46,6 +46,7 @@ struct ShutongSheet: View {
                     .accessibilityIdentifier("shutong.title")
                 BotGearMenu(window: BotID.shutong)                                       // 335
                 Spacer(minLength: 0)
+                AutoReadButton()                                                         // 425：自动念的小喇叭，所有聊天页共用
                 talkButton.fixedSize()                                                   // 347：不然挤成「开…」
                 Button(t.t("common.done")) { typing = false; BotsModel.shared.open = false }       // 357：整张收掉
                     .buttonStyle(PlainTextButtonStyle())

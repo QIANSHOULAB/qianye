@@ -521,6 +521,12 @@ S = {
  "settings.byBrainHint": ("说「挂掉」它点头才挂。够不着它，手机自己认。", "Say bye and it makes the call. Out of reach, your phone takes over."),
  "settings.shutongAuto": ("小书童自己收拾新便签", "Scribe tidies new notes"),
  "settings.shutongAutoHint": ("语音的去口水话、起标题、进文件夹，原话留着；打字的、拍照的只起标题、进文件夹。", "Voice notes lose the ums, get a title and a folder; the original words stay. Typed and photo notes just get a title and a folder."),
+ # 425 聊天回字自动念
+ "autoread.on": ("回答自动念：开着，点一下关", "Reading replies aloud: on. Tap to turn off"),
+ "autoread.off": ("回答自动念：关着，点一下开", "Reading replies aloud: off. Tap to turn on"),
+ "autoread.nowReading": ("ONE 正在念", "ONE is reading"),
+ "settings.autoRead": ("聊天回了字自动念", "Read replies aloud"),
+ "settings.autoReadHint": ("用晓晓的声音念，锁屏也念；开关也在聊天页顶上的小喇叭。", "In Xiaoxiao’s voice, even on the lock screen. Same switch as the speaker up top in chats."),
  "editor.spoken": ("原话", "Original words"),
  "editor.useSpoken": ("换回原话", "Use original words"),
  "editor.isSpoken": ("正文就是原话", "This is the original."),

@@ -1,3 +1,4 @@
+0.7.79：聊天回了字，自动用晓晓念出来，锁屏也念。合伙人、小书童的聊天页顶上多了个小喇叭，点一下开、再点关，所有聊天页共用一个，装上默认开着；设置里也有一份。只念新回来的，翻出来的老记录不念；代码、网址、符号、表情不念；你又发一句，马上停；别的 App 在放歌，念的时候压低、念完还回去；静音键拨着也念，锁屏上写着「ONE 正在念」，能点停。晓晓是手机直接连微软配的，连不上就退苹果自带的中文声音。Replies are now read aloud in Xiaoxiao’s voice, even on the lock screen. Switch it with the little speaker at the top of any chat.
 0.7.78：翻译页拍机床画面，不管是程序、保养、报警还是参数，喇叭都只念英文行话。中文的机床画面翻成英文，状态栏的编号不再混进译文；这页上跟 CNC 有关的常用词（急停、互锁、保养周期、润滑脂、轴……）自己收进方言库，打着勾，收错了去方言库里改、删，你自己加的、改过的永远压过它。Machine screens of any kind now read only the English shop talk; Chinese screens translate to English, and CNC words land in your shop dictionary on their own.
 0.7.77：拍机床程序时按喇叭，行话只念英文，一条一停，中文不念了。The speaker now reads only the English shop talk.
 0.7.76：拍机床程序时按喇叭，只念这页的行话，英文一遍、中文一遍，G 代码和坐标一个数字都不念；这页没行话就说一句没有。拍说明书、标签照旧念整页。On CNC program photos the speaker reads only the shop talk.

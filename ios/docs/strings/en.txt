@@ -26,6 +26,9 @@ article.silent	The butler hasn’t answered. The text as it is works too
 article.simplified	Simplified. Tap to listen
 article.simplify	Simplify
 article.simplifying	The butler is simplifying it, then voicing it
+autoread.nowReading	ONE is reading
+autoread.off	Reading replies aloud: off. Tap to turn on
+autoread.on	Reading replies aloud: on. Tap to turn off
 bark.copied	Key copied. It clears itself in 10 minutes.
 bark.copyAgain	Copy the key again
 bark.demoOff	Got it: no message text in alerts.
@@ -350,6 +353,8 @@ secret.copy	Copy
 secret.stamp	CLASSIFIED
 secret.title	Eyes Only
 settings.appearance	Appearance
+settings.autoRead	Read replies aloud
+settings.autoReadHint	In Xiaoxiao’s voice, even on the lock screen. Same switch as the speaker up top in chats.
 settings.backupHave	Backup channel: ready
 settings.backupOn	Using the backup channel
 settings.bark	Alerts

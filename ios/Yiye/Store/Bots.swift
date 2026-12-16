@@ -485,6 +485,7 @@ final class BotsModel {
         chats[id] = rows
         save()
         if card(id) == nil { refresh(quiet: true) }                    // 不认识的机器人：名单拉一次就认得了
+        if d.bark != true { AutoRead.shared.hear(id: d.id, line.text) }     // 425：后来才到的回话也念（提醒、推送那种不念）
         if let app, app.demo == nil, UIApplication.shared.applicationState != .active, d.bark != true, (d.seq ?? 1) == 1 {
             ButlerNotice.post(title: name(id), body: d.text, id: d.id)
         }
@@ -647,6 +648,7 @@ final class BotsModel {
     }
 
     func say(_ window: String) {
+        AutoRead.shared.stop()                                              // 425：他又发了一句，正在念的马上停
         SendClock.shared.tapped(window)                                     // 287：截图、UI 测试里掐表
         HangCrumbs.shared.did("点了发送")                                     // 287：卡住了报得出刚点了什么
         load()
@@ -813,6 +815,7 @@ final class BotsModel {
         chats[w.window] = rows
         save()
         if !quota { heardOutside(w.window, name: name(w.window), say: say, r) }
+        if !quota { AutoRead.shared.hear(id: r.id, say) }                // 425：新回来的这条自动念
     }
 
     private func groupAnswer(_ r: ButlerResult, _ g: GroupReply) {
@@ -836,6 +839,7 @@ final class BotsModel {
             rows.insert(contentsOf: add, at: min(at, rows.count))
             chats[window] = rows
             if let m = says.first(where: { !$0.bot.isEmpty }) { heardOutside(window, name: name(m.bot), say: m.text, r) }
+            AutoRead.shared.hear(id: "\(r.id)#\(seq)", says.map(\.text).joined(separator: "\n"))      // 425：群里这一封的话
         }
         if let w, !need.isEmpty {                                  // 小书童要看全文：再寄一轮，只让它回
             ask(window, line: w.line ?? UUID(), round: 2, to: BotID.shutong, full: ShutongModel.shared.fullTexts(need))

@@ -126,6 +126,17 @@ struct SettingsScreen: View {
                                 .font(.system(size: 13))
                                 .foregroundStyle(Color(Ink.text3))
                                 .fixedSize(horizontal: false, vertical: true)
+                            // 425 聊天回字自动念（聊天页顶上的小喇叭是同一个开关）
+                            Toggle(isOn: Binding(get: { AutoRead.shared.on }, set: { AutoRead.shared.on = $0 })) {
+                                Text(t.t("settings.autoRead")).font(.system(size: 16)).foregroundStyle(Color(Ink.text))
+                            }
+                            .tint(Color(Ink.accent))
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("settings.autoRead")
+                            Text(t.t("settings.autoReadHint"))
+                                .font(.system(size: 13))
+                                .foregroundStyle(Color(Ink.text3))
+                                .fixedSize(horizontal: false, vertical: true)
                             Button(t.t("shutong.clear")) {
                                 ShutongModel.shared.clearChat()
                                 app.show(t.t("shutong.cleared"))

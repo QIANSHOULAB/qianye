@@ -375,6 +375,57 @@
         }
       }
     },
+    "autoread.nowReading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ONE is reading"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ONE 正在念"
+          }
+        }
+      }
+    },
+    "autoread.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading replies aloud: off. Tap to turn on"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答自动念：关着，点一下开"
+          }
+        }
+      }
+    },
+    "autoread.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading replies aloud: on. Tap to turn off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答自动念：开着，点一下关"
+          }
+        }
+      }
+    },
     "bark.copied": {
       "extractionState": "manual",
       "localizations": {
@@ -5879,6 +5930,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "外观"
+          }
+        }
+      }
+    },
+    "settings.autoRead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read replies aloud"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天回了字自动念"
+          }
+        }
+      }
+    },
+    "settings.autoReadHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Xiaoxiao’s voice, even on the lock screen. Same switch as the speaker up top in chats."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用晓晓的声音念，锁屏也念；开关也在聊天页顶上的小喇叭。"
           }
         }
       }

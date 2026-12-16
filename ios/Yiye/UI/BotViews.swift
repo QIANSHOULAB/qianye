@@ -105,6 +105,7 @@ struct BotHeader: View {
             }
             if let gearWindow { BotGearMenu(window: gearWindow).layoutPriority(1) }
             Spacer(minLength: 0)
+            if gearWindow != nil { AutoReadButton() }                       // 425：聊天页顶上的小喇叭
             if let onLibrary {
                 Button(action: onLibrary) {
                     Image(systemName: "square.grid.2x2").font(.system(size: 17, weight: .medium)).foregroundStyle(Color(Ink.accent)).hit44()
@@ -178,6 +179,27 @@ struct BotGearMenu: View {
         }
         .accessibilityLabel("\(t.t("bots.gear.label")) \(m.gearLabel(now))")
         .accessibilityIdentifier("bots.gear")
+    }
+}
+
+/// 425：回了字自动念的开关，所有聊天页共用一个（开着时在念会有声波动）
+struct AutoReadButton: View {
+    @Environment(AppModel.self) private var app
+    private var t: Lang { app.lang }
+
+    var body: some View {
+        let r = AutoRead.shared
+        Button { r.on.toggle() } label: {
+            Image(systemName: r.on ? "speaker.wave.2.fill" : "speaker.slash")
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(Color(r.on ? Ink.accent : Ink.text3))
+                .symbolEffect(.variableColor.iterative, isActive: r.speaking)
+                .frame(minWidth: 40, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t.t(r.on ? "autoread.on" : "autoread.off"))
+        .accessibilityIdentifier("autoread.toggle")
     }
 }
 
