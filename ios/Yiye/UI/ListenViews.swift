@@ -80,64 +80,11 @@ struct PlaylistScreen: View {
                 EmptyView()
             }
 
-            if notes.isEmpty {
-                VStack(spacing: 12) {
-                    Spacer()
-                    Image(systemName: "headphones").font(.system(size: 34)).foregroundStyle(Color(Ink.text3))
-                    Text(t.t("listen.empty"))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color(Ink.text2))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
-                    Spacer()
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity)
-            } else {
-                let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-                let keys = dayKeys
-                // 428：新闻 / 书。点哪类只看哪类
-                Segmented(items: ListenCategory.all.map { ($0, t.t($0.titleKey)) },
-                          selection: Binding(get: { current }, set: { choose($0) }))
-                    .padding(.horizontal, 12)
-                    .padding(.top, 6)
-                    .accessibilityIdentifier("listen.categories")
-                if sections.isEmpty {
-                    Spacer()
-                    Text(t.t(current.emptyKey))
-                        .font(.system(size: 16))
-                        .foregroundStyle(Color(Ink.text2))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
-                        .frame(maxWidth: .infinity)
-                    Spacer()
-                } else {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 8) {
-                                ForEach(sections, id: \.key) { day in
-                                    header(day, first: day.key == sections.first?.key, keys: keys)
-                                    ForEach(day.ids, id: \.self) { id in
-                                        if let n = byID[id] {
-                                            Group {
-                                                if let i = tracks.firstIndex(where: { $0.note == n.id }) {
-                                                    row(i, tracks, heard: n.heardAt != nil, keys: keys)
-                                                } else {
-                                                    waitingRow(n)
-                                                }
-                                            }
-                                            .id(n.id)
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 12)
-                        }
-                        .onAppear { scrollBack(proxy) }
-                        .onChange(of: scrollTo) { _, _ in scrollBack(proxy) }
-                    }
-                }
+            // 446：这一页是盖满的，根上的撤销条被它挡住：这里再放一条（在播放条上面）
+            VStack(spacing: 0) { listArea(tracks) }
+            .frame(maxHeight: .infinity)
+            .overlay(alignment: .bottom) { ToastView() }
+            if !notes.isEmpty {
                 PlayerBar(tracks: tracks, bookOnly: bookOnly)
             }
         }
@@ -154,6 +101,71 @@ struct PlaylistScreen: View {
         .onAppear(perform: begin)
         .onChange(of: tracks) { _, new in player.refresh(liveQueue(new)) }      // 144：循环到一半来了新稿子，排进去（亮着的话）
         .onChange(of: player.track?.note) { _, note in remember(note) }          // 428：放到哪条记哪条，下次打开回到那里
+    }
+
+    /// 列表那一块（空的时候是一句话）。单独成一块：body 再往里叠，编译器容易算不过来
+    @ViewBuilder private func listArea(_ tracks: [Track]) -> some View {
+        if notes.isEmpty {
+            VStack(spacing: 12) {
+                Spacer()
+                Image(systemName: "headphones").font(.system(size: 34)).foregroundStyle(Color(Ink.text3))
+                Text(t.t("listen.empty"))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Color(Ink.text2))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+                Spacer()
+                Spacer()
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            let keys = dayKeys
+            // 428：新闻 / 书。点哪类只看哪类
+            Segmented(items: ListenCategory.all.map { ($0, t.t($0.titleKey)) },
+                      selection: Binding(get: { current }, set: { choose($0) }))
+                .padding(.horizontal, 12)
+                .padding(.top, 6)
+                .accessibilityIdentifier("listen.categories")
+            if sections.isEmpty {
+                Spacer()
+                Text(t.t(current.emptyKey))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Color(Ink.text2))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+                    .frame(maxWidth: .infinity)
+                Spacer()
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 8) {
+                            ForEach(sections, id: \.key) { day in
+                                header(day, first: day.key == sections.first?.key, keys: keys)
+                                ForEach(day.ids, id: \.self) { id in
+                                    if let n = byID[id] {
+                                        Group {
+                                            if let i = tracks.firstIndex(where: { $0.note == n.id }) {
+                                                row(i, tracks, n, keys: keys)
+                                            } else {
+                                                waitingRow(n)
+                                            }
+                                        }
+                                        .swipeToTrash(t.t("trash.swipe")) { trash([n.id]) }     // 446
+                                        .id(n.id)
+                                    }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 12)
+                        .animation(.easeOut(duration: 0.25), value: sections.flatMap(\.ids))     // 446：扔掉的那行收起
+                    }
+                    .onAppear { scrollBack(proxy) }
+                    .onChange(of: scrollTo) { _, _ in scrollBack(proxy) }
+                }
+            }
+        }
     }
 
     /// 428：挑一类。正在放的不停（它的队还是原来那类的）；这类上次停的那条滚到眼前
@@ -176,6 +188,14 @@ struct PlaylistScreen: View {
             proxy.scrollTo(id, anchor: .center)
             scrollTo = nil
         }
+    }
+
+    /// 446：右滑扔（一行或一整组）。走 app 的废纸篓那一套（底下 5 秒撤销）；扔的是正在放的，接着放下一段
+    private func trash(_ ids: [UUID]) {
+        let gone = notes.filter { ids.contains($0.id) }
+        guard !gone.isEmpty else { return }
+        player.drop(Set(gone.map(\.id)))
+        app.deleteMany(gone)
     }
 
     private func remember(_ note: UUID?) {
@@ -213,26 +233,28 @@ struct PlaylistScreen: View {
         if open.showText { textFor = tracks[i] }
     }
 
-    @ViewBuilder private func row(_ i: Int, _ tracks: [Track], heard: Bool, keys: [String]) -> some View {
+    @ViewBuilder private func row(_ i: Int, _ tracks: [Track], _ n: Note, keys: [String]) -> some View {
         let tr = tracks[i]
+        let heard = n.heardAt != nil
+        let name = BookTag.decode(n.book).map { t.bookRow($0) } ?? tr.title     // 446：书的行只写哪一段，书名在组标题
         let on = player.playlist && player.track?.note == tr.note
         let dim: Double = heard && !on ? 0.55 : 1          // 听完的淡一点，不加字
         // 225：听完了就能打：听完的那几行下面摆五颗小星星（正在放的那条看播放条）
         if heard && !on, let v = app.shelf.voice(for: tr) {
             VStack(alignment: .leading, spacing: 0) {
-                rowLine(i, tracks, keys: keys).opacity(dim)
+                rowLine(i, tracks, name, keys: keys).opacity(dim)
                 VoiceStars(voice: v, note: tr.note, tag: "row", small: true)
                     .padding(.leading, 40)
             }
             .modifier(PlaylistCard())
         } else {
-            rowLine(i, tracks, keys: keys)
+            rowLine(i, tracks, name, keys: keys)
                 .modifier(PlaylistCard())
                 .opacity(dim)
         }
     }
 
-    private func rowLine(_ i: Int, _ tracks: [Track], keys: [String]) -> some View {
+    private func rowLine(_ i: Int, _ tracks: [Track], _ name: String, keys: [String]) -> some View {
         let tr = tracks[i]
         let on = player.playlist && player.track?.note == tr.note
         let total = player.duration(tr.path, store: app.attachments)
@@ -253,7 +275,7 @@ struct PlaylistScreen: View {
                         .frame(width: 34, height: 34)
                         .background(Circle().fill(on ? Color(Ink.accent) : Color(Ink.accent).opacity(0.12)))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(tr.title)
+                        Text(name)
                             .font(.system(size: 16, weight: on ? .semibold : .regular))
                             .foregroundStyle(Color(Ink.text))
                             .lineLimit(2)
@@ -284,7 +306,10 @@ struct PlaylistScreen: View {
     private func waitingRow(_ n: Note) -> some View {
         let waiting = n.dubRequest != nil
         let here = app.butler.presence.isHere
-        let title = n.title.isEmpty ? t.t("note.untitled") : n.title
+        let tag = BookTag.decode(n.book)
+        let plain = n.title.isEmpty ? t.t("note.untitled") : n.title
+        let title = tag.map { t.bookRow($0) } ?? plain
+        let full = tag.map { t.bookBar($0) } ?? plain
         let sub: String
         if waiting {
             sub = here ? t.f("listen.waitDub", n.dubSentAt.map { When.short($0, t) } ?? "") : t.t("listen.waitDubAway")
@@ -322,7 +347,7 @@ struct PlaylistScreen: View {
                 Button(t.t("listen.redub")) { app.dub(n) }
                     .buttonStyle(SmartButtonStyle())
             }
-            textButton(Track(note: n.id, path: "", title: title, marks: []))
+            textButton(Track(note: n.id, path: "", title: full, marks: []))
         }
         .modifier(PlaylistCard())
     }
@@ -369,12 +394,15 @@ struct PlaylistScreen: View {
                 .accessibilityAddTraits(lit ? .isSelected : [])
             }
         }
-        .padding(.top, 16)
+        .padding(.vertical, 4)
+        .swipeToTrash(t.t("trash.swipe"), compact: true) { trash(day.ids) }     // 446：整组一起扔
+        .padding(.top, 12)
     }
 
     /// 427：一本书的小标题：书名 · 几段
     private func bookTitle(_ g: BookShelfGroup<UUID>) -> String {
-        g.title.isEmpty ? t.t("note.untitled") : g.title + " · " + (g.ids.count == 1 ? t.t("book.group.n.1") : t.f("book.group.n", g.ids.count))
+        let name = BookName.clean(g.title)
+        return name.isEmpty ? t.t("note.untitled") : name + " · " + (g.ids.count == 1 ? t.t("book.group.n.1") : t.f("book.group.n", g.ids.count))
     }
 
     /// 组的小标题：今天、昨天，再早的写日期加星期（不是今年的带年份）
@@ -947,6 +975,23 @@ struct TextSheet: View {
 
 extension Track: Identifiable {
     var id: String { "\(note.uuidString)|\(path)" }
+}
+
+extension Lang {
+    /// 446：书的一段怎么叫。「第 3 章 · 第 2 段」
+    func bookSpot(_ tag: BookTag) -> String {
+        tag.chapter > 0 ? f("book.spot", tag.chapter, tag.part) : f("book.spot.part", tag.part)
+    }
+
+    /// 列表的行：这一段，后面跟章名（书名只在组标题写）
+    func bookRow(_ tag: BookTag) -> String {
+        [bookSpot(tag), tag.chapterTitle].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// 播放条、原文页、锁屏：段在前、书名在后（放不下截书名）
+    func bookBar(_ tag: BookTag) -> String {
+        [bookSpot(tag), BookName.clean(tag.title)].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
 }
 
 extension AppModel {

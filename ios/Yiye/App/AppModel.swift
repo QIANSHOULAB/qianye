@@ -418,8 +418,10 @@ final class AppModel {
     /// 一条笔记的听力录音（没有就 nil）
     func track(_ n: Note) -> Track? {
         guard let path = n.listenPath else { return nil }
-        return Track(note: n.id, path: path, title: n.title.isEmpty ? t.t("note.untitled") : n.title, marks: n.markTable[path] ?? [],
-                     day: n.book.isEmpty ? ListenLoop.key(n.createdAt) : (BookTag.decode(n.book)?.groupKey ?? ListenLoop.key(n.createdAt)))
+        let tag = BookTag.decode(n.book)
+        let title = tag.map { t.bookBar($0) } ?? (n.title.isEmpty ? t.t("note.untitled") : n.title)      // 446：书的写「哪一段 · 书名」
+        return Track(note: n.id, path: path, title: title, marks: n.markTable[path] ?? [],
+                     day: tag?.groupKey ?? ListenLoop.key(n.createdAt))
     }
 
     /// 放进听力 / 从听力拿掉。放进去时还没录音：大管家在线就交它配音，不在线手机先念

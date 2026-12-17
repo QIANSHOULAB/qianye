@@ -1582,6 +1582,40 @@
         }
       }
     },
+    "book.spot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ch %1$lld · Part %2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 章 · 第 %2$lld 段"
+          }
+        }
+      }
+    },
+    "book.spot.part": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 段"
+          }
+        }
+      }
+    },
     "book.stop": {
       "extractionState": "manual",
       "localizations": {

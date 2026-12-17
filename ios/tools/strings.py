@@ -609,6 +609,8 @@ S = {
  "book.locked": ("这本加了锁，打不开", "This one is locked. Can’t open it."),
  "book.away": ("大管家不在线。已经放好，它一上线就办。", "The butler is offline. It’s queued and runs when the butler is back."),
  "book.noPair": ("还没连上大管家", "Not connected to the butler yet"),
+ "book.spot": ("第 %1$lld 章 · 第 %2$lld 段", "Ch %1$lld · Part %2$lld"),
+ "book.spot.part": ("第 %lld 段", "Part %lld"),
  "book.group.n": ("%lld 段", "%lld parts"),
  "book.group.n.1": ("1 段", "1 part"),
  # 388 翻译（工具箱里那一格）

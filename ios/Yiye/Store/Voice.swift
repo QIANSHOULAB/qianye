@@ -472,6 +472,30 @@ final class AudioPlayback {
         index = i
     }
 
+    /// 446：扔掉了几篇：从队里拿掉。正在放的那篇在里面：接着放队里下一段（停着的就停在下一段开头），没有下一段就停
+    func drop(_ notes: Set<UUID>) {
+        guard let cur = track else { return }
+        let kept = queue.filter { !notes.contains($0.note) }
+        if !notes.contains(cur.note) {
+            guard kept.count != queue.count, let i = kept.firstIndex(where: { $0.note == cur.note && $0.path == cur.path }) else { return }
+            queue = kept
+            index = i
+            return
+        }
+        let before = queue[..<index].filter { !notes.contains($0.note) }.count       // 它后面头一段在 kept 里排第几
+        if playlist, let store, let next = loop.next(after: before - 1, dayOf: kept.map(\.day)) {
+            let was = playing
+            queue = kept
+            index = next
+            load(store: store, at: 0, play: was)
+        } else {
+            stop()
+            playlist = false
+            queue = []
+            index = 0
+        }
+    }
+
     func previousTrack() {
         guard let store else { return }
         if position > 3 || index == 0 { player?.currentTime = 0; position = 0; passes = 0; if !playing { resume() }; nowPlaying(); return }

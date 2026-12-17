@@ -97,6 +97,8 @@ book.rest	Do all the rest
 book.review.title	Who checks it (a second pass on every part)
 book.skipped	Skipped: %@
 book.spent	About $%@ spent on this book
+book.spot	Ch %1$lld · Part %2$lld
+book.spot.part	Part %lld
 book.stop	Pause
 book.sum.done	Done. All %lld parts are in Listen.
 book.sum.done.1	Done. The part is in Listen.

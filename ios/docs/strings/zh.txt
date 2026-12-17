@@ -97,6 +97,8 @@ book.rest	剩下的都做
 book.review.title	谁来挑毛病（每段写完换它查一遍）
 book.skipped	没算进去：%@
 book.spent	这本已花约 %@ 美元
+book.spot	第 %1$lld 章 · 第 %2$lld 段
+book.spot.part	第 %lld 段
 book.stop	停一停
 book.sum.done	写完了，%lld 段都在听力里
 book.sum.done.1	写完了，这一段在听力里
