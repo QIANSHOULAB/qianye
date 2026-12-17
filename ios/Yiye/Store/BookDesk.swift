@@ -313,7 +313,7 @@ final class BookDesk {
 
     func control(_ book: BookInfo, _ op: String) {
         editBook(book.bid) { $0.state = op == "stop" ? "paused" : "working" }
-        post(BookAsk(op: op, bid: book.bid))
+        post(BookAsk(op: op, bid: book.bid, effort: op == "go" ? effort : nil, reviewEffort: op == "go" ? reviewEffort : nil))   // 443：停下的书点「接着来」带上现在选的档位（想太久停下的，换低一档再来）
     }
 
     func drop(_ book: BookInfo) {
