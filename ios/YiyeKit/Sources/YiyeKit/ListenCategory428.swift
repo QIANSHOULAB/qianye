@@ -4,7 +4,8 @@ import Foundation
 // 听力顶上一排分类：新闻（每天的简讯、114 分享进来的文章简写，按天分组）、书（简写资料，一本一组）。以后加类往 `all` 里加一行。
 // 连播、自动下一条只在同一类里走：听书放完一段接这本书的下一段，到这本书写好的最后一段就停，不跳去别的书、不跳去新闻；
 // 听新闻不进书。记住上次停在哪一类、哪一条，下次打开回到那里。规则都在这儿（纯算，能单测），界面在 ListenViews。
-// 432：第三类「陪聊」：大管家在掌机上用英语陪他打游戏，关了游戏把这局聊过的整理成两三分钟的听力送来（文件夹「陪聊」），按天分组，不混进新闻。
+// 442：432 加的第三类「陪聊」拿掉了（Song 12-17 07:05：「这个功能是直接做在大管家上面的」、07:09：「不用送，我不想搞得像在学习那样」）：
+// 听力只剩新闻、书两类；大管家那头 438 起打完游戏不再往手机送整理。老手机存着的 "chat" 当没有这一类（`named` 认不出就回到默认）。
 
 public struct ListenCategory: Hashable, Sendable, Identifiable {
     public let id: String
@@ -13,21 +14,12 @@ public struct ListenCategory: Hashable, Sendable, Identifiable {
 
     public static let news = ListenCategory(id: "news", titleKey: "listen.cat.news", emptyKey: "listen.empty.news")
     public static let book = ListenCategory(id: "book", titleKey: "listen.cat.book", emptyKey: "listen.empty.book")
-    /// 432：游戏陪聊的整理（大管家送来时 folder 是「陪聊」）
-    public static let chat = ListenCategory(id: "chat", titleKey: "listen.cat.chat", emptyKey: "listen.empty.chat")
-    /// 432：陪聊整理送来时的文件夹名（大管家 handheld/peiliao.py 的 FOLDER）
-    public static let chatFolder = "陪聊"
     /// 顶上那一排，从左到右
-    public static let all: [ListenCategory] = [.news, .book, .chat]
+    public static let all: [ListenCategory] = [.news, .book]
 
     /// 一条听力稿属于哪一类：带书的标（Note.book）是书，别的都是新闻
-    public static func of(bookTag: String) -> ListenCategory { of(bookTag: bookTag, folder: nil) }
-
-    /// 432：带书的标是书；放在「陪聊」文件夹里的是陪聊；别的都是新闻
-    public static func of(bookTag: String, folder: String?) -> ListenCategory {
-        if !bookTag.isEmpty { return .book }
-        if let f = folder?.trimmingCharacters(in: .whitespaces), f == chatFolder { return .chat }
-        return .news
+    public static func of(bookTag: String) -> ListenCategory {
+        bookTag.isEmpty ? .news : .book
     }
 
     /// 存下来的名字 -> 类（不认识的 = nil，比如以后删了一类）

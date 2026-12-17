@@ -293,21 +293,6 @@ enum Demo {
         if cfg.screen == "caret-note" {
             caretID = add("# Weekly plan\n\nAlpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega.\n\n## Parts\n\n- first apple item\n- second banana item\n\nLast line of the note.", ago: 30, folder: work).id
         }
-        // 432：陪聊整理（只在这个画面加）：两天各一局，放在「陪聊」文件夹（大管家送来时就是这个文件夹）
-        if cfg.screen == "listen-chat" {
-            let folder = Folder(name: ListenCategory.chatFolder, order: 5)
-            ctx.insert(folder)
-            let games: [(String, Double)] = [("My WoW Night: Boar Leather and a Flight", 60 * 40), ("My WoW Night: A New Sword", 60 * 60 * 26)]
-            for (title, ago) in games {
-                let n = add("# \(title)\nTonight you played WoW. You fought a boar. A boar is a wild pig. You got loot. The loot was leather.", ago: ago, folder: folder, kind: "listen")
-                n.inListen = true
-                let sentences = Listen.sentences(n.markdown)
-                if let rel = Demo.silence(app.attachments, name: Listen.deliveryName(note: n.id, ext: "m4a"), seconds: Double(sentences.count) * 4.5) {
-                    n.audioPaths = [rel]
-                    app.setMarks(n, path: rel, marks: sentences.enumerated().map { ListenMark(t: Double($0.offset) * 4.5, s: $0.element) })
-                }
-            }
-        }
         // 427：听力里一本书一个组（只在这个画面加）：《The Time Machine》两章共四段，故意倒着放进去，看是不是照章、段排
         let book = "book-listen"
         var bookFirst: UUID?
@@ -357,9 +342,6 @@ enum Demo {
             app.settings.listenCategory = "book"
             app.listening = ListenOpen(startNote: bookFirst, showText: true)
         case "listen-cat": app.listening = ListenOpen(startNote: nil)                           // 428：新闻 / 书两类，默认停在新闻
-        case "listen-chat":                                                                     // 432：陪聊一类（游戏陪聊的整理）
-            app.settings.listenCategory = "chat"
-            app.listening = ListenOpen(startNote: nil)
         case let s where s.hasPrefix("book-"): BookDesk.shared.demoSeed(s); BookDesk.shared.open = true     // 427：简写资料（书架、传书、挑章、进度）
         case "book": BookDesk.shared.demoSeed("book"); BookDesk.shared.open = true
         case "listen-loop":

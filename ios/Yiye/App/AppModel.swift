@@ -115,6 +115,7 @@ final class AppModel {
             purgeTrashed()
             cleanHeard()
             migrateDeskFolders()
+            clearPeiliaoFolder()
             backfillListen()
         }
         AudioPlayback.shared.loop = settings.listenLoop
@@ -331,6 +332,29 @@ final class AppModel {
         for f in all where KeepPlan.isDeskFolderName(f.name) { f.toDesk = true }
         try? context.save()
         settings.deskMigrated = true
+    }
+
+    /// 442：便签里的「陪聊」文件夹清掉：大管家送来的那一条进废纸篓，文件夹空了跟着没（他自己写的一条不碰）。只做一次
+    func clearPeiliaoFolder() {
+        let key = "yiye.peiliaoCleared442"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let folders = (try? context.fetch(FetchDescriptor<Folder>())) ?? []
+        let hit = folders.filter { $0.name.trimmed == PeiliaoCleanup.folderName }
+        guard !hit.isEmpty else { return }
+        let notes = allNotes()
+        let items = notes.map { PeiliaoCleanup.Item(id: $0.id, folder: $0.folder?.name, fromButler: BoardDesk.shared.owns($0.id), trashed: $0.trashed) }
+        let plan = PeiliaoCleanup.plan(items: items, folderExists: true)
+        let mine = notes.filter { plan.trash.contains($0.id) }
+        if !mine.isEmpty { deleteMany(mine, quiet: true) }
+        if plan.dropFolder {
+            for f in hit {
+                for n in notes where n.folder?.id == f.id { n.folder = nil }      // 废纸篓里还挂着的，放回「没夹子」，别跟着夹子一起没
+                if settings.folderID == f.id.uuidString { settings.folderID = "" }
+                context.delete(f)
+            }
+            try? context.save()
+        }
     }
 
     /// 111：开了「抄一份到电脑」的夹子里的便签（空的不算），看电脑那份是不是最新一版

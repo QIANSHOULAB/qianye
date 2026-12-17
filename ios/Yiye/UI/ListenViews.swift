@@ -27,12 +27,10 @@ struct PlaylistScreen: View {
     private var player: AudioPlayback { AudioPlayback.shared }
     private var t: Lang { app.lang }
 
-    /// 432：一条属于哪一类（书 / 陪聊 / 新闻）
-    private func category(_ n: Note) -> ListenCategory { ListenCategory.of(bookTag: n.book, folder: n.folder?.name) }
+    /// 一条属于哪一类（书 / 新闻）
+    private func category(_ n: Note) -> ListenCategory { ListenCategory.of(bookTag: n.book) }
     /// 按天分好的（笔记 createdAt，手机的时区）：新闻
     private var days: [ListenDay<UUID>] { ListenDays.group(notes.filter { category($0) == .news }.map { (id: $0.id, at: $0.createdAt) }) }
-    /// 432：陪聊也按天分
-    private var chatDays: [ListenDay<UUID>] { ListenDays.group(notes.filter { category($0) == .chat }.map { (id: $0.id, at: $0.createdAt) }) }
     /// 427：简写资料送来的，一本书一个组（组里照章、段排）
     private var shelves: [BookShelfGroup<UUID>] {
         BookGroups.split(notes.filter { !$0.book.isEmpty }.map { (id: $0.id, at: $0.createdAt, tag: BookTag.decode($0.book)) }).books
@@ -57,7 +55,7 @@ struct PlaylistScreen: View {
     private var sections: [ListenSection] {
         let list = current == .book
             ? shelves.map { ListenSection(key: $0.key, at: $0.latest, title: bookTitle($0), ids: $0.ids) }
-            : (current == .chat ? chatDays : days).map { ListenSection(key: ListenLoop.key($0.start), at: $0.start, title: dayTitle($0.start), ids: $0.ids) }
+            : days.map { ListenSection(key: ListenLoop.key($0.start), at: $0.start, title: dayTitle($0.start), ids: $0.ids) }
         return list.sorted { $0.at > $1.at }
     }
     /// 144：那几天（和几本书）的钥匙，从上到下
@@ -168,7 +166,7 @@ struct PlaylistScreen: View {
 
     /// 428：这一类里上次停的那条（还在才算）
     private func resumeNote(in c: ListenCategory) -> UUID? {
-        let ids = (c == .book ? shelves.flatMap(\.ids) : (c == .chat ? chatDays : days).flatMap(\.ids))
+        let ids = (c == .book ? shelves.flatMap(\.ids) : days.flatMap(\.ids))
         return ListenCategories.resume(saved: app.settings.listenLast[c.id], in: ids.map(\.uuidString)).flatMap(UUID.init(uuidString:))
     }
 

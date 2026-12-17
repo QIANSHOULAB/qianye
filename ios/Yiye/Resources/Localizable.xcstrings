@@ -4914,23 +4914,6 @@
         }
       }
     },
-    "listen.cat.chat": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Game chat"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "陪聊"
-          }
-        }
-      }
-    },
     "listen.cat.news": {
       "extractionState": "manual",
       "localizations": {
@@ -5114,23 +5097,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有书。工具箱里「简写资料」丢一本进来。"
-          }
-        }
-      }
-    },
-    "listen.empty.chat": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No game chats yet. Play on the handheld and your butler chats with you in English; close the game and the chat lands here as a listening piece."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有陪聊。在掌机上打游戏时大管家用英语陪你聊，关了游戏整理成一段听力送到这里。"
           }
         }
       }
