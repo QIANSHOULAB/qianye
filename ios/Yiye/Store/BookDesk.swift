@@ -37,6 +37,15 @@ final class BookDesk {
         UserDefaults.standard.set(family, forKey: "book437.model")
     }
 
+    /// 441：挑毛病的模型家族（存在手机上，选了就一直用，直到他再换；大管家默认 Fable 5.2，调不通的灰着、退回 Opus）
+    private var savedReview: String? = UserDefaults.standard.string(forKey: "book441.review")
+    var review: String { BookModelChoice.resolveReview(saved: savedReview, status: status) }
+
+    func chooseReview(_ family: String) {
+        savedReview = family
+        UserDefaults.standard.set(family, forKey: "book441.review")
+    }
+
     /// 等回话的信（ButlerService 认回信用）：传书的 + 手机没问就推来的也认 stage
     var waitingIDs: Set<String> { Set(uploads.filter { $0.step == .waiting || $0.step == .sending }.map(\.id)).union(asked) }
     @ObservationIgnored private var asked: Set<String> = []
@@ -199,12 +208,17 @@ final class BookDesk {
     }
 
     func chosenSum(_ book: BookInfo) -> BookCost.Sum {
-        chosenSum(book, model: model)
+        chosenSum(book, model: model, review: review)
     }
 
-    /// 437：挑的这几章换成某个模型要多少（选模型那一排每一格底下写的）
+    /// 437：挑的这几章换成某个模型写要多少（选模型那一排每一格底下写的）。441：加上现在选的挑毛病那一头
     func chosenSum(_ book: BookInfo, model: String) -> BookCost.Sum {
-        BookCost.sum(book.chapters.filter { chosen.contains($0.n) }, model: model, prices: status.models)
+        chosenSum(book, model: model, review: review)
+    }
+
+    /// 441：挑毛病那一排每一格底下写的：写稿的按现在选的、挑毛病的换成这个
+    func chosenSum(_ book: BookInfo, model: String, review: String) -> BookCost.Sum {
+        BookCost.sum(book.chapters.filter { chosen.contains($0.n) }, model: model, review: review, prices: status.models)
     }
 
     /// 全选还没写完的
@@ -217,21 +231,54 @@ final class BookDesk {
         let list = chosen.sorted()
         guard !list.isEmpty else { return }
         chosen = []
-        let m = model
-        // 先在手机上画出「排上了」，回信再校正（还没开写的章换成这回选的模型，写到一半的不换）
+        let m = model, rv = review
+        // 先在手机上画出「排上了」，回信再校正（441：每一段开工用他当时选的模型，所以这回选的马上算数）
         editBook(book.bid) { b in
             for i in b.chapters.indices where list.contains(b.chapters[i].n) && b.chapters[i].pickable {
                 b.chapters[i].picked = true
-                if b.chapters[i].state == "none" || b.chapters[i].state == "queued" { b.chapters[i].model = m }
+                b.chapters[i].model = m
+                b.chapters[i].review = rv
                 if b.chapters[i].state == "none" { b.chapters[i].state = "queued" }
             }
             if b.state == "idle" { b.state = "working" }
         }
-        // 437：每一章带着挑的模型走（每章可以不一样：今天挑这几章用 Sonnet，明天挑那几章用 Haiku）
+        // 437：每一章带着挑的模型走（每章可以不一样：今天挑这几章用 Sonnet，明天挑那几章用 Haiku）。441：挑毛病的跟着一起说
         var models: [String: String] = [:]
         for n in list { models[String(n)] = m }
-        post(BookAsk(op: "pick", bid: book.bid, chapters: list, models: models))
+        post(BookAsk(op: "pick", bid: book.bid, chapters: list, models: models, review: rv))
         say(t("book.picked"))
+    }
+
+    /// 441：「接着来」：等着的章（chapter 不给 = 所有等着的）各再做一段；rest = 「剩下的都做」。带上他现在选的两个模型
+    func next(_ book: BookInfo, chapter: Int? = nil, rest: Bool = false) {
+        let list = book.waiting.map(\.n).filter { chapter == nil || $0 == chapter }
+        guard !list.isEmpty else { return }
+        let m = model, rv = review
+        editBook(book.bid) { b in
+            for i in b.chapters.indices where list.contains(b.chapters[i].n) {
+                b.chapters[i].state = "queued"
+                b.chapters[i].model = m
+                b.chapters[i].review = rv
+            }
+            b.state = "working"
+        }
+        post(BookAsk(op: "next", bid: book.bid, chapters: list, model: m, review: rv, rest: rest))
+        say(t("book.next.said"))
+    }
+
+    /// 441：「重写这一段」：这一章最近送进听力的那一段，照现在选的两个模型从头再走一遍，新的换掉旧的
+    func redo(_ book: BookInfo, chapter: BookChapter) {
+        guard let part = chapter.lastPart else { return }
+        let m = model, rv = review
+        editBook(book.bid) { b in
+            guard let i = b.chapters.firstIndex(where: { $0.n == chapter.n }) else { return }
+            b.chapters[i].state = "queued"
+            b.chapters[i].model = m
+            b.chapters[i].review = rv
+            b.state = "working"
+        }
+        post(BookAsk(op: "redo", bid: book.bid, model: m, review: rv, chapter: chapter.n, part: part))
+        say(t("book.redo.said"))
     }
 
     func control(_ book: BookInfo, _ op: String) {
@@ -343,7 +390,8 @@ final class BookDesk {
         for key in byHost.keys.sorted() {
             for b in byHost[key] ?? [] where seen.insert(b.bid).inserted { out.append(b) }
         }
-        status = BookStatus(books: out, at: st.at)
+        // 441：名单、默认模型一并留着（437 这里漏了：每回合并以后版本号和默认就丢回垫底的三个）
+        status = BookStatus(books: out, at: st.at, models: st.models, defaultModel: st.defaultModel, defaultReview: st.defaultReview)
         persistStatus()
     }
 
@@ -366,15 +414,23 @@ enum BookDemo {
     /// 437：大管家名单里的三个（价照 Anthropic 价格页）
     static let models: [BookModel] = [BookModel(family: "opus", label: "Opus 5.5", inUSD: 4, outUSD: 20),
                                       BookModel(family: "sonnet", label: "Sonnet 5.5", inUSD: 2, outUSD: 10),
-                                      BookModel(family: "haiku", label: "Haiku 5.5", inUSD: 0.10, outUSD: 0.50)]
+                                      BookModel(family: "haiku", label: "Haiku 5.5", inUSD: 0.10, outUSD: 0.50),
+                                      BookModel(family: "fable", label: "Fable 5.2", inUSD: 8, outUSD: 40)]
 
     /// 一章，价钱按每个家族算好
     private static func chapter(_ n: Int, _ title: String, words: Int, parts: Int, picked: Bool = false, written: Int = 0, voiced: Int = 0,
                                 sent: Int = 0, state: String = "none", model: String = "") -> BookChapter {
         var c = BookChapter(n: n, title: title, words: words, parts: parts, picked: picked, written: written, voiced: voiced, sent: sent, state: state, model: model)
         let base = c
-        for m in models { c.usdBy[m.family] = BookCost.usd(base, model: m.family, prices: models) }
-        c.usd = c.usdBy[model.isEmpty ? "opus" : model] ?? 0
+        for m in models {
+            c.usdBy[m.family] = BookCost.usd(base, model: m.family, prices: models)
+            // 441：挑毛病那头每个家族各一价（一次读稿子 + 一句话的回答，一段半次）：照大管家那头的口径粗算
+            let r = (m.inUSD ?? 0, m.outUSD ?? 0)
+            let tin = Double(words) * 1.4 + Double(parts) * 5000, tout = Double(parts) * 4500
+            c.reviewUsdBy[m.family] = 1.5 * (tin * r.0 + tout * r.1) / 1_000_000
+        }
+        c.usd = (c.usdBy[model.isEmpty ? "opus" : model] ?? 0) + (c.reviewUsdBy["fable"] ?? 0)
+        c.spent = Double(sent) * 0.4
         return c
     }
 
@@ -382,13 +438,14 @@ enum BookDemo {
         let ch: [BookChapter] = [
             chapter(1, "I. Introduction", words: 1200, parts: 1, picked: true, written: 1, voiced: 1, sent: 1, state: "done", model: "opus"),
             chapter(2, "II. The Machine", words: 2100, parts: 1, picked: true, written: 1, voiced: 1, sent: 1, state: "done", model: "opus"),
-            chapter(3, "VIII. Explanation", words: 4200, parts: 3, picked: true, written: 2, voiced: 1, sent: 1, state: "working", model: "sonnet"),
+            chapter(3, "VIII. Explanation", words: 4200, parts: 3, picked: true, written: 1, voiced: 1, sent: 1, state: "wait", model: "sonnet"),
             chapter(4, "IX. The Morlocks", words: 3300, parts: 2, picked: true, written: 0, voiced: 0, sent: 0, state: "queued", model: "haiku"),
             chapter(5, "X. When Night Came", words: 2800, parts: 2),
             chapter(6, "XI. The Palace of Green Porcelain", words: 900, parts: 1),
         ]
-        return BookStatus(books: [BookInfo(bid: "demo-timemachine", title: "The Time Machine", state: "working", note: "", chapters: ch, skipped: ["Contents", "License"])],
-                          at: nil, models: models, defaultModel: "opus")
+        return BookStatus(books: [BookInfo(bid: "demo-timemachine", title: "The Time Machine", state: "working", note: "", chapters: ch,
+                                           skipped: ["Contents", "License"], spent: ch.reduce(0) { $0 + $1.spent })],
+                          at: nil, models: models, defaultModel: "opus", defaultReview: "fable")
     }
 
     static var upload: BookUpload { BookUpload(id: "demo-up", name: "Dracula.pdf", file: "demo", step: .reading, page: 112, pages: 410) }

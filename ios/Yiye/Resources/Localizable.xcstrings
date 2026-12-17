@@ -766,6 +766,23 @@
         }
       }
     },
+    "book.by.both": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written by %1$@ · checked by %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 写 · %2$@ 查"
+          }
+        }
+      }
+    },
     "book.ch.done": {
       "extractionState": "manual",
       "localizations": {
@@ -898,6 +915,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "卡住了，过会儿自己再试"
+          }
+        }
+      }
+    },
+    "book.ch.wait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent %1$lld of %2$lld · tap Next when you’re ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送了 %1$lld / 共 %2$lld 段 · 听完点「接着来」"
           }
         }
       }
@@ -1146,13 +1180,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Who writes it (any chapter, any model)"
+            "value": "Who writes it (each part starts with what’s picked here)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "谁来写（每章可以换人）"
+            "value": "谁来写（每一段开工都按这里选的）"
+          }
+        }
+      }
+    },
+    "book.next.said": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On to the next part."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接着做下一段。"
           }
         }
       }
@@ -1259,6 +1310,74 @@
         }
       }
     },
+    "book.redo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewrite this part"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重写这一段"
+          }
+        }
+      }
+    },
+    "book.redo.said": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewrite queued. The new one replaces the old."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重写排上了，写好换掉原来那条。"
+          }
+        }
+      }
+    },
+    "book.rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do all the rest"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩下的都做"
+          }
+        }
+      }
+    },
+    "book.review.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who checks it (a second pass on every part)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谁来挑毛病（每段写完换它查一遍）"
+          }
+        }
+      }
+    },
     "book.skipped": {
       "extractionState": "manual",
       "localizations": {
@@ -1272,6 +1391,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "没算进去：%@"
+          }
+        }
+      }
+    },
+    "book.spent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About $%@ spent on this book"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这本已花约 %@ 美元"
           }
         }
       }
@@ -1391,6 +1527,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "卡住了，过会儿自己再试"
+          }
+        }
+      }
+    },
+    "book.sum.wait": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part’s in Listen. Tap Next when you’ve heard it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这段好了，听完点「接着来」"
           }
         }
       }

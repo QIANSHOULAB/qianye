@@ -49,6 +49,7 @@ book.all	全选
 book.away	大管家不在线。已经放好，它一上线就办。
 book.badKind	这种文件读不了
 book.by	%@ 写的
+book.by.both	%1$@ 写 · %2$@ 查
 book.ch.done	写完了 · %lld 段在听力里
 book.ch.done.1	写完了 · 1 段在听力里
 book.ch.none	没挑 · %lld 段
@@ -57,6 +58,7 @@ book.ch.paused	停着
 book.ch.queued	排着队 · 共 %lld 段
 book.ch.queued.1	排着队 · 共 1 段
 book.ch.stuck	卡住了，过会儿自己再试
+book.ch.wait	送了 %1$lld / 共 %2$lld 段 · 听完点「接着来」
 book.ch.working	写了 %1$lld · 配了 %2$lld · 送了 %3$lld / 共 %4$lld 段
 book.choose	选一本书
 book.drop	不要这本了
@@ -71,14 +73,20 @@ book.kept	已经开写的章不换人，还是原来那位。
 book.locked	这本加了锁，打不开
 book.model.cost	约 %@ 美元
 book.model.gone	这个模型现在用不了，换一个。
-book.model.title	谁来写（每章可以换人）
+book.model.title	谁来写（每一段开工都按这里选的）
+book.next.said	接着做下一段。
 book.noPair	还没连上大管家
 book.pick.cost	约 %1$@ 美元 · 听完约 %2$lld 分钟
 book.pick.cost.nop	价钱还没定 · 听完约 %lld 分钟
 book.pick.go	开写
 book.pick.sum	%1$lld 章 · %2$lld 段
 book.picked	排上了。写好一段送一段，手机关了也行。
+book.redo	重写这一段
+book.redo.said	重写排上了，写好换掉原来那条。
+book.rest	剩下的都做
+book.review.title	谁来挑毛病（每段写完换它查一遍）
 book.skipped	没算进去：%@
+book.spent	这本已花约 %@ 美元
 book.stop	停一停
 book.sum.done	写完了，%lld 段都在听力里
 book.sum.done.1	写完了，这一段在听力里
@@ -86,6 +94,7 @@ book.sum.none	%lld 章，还没挑
 book.sum.none.1	1 章，还没挑
 book.sum.paused	停着 · 送了 %1$lld / %2$lld 段
 book.sum.stuck	卡住了，过会儿自己再试
+book.sum.wait	这段好了，听完点「接着来」
 book.sum.working	送了 %1$lld / %2$lld 段
 book.tooBig	太大了，超过 16 MB
 book.up.failed	没传成

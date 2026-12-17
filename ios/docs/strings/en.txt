@@ -49,6 +49,7 @@ book.all	All
 book.away	The butler is offline. It’s queued and runs when the butler is back.
 book.badKind	Can’t read this kind of file
 book.by	Written by %@
+book.by.both	Written by %1$@ · checked by %2$@
 book.ch.done	Done · %lld parts in Listen
 book.ch.done.1	Done · 1 part in Listen
 book.ch.none	Not picked · %lld parts
@@ -57,6 +58,7 @@ book.ch.paused	Paused
 book.ch.queued	Queued · %lld parts
 book.ch.queued.1	Queued · 1 part
 book.ch.stuck	Stuck. Trying again soon.
+book.ch.wait	Sent %1$lld of %2$lld · tap Next when you’re ready
 book.ch.working	Written %1$lld · voiced %2$lld · sent %3$lld of %4$lld
 book.choose	Choose a book
 book.drop	Remove this book
@@ -71,14 +73,20 @@ book.kept	Chapters already underway keep their writer.
 book.locked	This one is locked. Can’t open it.
 book.model.cost	About $%@
 book.model.gone	That model isn’t available now. Pick another.
-book.model.title	Who writes it (any chapter, any model)
+book.model.title	Who writes it (each part starts with what’s picked here)
+book.next.said	On to the next part.
 book.noPair	Not connected to the butler yet
 book.pick.cost	About $%1$@ · about %2$lld min of listening
 book.pick.cost.nop	No price yet · about %lld min of listening
 book.pick.go	Start
 book.pick.sum	Chapters %1$lld · parts %2$lld
 book.picked	Queued. Parts land in Listen one by one. You can close the app.
+book.redo	Rewrite this part
+book.redo.said	Rewrite queued. The new one replaces the old.
+book.rest	Do all the rest
+book.review.title	Who checks it (a second pass on every part)
 book.skipped	Skipped: %@
+book.spent	About $%@ spent on this book
 book.stop	Pause
 book.sum.done	Done. All %lld parts are in Listen.
 book.sum.done.1	Done. The part is in Listen.
@@ -86,6 +94,7 @@ book.sum.none	None picked · %lld chapters
 book.sum.none.1	None picked · 1 chapter
 book.sum.paused	Paused · delivered %1$lld / %2$lld
 book.sum.stuck	Stuck. It will try again on its own.
+book.sum.wait	Part’s in Listen. Tap Next when you’ve heard it.
 book.sum.working	Delivered %1$lld / %2$lld
 book.tooBig	Too big: over 16 MB
 book.up.failed	Didn’t go through

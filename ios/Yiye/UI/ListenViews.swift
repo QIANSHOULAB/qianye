@@ -569,6 +569,8 @@ struct TextSheet: View {
     @State private var owed = false
     /// 437：简写资料这一段是哪个模型写的（「Sonnet 5.5」）；不是书、老稿子是空
     @State private var writtenBy = ""
+    /// 441：……和哪个模型查过的（「Fable 5.2」）；没查是空
+    @State private var checkedBy = ""
 
     /// 222：点中的词或整句（卡片开着）
     @State private var pick: TextPick?
@@ -611,7 +613,7 @@ struct TextSheet: View {
                 .contentShape(Rectangle())
                 .onTapGesture { close() }
             if !writtenBy.isEmpty {
-                Text(t.f("book.by", writtenBy))
+                Text(checkedBy.isEmpty ? t.f("book.by", writtenBy) : t.f("book.by.both", writtenBy, checkedBy))
                     .font(.system(size: 12))
                     .foregroundStyle(Color(Ink.text3))
                     .padding(.top, 2)
@@ -636,7 +638,11 @@ struct TextSheet: View {
         .onChange(of: player.track) { old, new in followTrack(old, new) }
         .onChange(of: pick == nil) { _, closed in if closed && owed { switchNow() } }
         .onAppear(perform: demoPick)
-        .task(id: track.note) { writtenBy = BookTag.decode(app.note(track.note)?.book ?? "")?.by ?? "" }
+        .task(id: track.note) {
+            let tag = BookTag.decode(app.note(track.note)?.book ?? "")
+            writtenBy = tag?.by ?? ""
+            checkedBy = tag?.checked ?? ""
+        }
         .onDisappear { translator.cancel() }
     }
 
