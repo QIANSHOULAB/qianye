@@ -340,7 +340,7 @@ private struct BookChapters: View {
                             .lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .opacity(usable ? 1 : 0.45)
-                    .frame(minWidth: 92)
+                    .frame(minWidth: 76)
                     .padding(.vertical, 6)
                     .padding(.horizontal, 8)
                     .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color(Ink.accent).opacity(0.12) : Color(Ink.paper)))
@@ -377,8 +377,8 @@ private struct BookChapters: View {
                         .font(.system(size: 13, weight: on ? .semibold : .regular))
                         .foregroundStyle(Color(on ? Ink.accent : Ink.text2))
                         .lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(minWidth: 46, minHeight: 36)
-                        .padding(.horizontal, 3)
+                        .frame(minWidth: 40, minHeight: 36)
+                        .padding(.horizontal, 4)
                         .background(on ? Color(Ink.accent).opacity(0.12) : Color.clear)
                         .contentShape(Rectangle())
                 }
