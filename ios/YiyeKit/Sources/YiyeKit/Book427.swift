@@ -49,17 +49,19 @@ public struct BookAsk: Codable, Equatable, Sendable {
     public var effort: String?
     /// 443：挑毛病用哪一档
     public var reviewEffort: String?
+    /// 444：挑某几段做：{"2": [3, 5]} = 第 2 章只做第 3、5 段；没带 = 照 441 从第一段没做的起
+    public var parts: [String: [Int]]?
 
     public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil, models: [String: String]? = nil,
                 model: String? = nil, review: String? = nil, rest: Bool? = nil, chapter: Int? = nil, part: Int? = nil,
-                effort: String? = nil, reviewEffort: String? = nil) {
+                effort: String? = nil, reviewEffort: String? = nil, parts: [String: [Int]]? = nil) {
         self.op = op; self.name = name; self.bid = bid; self.chapters = chapters; self.models = models
         self.model = model; self.review = review; self.rest = rest; self.chapter = chapter; self.part = part
-        self.effort = effort; self.reviewEffort = reviewEffort
+        self.effort = effort; self.reviewEffort = reviewEffort; self.parts = parts
     }
 
     private enum CodingKeys: String, CodingKey {
-        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort
+        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort, parts
         case reviewEffort = "review_effort"
     }
 }
@@ -102,6 +104,10 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
     /// 443：这一章换成「某家族 × 某一档」写稿要多少美元（{"opus": {"high": 0.5, "max": 0.9}}）；老大管家没有
     public var usdByEffort: [String: [String: Double]]
     public var reviewUsdByEffort: [String: [String: Double]]
+    /// 444：每一段现在的样子（done 在听力里 / working 在做 / stuck 停着 / queued 排着 / none 没做），一段一个字；老大管家没给 = 空
+    public var partStates: [String]
+    /// 444：他挑了做的那几段（1 起）；空 = 没挑某几段
+    public var only: [Int]
 
     public var id: Int { n }
 
@@ -109,11 +115,13 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
                 state: String = "none", usd: Double = 0, model: String = "", usdBy: [String: Double] = [:],
                 review: String = "", reviewUsdBy: [String: Double] = [:], spent: Double = 0,
                 effort: String = "", reviewEffort: String = "",
-                usdByEffort: [String: [String: Double]] = [:], reviewUsdByEffort: [String: [String: Double]] = [:]) {
+                usdByEffort: [String: [String: Double]] = [:], reviewUsdByEffort: [String: [String: Double]] = [:],
+                partStates: [String] = [], only: [Int] = []) {
         self.n = n; self.title = title; self.words = words; self.parts = parts; self.picked = picked
         self.written = written; self.voiced = voiced; self.sent = sent; self.state = state; self.usd = usd
         self.model = model; self.usdBy = usdBy; self.review = review; self.reviewUsdBy = reviewUsdBy; self.spent = spent
         self.effort = effort; self.reviewEffort = reviewEffort; self.usdByEffort = usdByEffort; self.reviewUsdByEffort = reviewUsdByEffort
+        self.partStates = partStates; self.only = only
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -123,6 +131,8 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         case reviewEffort = "review_effort"
         case usdByEffort = "usd_by_effort"
         case reviewUsdByEffort = "review_usd_by_effort"
+        case partStates = "part_states"
+        case only
     }
 
     /// 缺字段当没有：回信少一个字段，整本书的目录不能作废
@@ -147,6 +157,8 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         reviewEffort = ((try? c.decodeIfPresent(String.self, forKey: .reviewEffort)) ?? "").lowercased()
         usdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .usdByEffort)) ?? [:]
         reviewUsdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .reviewUsdByEffort)) ?? [:]
+        partStates = (try? c.decodeIfPresent([String].self, forKey: .partStates)) ?? []
+        only = (try? c.decodeIfPresent([Int].self, forKey: .only)) ?? []
     }
 
     /// 一章走到哪了（界面照它说话）
@@ -182,7 +194,10 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
     /// 441：下一段等他点「接着来」
     public var waits: Bool { state == "wait" }
     /// 441：最近送进听力的那一段（「重写这一段」要重写的）；一段都没送 = nil
-    public var lastPart: Int? { sent > 0 ? min(sent, parts) : nil }
+    public var lastPart: Int? {
+        if let k = partStates.lastIndex(of: "done") { return k + 1 }          // 444：挑着做的，做好的不一定是开头那几段
+        return sent > 0 ? min(sent, parts) : nil
+    }
 }
 
 public struct BookInfo: Codable, Equatable, Sendable, Identifiable {
@@ -603,9 +618,14 @@ public enum BookCost {
 
     /// 挑的这几章用这个模型写、这个模型挑毛病：还没写完的才算钱（441：review 空 = 只算写稿那头，老行为）
     public static func sum(_ chosen: [BookChapter], model: String = "opus", review: String = "", prices: [BookModel] = [],
-                           effort: String = "", reviewEffort: String = "") -> Sum {
+                           effort: String = "", reviewEffort: String = "", partPicks: [Int: Set<Int>] = [:]) -> Sum {
         let todo = chosen.filter { $0.pickable }
-        let parts = todo.reduce(0) { $0 + max(0, $1.parts - $1.sent) }
+        /// 444：这一章只挑了某几段就只算那几段（价钱按这一章没做的段平均摊）
+        func count(_ ch: BookChapter) -> Int {
+            if let p = partPicks[ch.n], !p.isEmpty { return p.count }
+            return max(0, ch.parts - ch.sent)
+        }
+        let parts = todo.reduce(0) { $0 + count($1) }
         var usd = 0.0
         var priced = true
         for ch in todo {
@@ -617,7 +637,10 @@ public enum BookCost {
             } else {
                 v = Self.usd(ch, model: model, effort: effort, review: review, reviewEffort: reviewEffort.isEmpty ? effort : reviewEffort, prices: prices)
             }
-            if let v { usd += v } else { priced = false }
+            if let v {
+                let all = max(1, ch.parts - ch.sent)
+                usd += partPicks[ch.n].map { $0.isEmpty ? v : v * Double($0.count) / Double(all) } ?? v
+            } else { priced = false }
         }
         return Sum(chapters: todo.count, parts: parts, usd: usd, minutes: parts * 7, priced: priced)
     }

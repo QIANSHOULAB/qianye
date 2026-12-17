@@ -590,6 +590,13 @@ S = {
  "book.review.title": ("谁来挑毛病（每段写完换它查一遍）", "Who checks it (a second pass on every part)"),
  "book.rest": ("剩下的都做", "Do all the rest"),
  "book.redo": ("重写这一段", "Rewrite this part"),
+ "book.parts.open": ("挑某一段做（这章共 %lld 段）", "Pick parts (%lld in this chapter)"),
+ "book.part.done": ("第 %lld 段 · 做好了", "Part %lld · done"),
+ "book.part.working": ("第 %lld 段 · 在做", "Part %lld · in progress"),
+ "book.part.stuck": ("第 %lld 段 · 停着", "Part %lld · stuck"),
+ "book.part.queued": ("第 %lld 段 · 排着队", "Part %lld · queued"),
+ "book.part.none": ("第 %lld 段 · 没做", "Part %lld · not made"),
+
  "book.sum.wait": ("这段好了，听完点「接着来」", "Part’s in Listen. Tap Next when you’ve heard it."),
  "book.ch.wait": ("送了 %1$lld / 共 %2$lld 段 · 听完点「接着来」", "Sent %1$lld of %2$lld · tap Next when you’re ready"),
  "book.spent": ("这本已花约 %@ 美元", "About $%@ spent on this book"),

@@ -80,6 +80,12 @@ book.model.part	$%@ a part
 book.model.title	Who writes it (each part starts with what’s picked here)
 book.next.said	On to the next part.
 book.noPair	Not connected to the butler yet
+book.part.done	Part %lld · done
+book.part.none	Part %lld · not made
+book.part.queued	Part %lld · queued
+book.part.stuck	Part %lld · stuck
+book.part.working	Part %lld · in progress
+book.parts.open	Pick parts (%lld in this chapter)
 book.pick.cost	About $%1$@ · about %2$lld min of listening
 book.pick.cost.nop	No price yet · about %lld min of listening
 book.pick.go	Start

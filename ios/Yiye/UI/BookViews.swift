@@ -55,7 +55,7 @@ private struct BookShelf: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                     ForEach(d.pending) { up in UploadRow(up: up) }
                     ForEach(d.status.books) { b in
-                        Button { d.shown = b.bid; d.chosen = [] } label: { BookRow(book: b) }
+                        Button { d.shown = b.bid; d.clearChoice() } label: { BookRow(book: b) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("book.row")
                     }
@@ -172,6 +172,8 @@ private struct BookChapters: View {
     @Environment(AppModel.self) private var app
     let book: BookInfo
     @State private var confirmDrop = false
+    /// 444：展开了各段的章
+    @State private var opened: Set<Int> = []
     private var t: Lang { app.lang }
 
     var body: some View {
@@ -179,7 +181,7 @@ private struct BookChapters: View {
         let sum = d.chosenSum(book)
         VStack(spacing: 0) {
             SmartBar(centerInset: 104) {
-                Button { d.shown = nil; d.chosen = [] } label: { Image(systemName: "chevron.left") }
+                Button { d.shown = nil; d.clearChoice() } label: { Image(systemName: "chevron.left") }
                     .buttonStyle(SmartButtonStyle())
                     .accessibilityLabel(t.t("bots.back"))
                     .accessibilityIdentifier("book.back")
@@ -200,9 +202,23 @@ private struct BookChapters: View {
                     }
                     ForEach(book.chapters) { ch in
                         VStack(alignment: .leading, spacing: 4) {
-                            Button { if ch.pickable { d.toggle(ch.n) } } label: { chapterRow(ch, on: d.chosen.contains(ch.n)) }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("book.chapter.\(ch.n)")
+                            HStack(alignment: .top, spacing: 6) {
+                                Button { if ch.pickable { d.toggle(ch.n) } } label: { chapterRow(ch, on: d.chosen.contains(ch.n)) }
+                                    .buttonStyle(.plain)
+                                    .accessibilityIdentifier("book.chapter.\(ch.n)")
+                                if ch.parts > 1 && ch.pickable {
+                                    Button { if opened.contains(ch.n) { opened.remove(ch.n) } else { opened.insert(ch.n) } } label: {
+                                        Image(systemName: opened.contains(ch.n) ? "chevron.up" : "chevron.down")
+                                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text2))
+                                            .frame(width: 34, height: 44)
+                                            .background(RoundedRectangle(cornerRadius: 3).fill(Color(Ink.paper)).shadow(color: .black.opacity(0.10), radius: 1.2, y: 1))
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(t.f("book.parts.open", ch.parts))
+                                    .accessibilityIdentifier("book.parts.\(ch.n)")
+                                }
+                            }
+                            if opened.contains(ch.n) { partChips(ch) }
                             chapterActions(ch)
                         }
                     }
@@ -264,6 +280,45 @@ private struct BookChapters: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 3).fill(Color(Ink.paper)).shadow(color: .black.opacity(0.10), radius: 1.2, y: 1))
         .contentShape(Rectangle())
+    }
+
+    /// 444：这一章的各段：一段一个小格（做好了 / 在做 / 停着 / 没做），点哪段就做哪段，可以点几段；做好的点不了
+    private func partChips(_ ch: BookChapter) -> some View {
+        let d = BookDesk.shared
+        let pick = d.chosenParts[ch.n] ?? []
+        return VStack(alignment: .leading, spacing: 4) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], alignment: .leading, spacing: 6) {
+                ForEach(1...max(1, ch.parts), id: \.self) { k in
+                    let st = ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] : (k <= ch.sent ? "done" : "none")
+                    let on = pick.contains(k)
+                    Button { d.togglePart(ch, k) } label: {
+                        HStack(spacing: 2) {
+                            if st == "done" { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                            Text("\(k)").font(.system(size: 14, weight: on ? .semibold : .regular))
+                        }
+                        .foregroundStyle(Color(on ? Ink.paper : st == "done" ? Ink.leafYoungEdge : st == "stuck" ? Ink.danger : st == "none" ? Ink.text2 : Ink.accent))
+                        .frame(minWidth: 40, minHeight: 34)
+                        .background(RoundedRectangle(cornerRadius: 3).fill(Color(on ? Ink.accent : Ink.paper))
+                            .shadow(color: .black.opacity(0.10), radius: 1.2, y: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(st == "done")
+                    .accessibilityLabel(partStateName(k, st))
+                    .accessibilityIdentifier("book.part.\(ch.n).\(k)")
+                }
+            }
+        }
+        .padding(.leading, 12)
+    }
+
+    private func partStateName(_ k: Int, _ st: String) -> String {
+        switch st {
+        case "done": return t.f("book.part.done", k)
+        case "working": return t.f("book.part.working", k)
+        case "stuck": return t.f("book.part.stuck", k)
+        case "queued": return t.f("book.part.queued", k)
+        default: return t.f("book.part.none", k)
+        }
     }
 
     /// 437：挑了的章后面写是哪个模型写的（每章可以不一样）

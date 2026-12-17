@@ -80,6 +80,12 @@ book.model.part	一段约 %@ 美元
 book.model.title	谁来写（每一段开工都按这里选的）
 book.next.said	接着做下一段。
 book.noPair	还没连上大管家
+book.part.done	第 %lld 段 · 做好了
+book.part.none	第 %lld 段 · 没做
+book.part.queued	第 %lld 段 · 排着队
+book.part.stuck	第 %lld 段 · 停着
+book.part.working	第 %lld 段 · 在做
+book.parts.open	挑某一段做（这章共 %lld 段）
 book.pick.cost	约 %1$@ 美元 · 听完约 %2$lld 分钟
 book.pick.cost.nop	价钱还没定 · 听完约 %lld 分钟
 book.pick.go	开写

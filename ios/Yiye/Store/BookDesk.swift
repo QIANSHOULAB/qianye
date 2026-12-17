@@ -23,6 +23,8 @@ final class BookDesk {
     var shown: String?
     /// 章节表里勾的章
     var chosen: Set<Int> = []
+    /// 444：章里挑了做哪几段（章号 → 段号）；没挑某几段的章不在里面
+    var chosenParts: [Int: Set<Int>] = [:]
     var refreshing = false
     var lastAsk: Date?
     /// 437：他上次点的模型家族（存在手机上，选了就一直用，直到他再换）；名单里没有了就回大管家说的默认
@@ -222,7 +224,21 @@ final class BookDesk {
 
     // ---------------------------------------------------------------- 挑章
     func toggle(_ n: Int) {
-        if chosen.contains(n) { chosen.remove(n) } else { chosen.insert(n) }
+        if chosen.contains(n) { chosen.remove(n); chosenParts[n] = nil } else { chosen.insert(n) }
+    }
+
+    /// 444：点一章里的某一段：这一章跟着勾上；做好的段不能挑（要重做用「重写这一段」）
+    func togglePart(_ ch: BookChapter, _ k: Int) {
+        guard k >= 1, k <= ch.parts, ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] != "done" : k > ch.sent else { return }
+        var set = chosenParts[ch.n] ?? []
+        if set.contains(k) { set.remove(k) } else { set.insert(k) }
+        chosenParts[ch.n] = set.isEmpty ? nil : set
+        if !set.isEmpty { chosen.insert(ch.n) }
+    }
+
+    func clearChoice() {
+        chosen = []
+        chosenParts = [:]
     }
 
     func chosenSum(_ book: BookInfo) -> BookCost.Sum {
@@ -237,7 +253,7 @@ final class BookDesk {
     /// 441：挑毛病那一排每一格底下写的：写稿的按现在选的、挑毛病的换成这个。443：两头各按现在选的档位算
     func chosenSum(_ book: BookInfo, model: String, review: String) -> BookCost.Sum {
         BookCost.sum(book.chapters.filter { chosen.contains($0.n) }, model: model, review: review, prices: status.models,
-                     effort: effort, reviewEffort: reviewEffort)
+                     effort: effort, reviewEffort: reviewEffort, partPicks: chosenParts)
     }
 
     /// 443：一章都没勾时格子底下写的：这本书一段平均多少钱（写稿用这个模型、挑毛病用这个，档位按现在选的）；算不出 = nil
@@ -249,12 +265,15 @@ final class BookDesk {
     func selectAll(_ book: BookInfo) {
         let todo = book.chapters.filter { $0.pickable }.map(\.n)
         chosen = chosen.count == todo.count ? [] : Set(todo)
+        chosenParts = [:]
     }
 
     func pick(_ book: BookInfo) {
         let list = chosen.sorted()
         guard !list.isEmpty else { return }
+        let picks = chosenParts.filter { list.contains($0.key) }
         chosen = []
+        chosenParts = [:]
         let m = model, rv = review, ef = effort, ref = reviewEffort
         // 先在手机上画出「排上了」，回信再校正（441：每一段开工用他当时选的模型，所以这回选的马上算数）
         editBook(book.bid) { b in
@@ -264,6 +283,7 @@ final class BookDesk {
                 b.chapters[i].review = rv
                 b.chapters[i].effort = ef
                 b.chapters[i].reviewEffort = ref
+                if let p = picks[b.chapters[i].n] { b.chapters[i].only = p.sorted() }
                 if b.chapters[i].state == "none" { b.chapters[i].state = "queued" }
             }
             if b.state == "idle" { b.state = "working" }
@@ -271,7 +291,9 @@ final class BookDesk {
         // 437：每一章带着挑的模型走（每章可以不一样：今天挑这几章用 Sonnet，明天挑那几章用 Haiku）。441：挑毛病的跟着一起说
         var models: [String: String] = [:]
         for n in list { models[String(n)] = m }
-        post(BookAsk(op: "pick", bid: book.bid, chapters: list, models: models, review: rv, effort: ef, reviewEffort: ref))
+        var parts: [String: [Int]] = [:]
+        for (n, set) in picks { parts[String(n)] = set.sorted() }
+        post(BookAsk(op: "pick", bid: book.bid, chapters: list, models: models, review: rv, effort: ef, reviewEffort: ref, parts: parts.isEmpty ? nil : parts))
         say(t("book.picked"))
     }
 
