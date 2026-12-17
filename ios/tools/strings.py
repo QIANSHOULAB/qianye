@@ -578,7 +578,7 @@ S = {
  "book.picked": ("排上了。写好一段送一段，手机关了也行。", "Queued. Parts land in Listen one by one. You can close the app."),
  "book.model.title": ("谁来写（每一段开工都按这里选的）", "Who writes it (each part starts with what’s picked here)"),
  "book.model.cost": ("约 %@ 美元", "About $%@"),
- "book.model.part": ("一段约 %@ 美元", "About $%@ a part"),
+ "book.model.part": ("一段约 %@ 美元", "$%@ a part"),
  "book.effort.high": ("高", "High"),
  "book.effort.xhigh": ("超高", "X-High"),
  "book.effort.max": ("最高", "Max"),

@@ -1231,7 +1231,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About $%@ a part"
+            "value": "$%@ a part"
           }
         },
         "zh-Hans": {

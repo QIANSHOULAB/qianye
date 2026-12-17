@@ -76,7 +76,7 @@ book.kept	Chapters already underway keep their writer.
 book.locked	This one is locked. Can’t open it.
 book.model.cost	About $%@
 book.model.gone	That model isn’t available now. Pick another.
-book.model.part	About $%@ a part
+book.model.part	$%@ a part
 book.model.title	Who writes it (each part starts with what’s picked here)
 book.next.said	On to the next part.
 book.noPair	Not connected to the butler yet
