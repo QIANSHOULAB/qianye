@@ -63,7 +63,7 @@ final class Book437Tests: XCTestCase {
         XCTAssertTrue(st.models.isEmpty)
         XCTAssertEqual(st.defaultModel, "opus")
         XCTAssertEqual(st.books[0].chapters[0].model, "")
-        XCTAssertEqual(BookModelChoice.options(st).map(\.family), ["opus", "sonnet", "haiku"])      // 垫底的三个
+        XCTAssertEqual(BookModelChoice.options(st).map(\.family), ["opus"])      // 垫底的只剩 Opus（443：Sonnet、Haiku 去掉了）
     }
 
     func testBadModelRowDoesNotSpoilTheList() throws {
@@ -83,7 +83,7 @@ final class Book437Tests: XCTestCase {
 
     // ---------------------------------------------------------------- 选哪个
     func testChoiceKeepsWhatHePickedUntilHeChanges() {
-        let st = BookStatus(models: BookModelChoice.fallback + [BookModel(family: "fable", label: "Fable 5.2")], defaultModel: "opus")
+        let st = BookStatus(models: BookModelChoice.fallback + [BookModel(family: "sonnet", label: "Sonnet 5.5"), BookModel(family: "fable", label: "Fable 5.2")], defaultModel: "opus")
         XCTAssertEqual(BookModelChoice.resolve(saved: nil, status: st), "opus")                // 没选过：默认 Opus
         XCTAssertEqual(BookModelChoice.resolve(saved: "sonnet", status: st), "sonnet")         // 选了就一直用
         XCTAssertEqual(BookModelChoice.resolve(saved: "SONNET", status: st), "sonnet")

@@ -63,6 +63,9 @@ book.ch.working	Written %1$lld · voiced %2$lld · sent %3$lld of %4$lld
 book.choose	Choose a book
 book.drop	Remove this book
 book.drop.ask	Remove this book and its unfinished chapters? What’s already in Listen stays.
+book.effort.high	High
+book.effort.max	Max
+book.effort.xhigh	X-High
 book.empty	This file is empty
 book.empty.shelf	No books yet. Drop one in. I’ll chew it up and read it to you.
 book.formats	E-books, PDF, Word, plain text. Locked ones won’t open.
@@ -73,6 +76,7 @@ book.kept	Chapters already underway keep their writer.
 book.locked	This one is locked. Can’t open it.
 book.model.cost	About $%@
 book.model.gone	That model isn’t available now. Pick another.
+book.model.part	About $%@ a part
 book.model.title	Who writes it (each part starts with what’s picked here)
 book.next.said	On to the next part.
 book.noPair	Not connected to the butler yet
@@ -105,6 +109,7 @@ book.up.remove	Remove
 book.up.retry	Try again
 book.up.sending	Sending it to the butler…
 book.up.waiting	The butler is splitting chapters…
+book.with.effort	%1$@ (%2$@)
 bots.back	Back
 bots.builtin	The scribe’s persona lives with the butler. Read-only.
 bots.chief	Lead

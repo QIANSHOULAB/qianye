@@ -238,6 +238,14 @@ private struct BookChapters: View {
         .confirmationDialog(t.t("book.drop.ask"), isPresented: $confirmDrop, titleVisibility: .visible) {
             Button(t.t("book.drop"), role: .destructive) { d.drop(book) }
         }
+        .overlay(alignment: .topLeading) {
+            // 界面测试读的：演示模式本来要寄出去的那封信（只有 -YiyeBookProbe YES 才有字，看不见）
+            if !d.letterProbe.isEmpty {
+                Text(d.letterProbe).font(.system(size: 1)).foregroundStyle(Color.clear).frame(width: 2, height: 2).clipped()
+                    .accessibilityLabel(d.letterProbe)
+                    .accessibilityIdentifier("book.letter")
+            }
+        }
     }
 
     private func chapterRow(_ ch: BookChapter, on: Bool) -> some View {
@@ -263,7 +271,20 @@ private struct BookChapters: View {
         let base = baseLine(ch)
         guard ch.picked || ch.state != "none" else { return base }
         let st = BookDesk.shared.status
-        return base + " · " + BookModelChoice.label(ch.model.isEmpty ? st.defaultModel : ch.model, in: st)
+        let who = BookModelChoice.label(ch.model.isEmpty ? st.defaultModel : ch.model, in: st)
+        // 443：大管家说了这章用哪一档就写上（「Opus 5.5（最高）」）；老大管家没说就不写
+        guard !ch.effort.isEmpty else { return base + " · " + who }
+        return base + " · " + t.f("book.with.effort", who, effortName(ch.effort))
+    }
+
+    /// 443：档位的名字：认得的三档按手机的语言写（高 / High …），不认得的用大管家起的名
+    private func effortName(_ id: String) -> String {
+        switch id.lowercased() {
+        case "high": return t.t("book.effort.high")
+        case "xhigh": return t.t("book.effort.xhigh")
+        case "max": return t.t("book.effort.max")
+        default: return BookEffortChoice.zhName(id, in: BookDesk.shared.status)
+        }
     }
 
     /// 441：这一章每一段的按钮：等着的章「接着来」「剩下的都做」；送进听力过的章「重写这一段」
@@ -302,38 +323,92 @@ private struct BookChapters: View {
         }
     }
 
-    /// 437：选模型（Opus / Sonnet / Haiku，名单是大管家每天问 Anthropic 来的）：每个写着现在是哪一版、这几章用它大概多少钱
+    /// 437：选模型（名单是大管家每天问 Anthropic 来的）：每个写着现在是哪一版、这几章用它大概多少钱
     /// 441：reviewer = true 是「谁来挑毛病」那一排：每格底下写的是这几章换成它挑毛病、写稿的不变要多少；调不通的灰着写原因
-    private func modelRow(_ d: BookDesk, reviewer: Bool = false, show: Bool = true) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(d.modelOptions) { m in
-                    let on = (reviewer ? d.review : d.model) == m.family
-                    let s = reviewer ? d.chosenSum(book, model: d.model, review: m.family) : d.chosenSum(book, model: m.family)
-                    let usable = !reviewer || m.ok
-                    Button { if usable { if reviewer { d.chooseReview(m.family) } else { d.choose(m.family) } } } label: {
-                        VStack(spacing: 1) {
-                            Text(m.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text))
-                            Text(m.label).font(.system(size: 11)).foregroundStyle(Color(Ink.text2))
-                            Text(!usable ? m.why : (show && s.priced) ? t.f("book.model.cost", BookCost.dollars(s.usd)) : "—")
-                                .font(.system(size: 11)).foregroundStyle(Color(Ink.text3))
-                        }
-                        .opacity(usable ? 1 : 0.45)
-                        .frame(minWidth: 92)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 8)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color(Ink.accent).opacity(0.12) : Color(Ink.paper)))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(on ? Ink.accent : Ink.rule), lineWidth: on ? 1.5 : 0.5))
-                        .contentShape(Rectangle())
+    /// 443：格子底下的价钱按现在选的档位算；一章都没勾时写「一段约 X 美元」（这本书一段的平均价）
+    private func modelCells(_ d: BookDesk, reviewer: Bool, show: Bool) -> some View {
+        HStack(spacing: 8) {
+            ForEach(d.modelOptions) { m in
+                let on = (reviewer ? d.review : d.model) == m.family
+                let usable = !reviewer || m.ok
+                Button { if usable { if reviewer { d.chooseReview(m.family) } else { d.choose(m.family) } } } label: {
+                    VStack(spacing: 1) {
+                        Text(m.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text))
+                        Text(m.label).font(.system(size: 11)).foregroundStyle(Color(Ink.text2))
+                        Text(usable ? cellPrice(d, m, reviewer: reviewer, show: show) : m.why)
+                            .font(.system(size: 11)).foregroundStyle(Color(Ink.text3))
+                            .lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(m.label)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                    .accessibilityIdentifier((reviewer ? "book.review." : "book.model.") + m.family)
+                    .opacity(usable ? 1 : 0.45)
+                    .frame(minWidth: 92)
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 8)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color(Ink.accent).opacity(0.12) : Color(Ink.paper)))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(on ? Ink.accent : Ink.rule), lineWidth: on ? 1.5 : 0.5))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(m.label)
+                .accessibilityValue(usable ? cellPrice(d, m, reviewer: reviewer, show: show) : m.why)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier((reviewer ? "book.review." : "book.model.") + m.family)
+            }
+        }
+    }
+
+    private func cellPrice(_ d: BookDesk, _ m: BookModel, reviewer: Bool, show: Bool) -> String {
+        if show {
+            let s = reviewer ? d.chosenSum(book, model: d.model, review: m.family) : d.chosenSum(book, model: m.family)
+            return s.priced ? t.f("book.model.cost", BookCost.dollars(s.usd)) : "—"
+        }
+        let v = reviewer ? d.partCost(book, model: d.model, review: m.family) : d.partCost(book, model: m.family, review: d.review)
+        return v.map { t.f("book.model.part", BookCost.dollars($0)) } ?? "—"
+    }
+
+    /// 443：一条三段的档位（高 / 超高 / 最高）：写稿一条、挑毛病一条；选了就一直用，直到他再换
+    private func effortBar(_ d: BookDesk, reviewer: Bool) -> some View {
+        let cur = reviewer ? d.reviewEffort : d.effort
+        return HStack(spacing: 0) {
+            ForEach(d.effortOptions) { e in
+                let on = cur == e.id
+                Button { if reviewer { d.chooseReviewEffort(e.id) } else { d.chooseEffort(e.id) } } label: {
+                    Text(effortName(e.id))
+                        .font(.system(size: 13, weight: on ? .semibold : .regular))
+                        .foregroundStyle(Color(on ? Ink.accent : Ink.text2))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(minWidth: 46, minHeight: 36)
+                        .padding(.horizontal, 3)
+                        .background(on ? Color(Ink.accent).opacity(0.12) : Color.clear)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(effortName(e.id))
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier((reviewer ? "book.reveffort." : "book.effort.") + e.id)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(Ink.rule), lineWidth: 0.5))
+        .fixedSize()
+    }
+
+    /// 443：一排 = 左边模型、右边一条档位（393 宽放得下）；放不下（375 宽、或名单多了）就档位挪到模型下面一行，模型那边自己横着滑
+    private func pickRow(_ d: BookDesk, reviewer: Bool, show: Bool) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 8) {
+                modelCells(d, reviewer: reviewer, show: show)
+                Spacer(minLength: 0)
+                effortBar(d, reviewer: reviewer)
             }
             .padding(.horizontal, 16)
+            VStack(alignment: .leading, spacing: 6) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    modelCells(d, reviewer: reviewer, show: show).padding(.horizontal, 16)
+                }
+                effortBar(d, reviewer: reviewer).padding(.horizontal, 16)
+            }
         }
     }
 
@@ -343,10 +418,10 @@ private struct BookChapters: View {
         return VStack(spacing: 6) {
             Text(t.t("book.model.title")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 6)
-            modelRow(d, show: show)
+            pickRow(d, reviewer: false, show: show)
             Text(t.t("book.review.title")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
-            modelRow(d, reviewer: true, show: show)
+            pickRow(d, reviewer: true, show: show)
             if show {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {

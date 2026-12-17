@@ -63,6 +63,9 @@ book.ch.working	写了 %1$lld · 配了 %2$lld · 送了 %3$lld / 共 %4$lld 段
 book.choose	选一本书
 book.drop	不要这本了
 book.drop.ask	这本书和没写完的章都不要了？已经送进听力的留着。
+book.effort.high	高
+book.effort.max	最高
+book.effort.xhigh	超高
 book.empty	这个文件是空的
 book.empty.shelf	一本书都没有。丢一本进来，我嚼碎了念给你听。
 book.formats	电子书、PDF、Word、文本都行。加了锁的不行。
@@ -73,6 +76,7 @@ book.kept	已经开写的章不换人，还是原来那位。
 book.locked	这本加了锁，打不开
 book.model.cost	约 %@ 美元
 book.model.gone	这个模型现在用不了，换一个。
+book.model.part	一段约 %@ 美元
 book.model.title	谁来写（每一段开工都按这里选的）
 book.next.said	接着做下一段。
 book.noPair	还没连上大管家
@@ -105,6 +109,7 @@ book.up.remove	不要了
 book.up.retry	再传一次
 book.up.sending	寄给大管家…
 book.up.waiting	大管家在拆章节…
+book.with.effort	%1$@（%2$@）
 bots.back	返回
 bots.builtin	小书童的人设在大管家那里，只看不改
 bots.chief	总管

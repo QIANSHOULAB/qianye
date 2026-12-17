@@ -638,8 +638,8 @@ struct TextSheet: View {
         .onAppear(perform: demoPick)
         .task(id: track.note) {
             let tag = BookTag.decode(app.note(track.note)?.book ?? "")
-            writtenBy = tag?.by ?? ""
-            checkedBy = tag?.checked ?? ""
+            writtenBy = BookEffortChoice.localize(tag?.by ?? "", zh: app.lang.isZh)       // 443：「Opus 5.5（最高）」英文手机上写「Opus 5.5 (Max)」
+            checkedBy = BookEffortChoice.localize(tag?.checked ?? "", zh: app.lang.isZh)
         }
         .onDisappear { translator.cancel() }
     }

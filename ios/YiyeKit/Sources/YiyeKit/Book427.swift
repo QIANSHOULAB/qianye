@@ -45,11 +45,22 @@ public struct BookAsk: Codable, Equatable, Sendable {
     /// 441：redo（重写这一段）是哪一章哪一段
     public var chapter: Int?
     public var part: Int?
+    /// 443：写稿用哪一档（high / xhigh / max）；没带 = 大管家当高（老版 ONE 就是这样）
+    public var effort: String?
+    /// 443：挑毛病用哪一档
+    public var reviewEffort: String?
 
     public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil, models: [String: String]? = nil,
-                model: String? = nil, review: String? = nil, rest: Bool? = nil, chapter: Int? = nil, part: Int? = nil) {
+                model: String? = nil, review: String? = nil, rest: Bool? = nil, chapter: Int? = nil, part: Int? = nil,
+                effort: String? = nil, reviewEffort: String? = nil) {
         self.op = op; self.name = name; self.bid = bid; self.chapters = chapters; self.models = models
         self.model = model; self.review = review; self.rest = rest; self.chapter = chapter; self.part = part
+        self.effort = effort; self.reviewEffort = reviewEffort
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort
+        case reviewEffort = "review_effort"
     }
 }
 
@@ -85,21 +96,33 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
     public var reviewUsdBy: [String: Double]
     /// 441：这一章已经花了约多少美元（写稿、复查、重写都算）
     public var spent: Double
+    /// 443：这一章写稿、挑毛病各用哪一档（"high" / "xhigh" / "max"）；空 = 老大管家没说，当高
+    public var effort: String
+    public var reviewEffort: String
+    /// 443：这一章换成「某家族 × 某一档」写稿要多少美元（{"opus": {"high": 0.5, "max": 0.9}}）；老大管家没有
+    public var usdByEffort: [String: [String: Double]]
+    public var reviewUsdByEffort: [String: [String: Double]]
 
     public var id: Int { n }
 
     public init(n: Int, title: String, words: Int, parts: Int, picked: Bool = false, written: Int = 0, voiced: Int = 0, sent: Int = 0,
                 state: String = "none", usd: Double = 0, model: String = "", usdBy: [String: Double] = [:],
-                review: String = "", reviewUsdBy: [String: Double] = [:], spent: Double = 0) {
+                review: String = "", reviewUsdBy: [String: Double] = [:], spent: Double = 0,
+                effort: String = "", reviewEffort: String = "",
+                usdByEffort: [String: [String: Double]] = [:], reviewUsdByEffort: [String: [String: Double]] = [:]) {
         self.n = n; self.title = title; self.words = words; self.parts = parts; self.picked = picked
         self.written = written; self.voiced = voiced; self.sent = sent; self.state = state; self.usd = usd
         self.model = model; self.usdBy = usdBy; self.review = review; self.reviewUsdBy = reviewUsdBy; self.spent = spent
+        self.effort = effort; self.reviewEffort = reviewEffort; self.usdByEffort = usdByEffort; self.reviewUsdByEffort = reviewUsdByEffort
     }
 
     private enum CodingKeys: String, CodingKey {
-        case n, title, words, parts, picked, written, voiced, sent, state, usd, model, review, spent
+        case n, title, words, parts, picked, written, voiced, sent, state, usd, model, review, spent, effort
         case usdBy = "usd_by"
         case reviewUsdBy = "review_usd_by"
+        case reviewEffort = "review_effort"
+        case usdByEffort = "usd_by_effort"
+        case reviewUsdByEffort = "review_usd_by_effort"
     }
 
     /// 缺字段当没有：回信少一个字段，整本书的目录不能作废
@@ -120,6 +143,10 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         review = ((try? c.decodeIfPresent(String.self, forKey: .review)) ?? "").lowercased()
         reviewUsdBy = (try? c.decodeIfPresent([String: Double].self, forKey: .reviewUsdBy)) ?? [:]
         spent = (try? c.decodeIfPresent(Double.self, forKey: .spent)) ?? 0
+        effort = ((try? c.decodeIfPresent(String.self, forKey: .effort)) ?? "").lowercased()
+        reviewEffort = ((try? c.decodeIfPresent(String.self, forKey: .reviewEffort)) ?? "").lowercased()
+        usdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .usdByEffort)) ?? [:]
+        reviewUsdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .reviewUsdByEffort)) ?? [:]
     }
 
     /// 一章走到哪了（界面照它说话）
@@ -169,16 +196,26 @@ public struct BookInfo: Codable, Equatable, Sendable, Identifiable {
     public var skipped: [String]
     /// 441：这本已经花了约多少美元
     public var spent: Double
+    /// 443：这本书平均一段多少个原文词；一段的价钱（写稿、挑毛病各一份，家族 × 档位）：一章都没勾时格子底下写「一段约 X 美元」
+    public var partWords: Int
+    public var partUsdByEffort: [String: [String: Double]]
+    public var partReviewUsdByEffort: [String: [String: Double]]
 
     public var id: String { bid }
 
     public init(bid: String, title: String, state: String = "idle", note: String = "", chapters: [BookChapter] = [], skipped: [String] = [],
-                spent: Double = 0) {
+                spent: Double = 0, partWords: Int = 0, partUsdByEffort: [String: [String: Double]] = [:],
+                partReviewUsdByEffort: [String: [String: Double]] = [:]) {
         self.bid = bid; self.title = title; self.state = state; self.note = note; self.chapters = chapters; self.skipped = skipped
-        self.spent = spent
+        self.spent = spent; self.partWords = partWords; self.partUsdByEffort = partUsdByEffort; self.partReviewUsdByEffort = partReviewUsdByEffort
     }
 
-    private enum CodingKeys: String, CodingKey { case bid, title, state, note, chapters, skipped, spent }
+    private enum CodingKeys: String, CodingKey {
+        case bid, title, state, note, chapters, skipped, spent
+        case partWords = "part_words"
+        case partUsdByEffort = "part_usd_by_effort"
+        case partReviewUsdByEffort = "part_review_usd_by_effort"
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -188,6 +225,9 @@ public struct BookInfo: Codable, Equatable, Sendable, Identifiable {
         note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? ""
         skipped = (try? c.decodeIfPresent([String].self, forKey: .skipped)) ?? []
         spent = (try? c.decodeIfPresent(Double.self, forKey: .spent)) ?? 0
+        partWords = (try? c.decodeIfPresent(Int.self, forKey: .partWords)) ?? 0
+        partUsdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .partUsdByEffort)) ?? [:]
+        partReviewUsdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .partReviewUsdByEffort)) ?? [:]
         chapters = c.contains(.chapters) ? Loose.list(c, .chapters) : []        // 坏的一章跳过，不连累整本
     }
 
@@ -239,6 +279,24 @@ public struct BookModel: Codable, Equatable, Sendable, Identifiable {
     public var name: String { family.capitalized }
 }
 
+/// 443：能选的一档：id 是 Claude Code 的 --effort（high / xhigh / max），label 是大管家起的中文名（「高」「超高」「最高」）
+public struct BookEffort: Codable, Equatable, Sendable, Identifiable {
+    public var id: String
+    public var label: String
+
+    public init(id: String, label: String = "") {
+        self.id = id.lowercased(); self.label = label
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id).lowercased()
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, label }
+}
+
 public struct BookStatus: Codable, Equatable, Sendable {
     public var books: [BookInfo]
     public var at: String?
@@ -248,15 +306,23 @@ public struct BookStatus: Codable, Equatable, Sendable {
     public var defaultModel: String
     /// 441：挑毛病的默认家族（大管家说，现在是 fable）
     public var defaultReview: String
+    /// 443：能选的档位（大管家说了算，没说 = 老大管家，手机用垫底的三档）和两头的默认（高）
+    public var efforts: [BookEffort]
+    public var defaultEffort: String
+    public var defaultReviewEffort: String
 
-    public init(books: [BookInfo] = [], at: String? = nil, models: [BookModel] = [], defaultModel: String = "opus", defaultReview: String = "opus") {
+    public init(books: [BookInfo] = [], at: String? = nil, models: [BookModel] = [], defaultModel: String = "opus", defaultReview: String = "opus",
+                efforts: [BookEffort] = [], defaultEffort: String = "high", defaultReviewEffort: String = "high") {
         self.books = books; self.at = at; self.models = models; self.defaultModel = defaultModel; self.defaultReview = defaultReview
+        self.efforts = efforts; self.defaultEffort = defaultEffort; self.defaultReviewEffort = defaultReviewEffort
     }
 
     private enum CodingKeys: String, CodingKey {
-        case books, at, models
+        case books, at, models, efforts
         case defaultModel = "default_model"
         case defaultReview = "default_review"
+        case defaultEffort = "default_effort"
+        case defaultReviewEffort = "default_review_effort"
     }
 
     public init(from decoder: Decoder) throws {
@@ -267,14 +333,17 @@ public struct BookStatus: Codable, Equatable, Sendable {
         defaultModel = ((try? c.decodeIfPresent(String.self, forKey: .defaultModel)) ?? "opus").lowercased()
         // 老大管家没说有挑毛病这一头：默认 opus（它那头也不会复查），不显示 fable
         defaultReview = ((try? c.decodeIfPresent(String.self, forKey: .defaultReview)) ?? "opus").lowercased()
+        efforts = c.contains(.efforts) ? Loose.list(c, .efforts) : []
+        defaultEffort = ((try? c.decodeIfPresent(String.self, forKey: .defaultEffort)) ?? "high").lowercased()
+        defaultReviewEffort = ((try? c.decodeIfPresent(String.self, forKey: .defaultReviewEffort)) ?? "high").lowercased()
     }
 }
 
 /// 437：选模型这一格的规矩（不碰界面）
 public enum BookModelChoice {
-    /// 大管家还没说名单（老版本、还没连上）垫底：三个老家族，只有名字没有版本
-    public static let fallback: [BookModel] = [BookModel(family: "opus", label: "Opus"), BookModel(family: "sonnet", label: "Sonnet"),
-                                               BookModel(family: "haiku", label: "Haiku")]
+    /// 大管家还没说名单（老版本、还没连上）垫底：只有名字没有版本
+    /// 443：Song 把 Sonnet 和 Haiku 去掉了（12-17），垫底只剩 Opus
+    public static let fallback: [BookModel] = [BookModel(family: "opus", label: "Opus")]
 
     public static func options(_ st: BookStatus) -> [BookModel] { st.models.isEmpty ? fallback : st.models }
 
@@ -299,6 +368,45 @@ public enum BookModelChoice {
     /// 「Sonnet 5.5」；名单里没有的家族写家族名
     public static func label(_ family: String, in st: BookStatus) -> String {
         options(st).first { $0.family == family.lowercased() }?.label ?? family.capitalized
+    }
+}
+
+/// 443：选档位（高 / 超高 / 最高）的规矩（不碰界面）
+public enum BookEffortChoice {
+    /// 大管家没说能选哪几档（老版本、还没连上）垫底：三档
+    public static let fallback: [BookEffort] = [BookEffort(id: "high", label: "高"), BookEffort(id: "xhigh", label: "超高"), BookEffort(id: "max", label: "最高")]
+
+    public static func options(_ st: BookStatus) -> [BookEffort] { st.efforts.isEmpty ? fallback : st.efforts }
+
+    /// 现在选的写稿档位：存着的那档还在名单里就用它（选了就一直用，直到他再换）；不在了用大管家说的默认，再不行第一档
+    public static func resolve(saved: String?, status: BookStatus) -> String {
+        pick(saved, status.defaultEffort, options(status))
+    }
+
+    /// 挑毛病的档位，规矩一样
+    public static func resolveReview(saved: String?, status: BookStatus) -> String {
+        pick(saved, status.defaultReviewEffort, options(status))
+    }
+
+    private static func pick(_ saved: String?, _ dflt: String, _ list: [BookEffort]) -> String {
+        if let s = saved?.lowercased(), list.contains(where: { $0.id == s }) { return s }
+        let d = dflt.lowercased()
+        if list.contains(where: { $0.id == d }) { return d }
+        return list.first(where: { $0.id == "high" })?.id ?? list.first?.id ?? "high"
+    }
+
+    /// 档位的中文名（大管家给的名优先；不认识的档写它自己的 id）
+    public static func zhName(_ id: String, in st: BookStatus) -> String {
+        if let l = options(st).first(where: { $0.id == id.lowercased() })?.label, !l.isEmpty { return l }
+        return fallback.first(where: { $0.id == id.lowercased() })?.label ?? id
+    }
+
+    /// 稿子上的署名大管家是写中文括号给的（「Opus 5.5（最高）」）；手机是英文时改成「Opus 5.5 (Max)」
+    public static func localize(_ name: String, zh: Bool) -> String {
+        if zh { return name }
+        var out = name
+        for (a, b) in [("（超高）", " (X-High)"), ("（最高）", " (Max)"), ("（高）", " (High)")] { out = out.replacingOccurrences(of: a, with: b) }
+        return out
     }
 }
 
@@ -460,6 +568,29 @@ public enum BookCost {
         return estimate(words: ch.words, parts: ch.parts, priceIn: rr.0, priceOut: rr.1)
     }
 
+    /// 443：这一章换成「这个家族 × 这一档」写稿要多少：大管家给的 usdByEffort 优先；没有（老大管家）就是原来的价（不分档）
+    public static func usd(_ ch: BookChapter, model: String, effort: String, prices: [BookModel] = []) -> Double? {
+        if let v = ch.usdByEffort[model.lowercased()]?[effort.lowercased()] { return v }
+        return usd(ch, model: model, prices: prices)
+    }
+
+    /// 443：写稿 + 挑毛病，各自的家族和档位
+    public static func usd(_ ch: BookChapter, model: String, effort: String, review: String, reviewEffort: String, prices: [BookModel] = []) -> Double? {
+        guard let w = usd(ch, model: model, effort: effort, prices: prices) else { return nil }
+        if ch.reviewUsdBy.isEmpty && ch.reviewUsdByEffort.isEmpty { return w }
+        if let r = ch.reviewUsdByEffort[review.lowercased()]?[reviewEffort.lowercased()] { return w + r }
+        guard let r = ch.reviewUsdBy[review.lowercased()] else { return nil }
+        return w + r
+    }
+
+    /// 443：一章都没勾时格子底下写的：这本书一段的平均价（写稿 + 挑毛病）。大管家没给（老版本、书太短算不出）= nil，界面写「—」
+    public static func partUSD(_ book: BookInfo, model: String, effort: String, review: String, reviewEffort: String) -> Double? {
+        guard let w = book.partUsdByEffort[model.lowercased()]?[effort.lowercased()] else { return nil }
+        if book.partReviewUsdByEffort.isEmpty { return w }
+        guard let r = book.partReviewUsdByEffort[review.lowercased()]?[reviewEffort.lowercased()] else { return nil }
+        return w + r
+    }
+
     public struct Sum: Equatable, Sendable {
         public var chapters: Int
         public var parts: Int
@@ -471,13 +602,21 @@ public enum BookCost {
     }
 
     /// 挑的这几章用这个模型写、这个模型挑毛病：还没写完的才算钱（441：review 空 = 只算写稿那头，老行为）
-    public static func sum(_ chosen: [BookChapter], model: String = "opus", review: String = "", prices: [BookModel] = []) -> Sum {
+    public static func sum(_ chosen: [BookChapter], model: String = "opus", review: String = "", prices: [BookModel] = [],
+                           effort: String = "", reviewEffort: String = "") -> Sum {
         let todo = chosen.filter { $0.pickable }
         let parts = todo.reduce(0) { $0 + max(0, $1.parts - $1.sent) }
         var usd = 0.0
         var priced = true
         for ch in todo {
-            let v = review.isEmpty ? Self.usd(ch, model: model, prices: prices) : Self.usd(ch, model: model, review: review, prices: prices)
+            let v: Double?
+            if effort.isEmpty {
+                v = review.isEmpty ? Self.usd(ch, model: model, prices: prices) : Self.usd(ch, model: model, review: review, prices: prices)
+            } else if review.isEmpty {
+                v = Self.usd(ch, model: model, effort: effort, prices: prices)
+            } else {
+                v = Self.usd(ch, model: model, effort: effort, review: review, reviewEffort: reviewEffort.isEmpty ? effort : reviewEffort, prices: prices)
+            }
             if let v { usd += v } else { priced = false }
         }
         return Sum(chapters: todo.count, parts: parts, usd: usd, minutes: parts * 7, priced: priced)
