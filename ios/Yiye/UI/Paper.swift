@@ -30,6 +30,8 @@ enum Ink {
     static var text: UIColor { Theme.shared.skin.text }
     static var text2: UIColor { Theme.shared.skin.text2 }
     static var text3: UIColor { Theme.shared.skin.text3 }
+    /// 448：未读数字、小点、答题卡按钮用的冷色。不跟主题强调色走（Song 12-17「不要做成红色的」），每套纸都是它
+    static let cool = UIColor.dyn(0x1F7FA3, 0x4FB6D8)
     static var rule: UIColor { Theme.shared.skin.rule }
     static var barTop: UIColor { Theme.shared.skin.barTop }
     static var barBottom: UIColor { Theme.shared.skin.barBottom }

@@ -8,6 +8,8 @@ import PhotosUI
 enum Route: Hashable {
     case editor(UUID)
     case settings
+    /// 448 汇报页
+    case report
 }
 
 /// 录一段往哪放：新的一条，或者接在某条的光标处
@@ -29,6 +31,8 @@ struct ListenOpen: Identifiable, Equatable {
 struct Toast: Identifiable {
     let id = UUID()
     var text: String
+    /// 448：点这句话本身也算点了按钮
+    var tapsText = false
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
 }
@@ -53,6 +57,8 @@ final class AppModel {
 
     var path: [Route] = []
     var toast: Toast?
+    /// 448：汇报页打开时滚到哪一组（"todo" = 等你动手）
+    var reportFocus: String?
     /// 正在干一件超过一秒的活（认字）：显示一句在干啥
     var busy: String?
     /// 第一次打开问一次镜像文件夹
@@ -104,6 +110,7 @@ final class AppModel {
         RemoteModel.shared.app = self                       // 172 遥控
         TodoDesk.shared.app = self                          // 162 项目待办
         BoardDesk.shared.app = self                         // 234 看板
+        CardDesk.shared.start(self)                         // 448 汇报页、答题卡
         BarkModel.shared.start(self)                        // 204 提醒走 Bark
         if let demo {
             AutoRead.shared.mute = true; AutoRead.shared.on = true                       // 425：截图、界面测试不真出声
@@ -117,6 +124,7 @@ final class AppModel {
             migrateDeskFolders()
             clearPeiliaoFolder()
             backfillListen()
+            CardDesk.shared.baseline(allNotes())            // 448：头一回开，已有的汇报当看过了
         }
         AudioPlayback.shared.loop = settings.listenLoop
         AudioPlayback.shared.onHeard = { [weak self] id in self?.heard(id) }
@@ -144,8 +152,8 @@ final class AppModel {
     var t: Lang { lang }
 
     // ---------------------------------------------------------------- 提示条
-    func show(_ text: String, action: String? = nil, seconds: Double = 4, _ run: (() -> Void)? = nil) {
-        toast = Toast(text: text, actionTitle: action, action: run)
+    func show(_ text: String, action: String? = nil, seconds: Double = 4, tapsText: Bool = false, _ run: (() -> Void)? = nil) {
+        toast = Toast(text: text, tapsText: tapsText, actionTitle: action, action: run)
         toastTask?.cancel()
         toastTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
@@ -600,6 +608,12 @@ final class AppModel {
         // 234：看板要是从 iCloud 那条备胎路进来的，也走看板那套，别当听力稿收
         if d.kind == Board.kind {
             BoardDesk.shared.receive(d)
+            settings.deliveredIDs = Array((settings.deliveredIDs + [d.id]).suffix(500))
+            return
+        }
+        // 448：答题卡从备胎路进来的，一样走答题卡那套
+        if CardBook.isCardLetter(d.kind) {
+            CardDesk.shared.receive(d)
             settings.deliveredIDs = Array((settings.deliveredIDs + [d.id]).suffix(500))
             return
         }

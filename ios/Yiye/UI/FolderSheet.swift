@@ -29,7 +29,7 @@ struct FolderSheet: View {
 
             ScrollView {
                 VStack(spacing: 0) {
-                    row(name: t.t("list.all"), count: notes.count, on: settings.folderID.isEmpty) {
+                    row(name: t.t("list.all"), count: notes.filter { !CardDesk.shared.hidden($0) }.count, on: settings.folderID.isEmpty) {
                         settings.folderID = ""; dismiss()
                     }
                     ForEach(folders.filter { !$0.isListenOnly }) { f in

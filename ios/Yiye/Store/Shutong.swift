@@ -141,7 +141,8 @@ final class ShutongModel {
     private func snap(_ n: Note) -> ShutongNote {
         ShutongNote(id: n.id.uuidString, markdown: n.markdown, folder: n.folder?.name, pinned: n.pinned, trashed: n.trashed,
                     trashedAt: n.trashedAt, modifiedAt: n.modifiedAt, spoken: n.spoken, kind: n.kind,
-                    manualPaper: n.pinnedTint != nil, pinnedBy: n.shutongState.pinnedBy)
+                    manualPaper: n.pinnedTint != nil || CardDesk.shared.hidden(n),          // 448：汇报页的便签收拾时不碰
+                    pinnedBy: n.shutongState.pinnedBy)
     }
 
     func allFolders() -> [Folder] {
@@ -161,7 +162,7 @@ final class ShutongModel {
     private func card(_ n: Note) -> ShutongCard {
         ShutongCard(id: n.id.uuidString, title: n.title, folder: n.folder?.name ?? "", head: Markdown5.summary(n.markdown, maxChars: 200),
                     created: ISOTime.string(n.createdAt), modified: ISOTime.string(n.modifiedAt), chars: n.markdown.count, kind: n.kind,
-                    locked: n.pinnedTint != nil || (n.pinned && !n.shutongState.pinnedBy))
+                    locked: n.pinnedTint != nil || (n.pinned && !n.shutongState.pinnedBy) || CardDesk.shared.hidden(n))
     }
 
     func folderInfo() -> [ShutongFolderInfo] {

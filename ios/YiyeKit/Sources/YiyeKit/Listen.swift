@@ -187,6 +187,13 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     public var strip: String?
     /// 427（v3.40）：这一段是哪本书的第几章第几段（听力里一本书一个组）
     public var book: BookTag?
+    /// kind=card / card-done（448 答题卡，v3.41，见 Card448.swift）：卡的号、选项、谁出的题；card-done 带 key（空 = 没答就撤了）
+    public var card: String?
+    public var key: String?
+    public var options: [CardOption]?
+    public var from: String?
+    /// kind=board（448）：true = 不管进哪个文件夹都算汇报
+    public var report: Bool?
     public init(v: Int = Butler.version, id: String, kind: String = "listen", title: String? = nil, text: String,
                 audio: String?, marks: [ListenMark]?, folder: String? = nil, at: String? = nil, note: String? = nil, request: String? = nil,
                 voice: ListenVoice? = nil, trans: ListenTrans? = nil) {

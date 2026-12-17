@@ -37,6 +37,7 @@ struct RootView: View {
                     switch r {
                     case .editor(let id): EditorScreen(noteID: id)
                     case .settings: SettingsScreen()
+                    case .report: ReportScreen()
                     }
                 }
         }

@@ -130,6 +130,7 @@ struct ToastView: View {
                 .padding(.horizontal, 16)
                 .frame(minHeight: 48)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(Ink.text).opacity(0.94)))
+                .onTapGesture { if t.tapsText { t.action?() } }                     // 448：「拍板 +1」点这句就进汇报页
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
                 .transition(.move(edge: .bottom).combined(with: .opacity))

@@ -45,8 +45,9 @@ struct ListScreen: View {
 
     private var shown: [Note] {
         var xs = notes
-        if let f = currentFolder { xs = xs.filter { $0.folder?.id == f.id } }
         let q = query.trimmed
+        if let f = currentFolder { xs = xs.filter { $0.folder?.id == f.id } }
+        else if q.isEmpty { xs = xs.filter { !CardDesk.shared.hidden($0) } }     // 448：汇报、待办不进「全部」（搜得到）
         if !q.isEmpty { xs = xs.filter { $0.markdown.localizedCaseInsensitiveContains(q) } }
         switch app.settings.sort {
         case .modifiedNew: xs.sort { $0.modifiedAt > $1.modifiedAt }
@@ -141,9 +142,16 @@ struct ListScreen: View {
             }
 
             if shown.isEmpty {
+                if reportRowOn { reportRow.padding(.horizontal, 12).padding(.top, 5) }
                 EmptyList(searching: !query.trimmed.isEmpty, newNote: { app.newNote() }, camera: { startCamera() })
             } else {
                 List {
+                    if reportRowOn {
+                        reportRow
+                            .listRowInsets(EdgeInsets(top: 5, leading: 12, bottom: 5, trailing: 12))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
                     ForEach(shown) { n in
                         row(n)
                     }
@@ -210,6 +218,23 @@ struct ListScreen: View {
     }
 
     private func startCamera() { showCamera = true }
+
+    // ---------------------------------------------------------------- 448 汇报置顶行
+    /// 只在「全部」里有；搜的时候收起来
+    private var reportRowOn: Bool { currentFolder == nil && query.trimmed.isEmpty }
+
+    private var reportRow: some View {
+        let desk = CardDesk.shared
+        let todos = notes.filter { $0.folder?.name == Todo.folder }.count
+        let unread = notes.filter { $0.folder?.name != Todo.folder && desk.isReport($0) && desk.isUnread($0) }.count
+        return Button {
+            if !selecting { app.path.append(.report) }
+        } label: {
+            ReportStrip(cards: desk.book.open.count, todos: todos, unread: unread)
+        }
+        .buttonStyle(StripButtonStyle())
+        .accessibilityIdentifier("list.report")
+    }
 
     // ---------------------------------------------------------------- 一条纸条（111）
     @ViewBuilder

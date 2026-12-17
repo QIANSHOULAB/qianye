@@ -423,6 +423,22 @@ remote.stale	Last time
 remote.title	Remote
 remote.typeDesk	Type on desktop
 remote.typeHandheld	Type on handheld
+report.answered	Answered %lld
+report.card.look	Open
+report.card.notice	Your call +1
+report.card.toast	Your call +1: %@
+report.decide	Your call
+report.decide.none	Nothing to decide
+report.do	Your move
+report.do.none	Nothing to do
+report.older	Older %lld
+report.pending	Not delivered yet
+report.picked	You picked %1$@: %2$@
+report.read	Just so you know
+report.read.none	No reports yet
+report.row.none	All clear
+report.row.sub	Decide %1$lld · Do %2$lld · New %3$lld
+report.title	Reports
 secret.burn	Burn after reading. Gone once closed.
 secret.close	Close
 secret.copied	Copied. Clears in 2 min

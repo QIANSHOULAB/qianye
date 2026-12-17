@@ -175,6 +175,7 @@ extension AppModel {
         // 357：小书童、机器人、群都在同一张整页里（合伙人那摞页），换去哪一页直接换路径，不用收了再开；只有去待办才要收这张
         var toTodo = false
         if case .todo = link { toTodo = true }
+        if case .report = link { toTodo = true }          // 448
         if bots.open && toTodo {
             bots.open = false
             covered = true
@@ -189,6 +190,9 @@ extension AppModel {
                 shutong.open = true
             case .todo:
                 TodoDesk.shared.showFolder()
+            case .report:
+                self.path = [.report]
+                self.reportFocus = "card"
             case .bot(let id, _) where id == BotID.shutong:
                 shutong.load()
                 shutong.open = true

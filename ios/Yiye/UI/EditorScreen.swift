@@ -122,6 +122,8 @@ struct EditorScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .animation(.easeOut(duration: 0.24), value: note?.butlerState.phase)
         .onAppear { setUp(); HangCrumbs.shared.screen("写字页") }               // 287
+        .onAppear { CardDesk.shared.opened(noteID) }                             // 448：汇报看过了
+        .onDisappear { CardDesk.shared.opened(noteID) }                          // 448：开着的时候看板换了版也算看过
         .onDisappear { tearDown(); HangCrumbs.shared.screen("便签列表") }
         .onReceive(NotificationCenter.default.publisher(for: .yiyeNoteReplaced)) { msg in
             guard let id = msg.object as? UUID, id == noteID, let note else { return }

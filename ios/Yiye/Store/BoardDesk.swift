@@ -38,6 +38,12 @@ final class BoardDesk {
         return book.owns(note)
     }
 
+    /// 448：这条看板便签最新那封信的时间（不是看板的给空）
+    func at(of note: UUID) -> String? {
+        load()
+        return book.items.values.first { $0.note.caseInsensitiveCompare(note.uuidString) == .orderedSame }?.at
+    }
+
     // ---------------------------------------------------------------- 收
     /// kind=board：新建 / 原地盖掉那条便签，寄回执（没写 board 的信不认、不回）
     func receive(_ d: ButlerDelivery) {
@@ -69,6 +75,7 @@ final class BoardDesk {
         case .none:
             break
         }
+        if d.report == true, let id = book.items[board].flatMap({ UUID(uuidString: $0.note) }) { CardDesk.shared.flag(id) }   // 448
         ack(d.id)
     }
 

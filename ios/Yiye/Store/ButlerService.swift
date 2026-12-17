@@ -75,6 +75,7 @@ final class ButlerService {
         DoveModel.shared.service = self
         TodoDesk.shared.service = self                      // 162：他扔了 / 放回去的待办，靠信箱寄
         BoardDesk.shared.service = self                     // 234：看板的回执靠信箱寄
+        CardDesk.shared.service = self                      // 448：答题卡的回执、答案靠信箱寄
         backup.service = self
         backup.resume()
         guard timer == nil else { return }
@@ -88,6 +89,7 @@ final class ButlerService {
             Task { @MainActor in
                 self?.look()
                 TodoDesk.shared.flush()                     // 162：没寄出去的 todo-done / todo-undo
+                CardDesk.shared.flush()                     // 448：点了还没送到的答案
             }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -310,6 +312,12 @@ final class ButlerService {
             return true
         case .board(let d):                                 // 234：看板：新建 / 原地盖那条便签（回执 BoardDesk 里寄）
             BoardDesk.shared.receive(d)
+            return true
+        case .card(let d):                                  // 448：答题卡 / 撤卡（回执 CardDesk 里寄）
+            CardDesk.shared.receive(d)
+            return true
+        case .cardReply(let r):
+            CardDesk.shared.confirmed(r)
             return true
         case .fbConfig(let c):                              // 130：备用信箱的配置：存钥匙串，回「收到」
             backup.adopt(c.config, box: pairing?.box)
@@ -729,6 +737,25 @@ final class ButlerService {
         guard let mail else { return }
         let req = ButlerRequest.boardOK(id: UUID().uuidString, of: letter, at: ISOTime.string(Date()), app: ButlerService.appVersion)
         Task { _ = try? await mail.send(.request(req), timeout: 20) }
+    }
+
+    /// 448：答题卡收到了的回执
+    func sendCardOK(of letter: String) {
+        guard let mail else { return }
+        let req = ButlerRequest.cardOK(id: UUID().uuidString, of: letter, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        Task { _ = try? await mail.send(.request(req), timeout: 20) }
+    }
+
+    /// 448：他在卡上点的。寄成了 true（大管家回话了才算送到，见 CardDesk）
+    func sendCardAnswer(card: String, key: String) async -> Bool {
+        guard let mail, app?.demo == nil else { return false }
+        let req = ButlerRequest.cardAnswer(id: UUID().uuidString, card: card, key: key, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        do {
+            _ = try await mail.send(.request(req), timeout: 20)
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// 162：他扔了 / 放回去了一条待办。寄成了 true；没配对、寄不出去 false（TodoDesk 留着下回再寄）

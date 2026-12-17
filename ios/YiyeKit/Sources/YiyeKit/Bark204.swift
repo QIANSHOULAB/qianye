@@ -8,6 +8,7 @@ import Foundation
 public enum YiyeLink: Equatable, Sendable {
     case shutong(id: String?)
     case todo
+    case report
     case bot(id: String, msg: String? = nil)
     case group(id: String)
 
@@ -21,6 +22,8 @@ public enum YiyeLink: Equatable, Sendable {
             return .shutong(id: id.isEmpty ? nil : id)
         case "todo":
             return .todo
+        case "report":
+            return .report
         case "bot", "group":
             guard let id = parts.queryItems?.first(where: { $0.name == "id" })?.value, !id.isEmpty else { return nil }
             let msg = parts.queryItems?.first(where: { $0.name == "msg" })?.value ?? ""

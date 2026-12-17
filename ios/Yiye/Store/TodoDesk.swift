@@ -106,10 +106,10 @@ final class TodoDesk {
 
     /// 204：从提醒点进来（yiye://todo）：回到列表、翻到「项目待办」（那条待办也许还在路上：夹子先建好）
     func showFolder() {
-        guard let app, let f = folder() else { return }
+        guard let app, folder() != nil else { return }
         try? app.context.save()
-        app.settings.folderID = f.id.uuidString
-        app.path = []
+        app.path = [.report]                                 // 448：待办在汇报页的「等你动手」
+        app.reportFocus = "todo"
     }
 
     // ---------------------------------------------------------------- 他动了

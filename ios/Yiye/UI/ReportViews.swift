@@ -1,0 +1,291 @@
+// 448（Song 12-17「给我看的东西单独一个分类」）：汇报页（等你拍板 / 等你动手 / 只是汇报），和首页置顶那一行。
+// 账在 Store/CardDesk.swift；哪些便签算汇报在 YiyeKit 的 Report448.swift。以后改汇报页只读这几个文件。
+// 谁在用：ListScreen（置顶行）、YiyeApp（Route.report）。
+import SwiftData
+import SwiftUI
+import YiyeKit
+
+/// 首页最上面固定的那一行。count = 没答的卡 + 没做的待办 + 没看过的汇报；0 就不显示数字
+struct ReportStrip: View {
+    let cards: Int
+    let todos: Int
+    let unread: Int
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let t = app.lang
+        let count = cards + todos + unread
+        HStack(spacing: 10) {
+            Image(systemName: "tray.full")
+                .font(.system(size: 18))
+                .foregroundStyle(Color(Ink.cool))
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(t.t("report.title"))
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Color(Ink.text))
+                Text(count == 0 ? t.t("report.row.none") : t.f("report.row.sub", cards, todos, unread))
+                    .font(.system(size: 14))
+                    .foregroundStyle(Color(Ink.text2))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if count > 0 {
+                Text("\(count)")
+                    .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color(Ink.paper))
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 24, minHeight: 24)
+                    .background(Capsule().fill(Color(Ink.cool)))
+                    .accessibilityIdentifier("report.count")
+            }
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 14)
+        .padding(.vertical, 14)
+        .modifier(ReportCardBack())
+    }
+}
+
+/// 汇报页
+struct ReportScreen: View {
+    @Environment(AppModel.self) private var app
+    @Query(filter: #Predicate<Note> { $0.trashed == false && $0.kind != "listen" }, sort: \Note.createdAt, order: .reverse)
+    private var notes: [Note]
+    @State private var showAnswered = false
+    @State private var showOlder = false
+
+    private var t: Lang { app.lang }
+    private var desk: CardDesk { CardDesk.shared }
+
+    private var todos: [Note] { notes.filter { $0.folder?.name == Todo.folder } }
+    private var reports: [Note] {
+        notes.filter { $0.folder?.name != Todo.folder && desk.isReport($0) }
+            .map { (note: $0, at: desk.date(of: $0)) }
+            .sorted { $0.at > $1.at }
+            .map(\.note)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            SmartBar {
+                Button { if !app.path.isEmpty { app.path.removeLast() } } label: {
+                    HStack(spacing: 2) {
+                        Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
+                        Text(t.t("editor.back"))
+                    }
+                }
+                .buttonStyle(SmartButtonStyle())
+            } center: {
+                BarTitle(text: t.t("report.title"))
+            } right: {
+                EmptyView()
+            }
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        cardSection
+                        todoSection
+                        reportSection
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 24)
+                    .animation(.easeOut(duration: 0.25), value: todos.map(\.id))
+                }
+                .onAppear { focus(proxy) }
+                .onChange(of: app.reportFocus) { _, _ in focus(proxy) }
+            }
+        }
+        .background(DeskBackground().ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// 从 yiye://todo 进来的：滚到「等你动手」
+    private func focus(_ proxy: ScrollViewProxy) {
+        guard let id = app.reportFocus else { return }
+        DispatchQueue.main.async {
+            proxy.scrollTo(id, anchor: .top)
+            app.reportFocus = nil
+        }
+    }
+
+    // ---------------------------------------------------------------- 等你拍板
+    @ViewBuilder private var cardSection: some View {
+        let open = desk.book.open
+        let pending = desk.book.pending
+        let done = desk.book.answered.filter(\.delivered)
+        head(t.t("report.decide")).id("card")
+        if open.isEmpty && pending.isEmpty { empty(t.t("report.decide.none")) }
+        ForEach(open) { e in DecisionCard(entry: e) }
+        ForEach(pending) { e in AnsweredCard(entry: e) }
+        if !done.isEmpty {
+            fold(t.f("report.answered", done.count), open: $showAnswered)
+            if showAnswered { ForEach(done) { e in AnsweredCard(entry: e) } }
+        }
+    }
+
+    // ---------------------------------------------------------------- 等你动手
+    @ViewBuilder private var todoSection: some View {
+        head(t.t("report.do")).id("todo")
+        if todos.isEmpty { empty(t.t("report.do.none")) }
+        ForEach(todos) { n in
+            row(n, at: n.createdAt, dot: false)
+                .swipeToTrash(t.t("trash.swipe")) { app.delete(n) }        // 原来的扔法：照旧寄 todo-done
+        }
+    }
+
+    // ---------------------------------------------------------------- 只是汇报
+    @ViewBuilder private var reportSection: some View {
+        let now = Date()
+        let all = reports
+        let recent = all.filter { !ReportRule.isOlder(desk.date(of: $0), now: now) }
+        let older = all.filter { ReportRule.isOlder(desk.date(of: $0), now: now) }
+        head(t.t("report.read")).id("report")
+        if all.isEmpty { empty(t.t("report.read.none")) }
+        ForEach(recent) { n in row(n, at: desk.date(of: n), dot: desk.isUnread(n)) }
+        if !older.isEmpty {
+            fold(t.f("report.older", older.count), open: $showOlder)
+            if showOlder { ForEach(older) { n in row(n, at: desk.date(of: n), dot: desk.isUnread(n)) } }
+        }
+    }
+
+    // ---------------------------------------------------------------- 零件
+    private func head(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Color(Ink.text2))
+            .padding(.leading, 4)
+            .padding(.top, 16)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func empty(_ text: String) -> some View {
+        Text(text).font(.system(size: 14)).foregroundStyle(Color(Ink.text3)).padding(.leading, 4)
+    }
+
+    private func fold(_ text: String, open: Binding<Bool>) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.2)) { open.wrappedValue.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: open.wrappedValue ? "chevron.down" : "chevron.right").font(.system(size: 11, weight: .bold))
+                Text(text).font(.system(size: 14))
+            }
+            .foregroundStyle(Color(Ink.text2))
+            .padding(.leading, 4)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 一条便签：标题、发出的日期时间；没看过的带一个冷色小点
+    private func row(_ n: Note, at: Date, dot: Bool) -> some View {
+        Button {
+            app.path.append(.editor(n.id))
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Circle().fill(dot ? Color(Ink.cool) : .clear).frame(width: 8, height: 8)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(n.title.isEmpty ? t.t("note.untitled") : n.title)
+                        .font(.system(size: 16, weight: dot ? .semibold : .regular))
+                        .foregroundStyle(Color(Ink.text))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Text(ReportRule.stamp(at))
+                        .font(.system(size: 12).monospacedDigit())
+                        .foregroundStyle(Color(Ink.text3))
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(ReportCardBack())
+        .accessibilityValue(dot ? "unread" : "")
+    }
+}
+
+/// 一张没答的卡：标题、背景、选项按钮
+private struct DecisionCard: View {
+    let entry: CardEntry
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(entry.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color(Ink.text))
+            if !entry.text.isEmpty {
+                Text(entry.text).font(.system(size: 14)).foregroundStyle(Color(Ink.text2))
+            }
+            Text(meta).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+            ForEach(entry.options, id: \.key) { o in
+                Button { CardDesk.shared.answer(entry.card, key: o.key) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(o.key) \(o.label)").font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(Ink.cool))
+                        if let n = o.note, !n.isEmpty {
+                            Text(n).font(.system(size: 13)).foregroundStyle(Color(Ink.text2))
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(Ink.cool).opacity(0.12)))
+                    .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Color(Ink.cool).opacity(0.5), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("report.option.\(entry.card).\(o.key)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .modifier(ReportCardBack())
+    }
+
+    private var meta: String {
+        let at = entry.at.flatMap { ISOTime.date($0) }.map { ReportRule.stamp($0) } ?? ""
+        return [at, entry.from].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+}
+
+/// 答过的卡收成一行
+private struct AnsweredCard: View {
+    let entry: CardEntry
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.title).font(.system(size: 14)).foregroundStyle(Color(Ink.text2)).lineLimit(1)
+            Text(app.lang.f("report.picked", entry.picked, entry.pickedLabel))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color(Ink.text))
+            HStack(spacing: 8) {
+                if let at = entry.at.flatMap({ ISOTime.date($0) }) {
+                    Text(ReportRule.stamp(at))
+                }
+                if !entry.delivered {
+                    Text(app.lang.t("report.pending")).foregroundStyle(Color(Ink.cool))
+                }
+            }
+            .font(.system(size: 12).monospacedDigit())
+            .foregroundStyle(Color(Ink.text3))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .modifier(ReportCardBack())
+    }
+}
+
+/// 纸片底
+private struct ReportCardBack: ViewModifier {
+    func body(content: Content) -> some View {
+        content.background(
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Color(Ink.paper))
+                .shadow(color: .black.opacity(0.12), radius: 1.5, y: 1)
+        )
+    }
+}
