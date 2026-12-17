@@ -14,13 +14,15 @@ on:
       - '!ios/icon.png'
       - '.github/workflows/ios.yml'
     tags: ['ios-v*']
-  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *'            # 445：新加坡时间每天 03:17，在 main 上补跑一次全套，不发版，只兜底
+  workflow_dispatch:                 # 手动点的也是全套
 
 permissions:
   contents: write
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ github.event_name == 'schedule' && 'night' || 'run' }}      # 445：夜里那趟不跟白天的发版互相顶掉
   cancel-in-progress: true
 
 env:
@@ -33,6 +35,9 @@ jobs:
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: macos-26
     timeout-minutes: 120          # 417：界面测试 + 截图已经 57 分钟上下，75 会掐在最后截图那步
+    env:
+      # 445：默认快道 = 编译 + YiyeKit 单元测试，过了就发版（十几分钟）；提交说明带 [full]、夜里补跑、手动点，才跑界面测试 + 截图（全套约一小时）
+      FULL: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[full]')) && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -74,16 +79,18 @@ jobs:
           grep -E "error:" build.log | sort -u | head -80 || true
 
       - name: 认字样张（macOS 26 的 Vision，跟 iPhone 同一套 RecognizeDocumentsRequest）
+        if: env.FULL == '1'
         continue-on-error: true
         run: |
           cd ios/YiyeOCR
           swift run -c release ocr-eval ../tools/ocr-samples ../shots/ocr 2>&1 | tail -40
 
       - name: 模拟器截图（主要界面 × 浅深 × 中英）
+        if: env.FULL == '1'
         run: bash ios/tools/shots.sh "$SIM_UDID" build/Build/Products/Debug-iphonesimulator/Yiye.app ios/shots
 
       - name: 截图提交回仓库
-        if: ${{ !cancelled() }}          # 被新的一趟顶掉的不提交半截截图；测试红了照样提交
+        if: ${{ !cancelled() && env.FULL == '1' }}          # 被新的一趟顶掉的不提交半截截图；测试红了照样提交；快道没截图，不提交
         run: |
           mkdir -p ios/shots
           ls ios/shots/*/*.jpg >/dev/null 2>&1 || { echo "没有截图，不提交"; exit 0; }
@@ -121,7 +128,7 @@ jobs:
 
   release:
     needs: [build]
-    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/ios-v') || (github.ref == 'refs/heads/main' && needs.build.result == 'success')) }}
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (startsWith(github.ref, 'refs/tags/ios-v') || (github.ref == 'refs/heads/main' && needs.build.result == 'success')) }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
