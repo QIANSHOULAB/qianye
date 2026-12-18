@@ -272,6 +272,11 @@ private struct BookChapters: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(ch.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Color(Ink.text)).lineLimit(2)
                 Text(line(ch)).font(.system(size: 13)).foregroundStyle(Color(ch.state == "stuck" ? Ink.danger : Ink.text2))
+                if !ch.why.isEmpty {
+                    Text(ch.why).font(.system(size: 13)).foregroundStyle(Color(ch.state == "stuck" ? Ink.danger : Ink.text2))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
         }

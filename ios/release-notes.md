@@ -1,3 +1,4 @@
+0.7.96：简写资料哪一章卡住了，章名底下直接写着卡在哪、为什么。 A stuck chapter in your book now says where and why.
 0.7.95：认知化粪池不用你挑类别了：它答完自己归一类，回答上方一行小字写着，归错了点一下改；你改错了它会拿证据顶回来，服不服你点。回答底下一排小星随手点，接着夸一句、骂一句它也记着，下一问就照你的口味讲。 Mind Sump files your questions itself and argues back when you misfile them. Tap stars, or just say what you liked — the next answer learns.
 0.7.94：工具箱多了一格「认知化粪池」：你读过的书按类一层一层沉着，点一把思考工具看它怎么用；在里面问一句，电脑去翻原文慢慢想，答完叫你，好的回答一点存进思想排泄物。 Mind Sump: your shelf of books and thinking tools, layer by layer. Ask anything, your PC reads the actual chapters, and pings you when it’s done.
 0.7.93：汇报页里的便签能直接回话了：项目待办和汇报看板下面接着打字或说话，离开就寄给大管家，回过的打「已回」、沉到底下。Reply right under a to-do or report: type or talk, it goes to your butler when you leave, and answered ones sink to the bottom.

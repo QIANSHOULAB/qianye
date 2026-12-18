@@ -108,6 +108,8 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
     public var partStates: [String]
     /// 444：他挑了做的那几段（1 起）；空 = 没挑某几段
     public var only: [Int]
+    /// 473：卡在哪、为什么（一句话）；空 = 没事 / 老大管家
+    public var why: String
 
     public var id: Int { n }
 
@@ -116,12 +118,12 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
                 review: String = "", reviewUsdBy: [String: Double] = [:], spent: Double = 0,
                 effort: String = "", reviewEffort: String = "",
                 usdByEffort: [String: [String: Double]] = [:], reviewUsdByEffort: [String: [String: Double]] = [:],
-                partStates: [String] = [], only: [Int] = []) {
+                partStates: [String] = [], only: [Int] = [], why: String = "") {
         self.n = n; self.title = title; self.words = words; self.parts = parts; self.picked = picked
         self.written = written; self.voiced = voiced; self.sent = sent; self.state = state; self.usd = usd
         self.model = model; self.usdBy = usdBy; self.review = review; self.reviewUsdBy = reviewUsdBy; self.spent = spent
         self.effort = effort; self.reviewEffort = reviewEffort; self.usdByEffort = usdByEffort; self.reviewUsdByEffort = reviewUsdByEffort
-        self.partStates = partStates; self.only = only
+        self.partStates = partStates; self.only = only; self.why = why
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -132,7 +134,7 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         case usdByEffort = "usd_by_effort"
         case reviewUsdByEffort = "review_usd_by_effort"
         case partStates = "part_states"
-        case only
+        case only, why
     }
 
     /// 缺字段当没有：回信少一个字段，整本书的目录不能作废
@@ -159,6 +161,7 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         reviewUsdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .reviewUsdByEffort)) ?? [:]
         partStates = (try? c.decodeIfPresent([String].self, forKey: .partStates)) ?? []
         only = (try? c.decodeIfPresent([Int].self, forKey: .only)) ?? []
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
     }
 
     /// 一章走到哪了（界面照它说话）
