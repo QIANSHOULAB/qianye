@@ -10,6 +10,7 @@ import YiyeKit
 /// 按日期分组（088）：一天一个小标题，新的一天在上面，组里新的在上面（简讯 1→6）；放完一篇接下一篇，一天放完接着放前一天的。
 /// 每篇放几遍（1/2/3/5/一直），放够了自动下一篇；想看字点那一行后面的「文」
 /// 🔁 开着时每天的标题右边一个小圈（144）：亮 = 这天在循环里，可以亮好几天，第一个标题旁边「全部」一下全亮
+/// 删（458）：跟便签一套（DeletableList）：一行右划扔、组标题右划整组扔、长按进批量选连选、选好一起扔。为这个列表是 List（底下才有 UICollectionView）
 struct PlaylistScreen: View {
     let open: ListenOpen
     @Environment(AppModel.self) private var app
@@ -22,6 +23,8 @@ struct PlaylistScreen: View {
     /// 428：顶上挑的那一类（没挑过 = 照 `current` 算：从哪篇进来的、上次停在哪）、打开后要滚到的那一条
     @State private var picked: ListenCategory?
     @State private var scrollTo: UUID?
+    /// 458：批量选
+    @State private var pick = DeletePick()
     /// 小耳机收全（112）：听力不管哪条路进来都在，加上 Song 自己点小耳机放进来的普通便签。条件放在代码里（查询里写太复杂，编译器吃不下）
     private var notes: [Note] { everything.filter { ListenRule.inPlaylist(kind: $0.kind, inListen: $0.inListen, trashed: $0.trashed) } }
     private var player: AudioPlayback { AudioPlayback.shared }
@@ -70,14 +73,19 @@ struct PlaylistScreen: View {
 
     var body: some View {
         let tracks = self.tracks
+        let _ = (pick.selecting, pick.selected)        // 458：批量选一变整页重画，List 的格子才跟着刷新
         VStack(spacing: 0) {
-            SmartBar {
-                Button(t.t("listen.close")) { app.listening = nil }
-                    .buttonStyle(SmartButtonStyle())
-            } center: {
-                BarTitle(text: t.t("listen.title"))
-            } right: {
-                EmptyView()
+            if pick.selecting {
+                DeleteSelectBar(pick: pick) { pickOrder }
+            } else {
+                SmartBar {
+                    Button(t.t("listen.close")) { app.listening = nil }
+                        .buttonStyle(SmartButtonStyle())
+                } center: {
+                    BarTitle(text: t.t("listen.title"))
+                } right: {
+                    EmptyView()
+                }
             }
 
             // 446：这一页是盖满的，根上的撤销条被它挡住：这里再放一条（在播放条上面）
@@ -138,39 +146,58 @@ struct PlaylistScreen: View {
                 Spacer()
             } else {
                 ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 8) {
-                            ForEach(sections, id: \.key) { day in
-                                header(day, first: day.key == sections.first?.key, keys: keys)
-                                ForEach(day.ids, id: \.self) { id in
-                                    if let n = byID[id] {
-                                        Group {
-                                            if let i = tracks.firstIndex(where: { $0.note == n.id }) {
-                                                row(i, tracks, n, keys: keys)
-                                            } else {
-                                                waitingRow(n)
-                                            }
-                                        }
-                                        .swipeToTrash(t.t("trash.swipe")) { trash([n.id]) }     // 446
-                                        .id(n.id)
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 12)
-                        .animation(.easeOut(duration: 0.25), value: sections.flatMap(\.ids))     // 446：扔掉的那行收起
-                    }
-                    .onAppear { scrollBack(proxy) }
-                    .onChange(of: scrollTo) { _, _ in scrollBack(proxy) }
+                    playlist(tracks, byID, keys)
+                        .onAppear { scrollBack(proxy) }
+                        .onChange(of: scrollTo) { _, _ in scrollBack(proxy) }
                 }
             }
+        }
+    }
+
+    /// 一行的边距：行和行之间 8 点、左右 12（446 以前 LazyVStack 的样子）
+    private static let rowInsets = EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
+
+    /// 能选的那些，从上到下（458 连选按它算）
+    private var pickOrder: [UUID] { sections.flatMap(\.ids) }
+
+    /// 458：List（不是 ScrollView）：删法挂在它底下的 UICollectionView 上。卡片照旧：透明底、没分隔线、行距不变
+    private func playlist(_ tracks: [Track], _ byID: [UUID: Note], _ keys: [String]) -> some View {
+        List {
+            ForEach(sections, id: \.key) { day in
+                header(day, first: day.key == sections.first?.key, keys: keys)
+                ForEach(day.ids, id: \.self) { id in
+                    if let n = byID[id] {
+                        Group {
+                            if let i = tracks.firstIndex(where: { $0.note == n.id }) {
+                                row(i, tracks, n, keys: keys)
+                            } else {
+                                waitingRow(n)
+                            }
+                        }
+                        .deletableRow(n.id, pick: pick, order: { pickOrder }, insets: Self.rowInsets, title: t.t("trash.swipe"),
+                                      trash: { trash([n.id]) })
+                        .id(n.id)
+                    }
+                }
+            }
+            Color.clear.frame(height: pick.selecting ? 90 : 8)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 1)
+        .animation(.easeOut(duration: 0.25), value: sections.flatMap(\.ids))     // 446：扔掉的那行收起
+        .overlay(alignment: .bottom) {
+            if pick.selecting { DeleteBatchBar(pick: pick, trash: trash) }
         }
     }
 
     /// 428：挑一类。正在放的不停（它的队还是原来那类的）；这类上次停的那条滚到眼前
     private func choose(_ c: ListenCategory) {
         guard c != current else { return }
+        if pick.selecting { pick.end() }                         // 458：换一类，选的那些不带过去
         picked = c
         app.settings.listenCategory = c.id
         scrollTo = resumeNote(in: c)
@@ -190,7 +217,7 @@ struct PlaylistScreen: View {
         }
     }
 
-    /// 446：右滑扔（一行或一整组）。走 app 的废纸篓那一套（底下 5 秒撤销）；扔的是正在放的，接着放下一段
+    /// 446：右滑扔（一行或一整组）；458 起批量选一起扔也走这儿。走 app 的废纸篓那一套（底下 5 秒撤销）；扔的是正在放的，接着放下一段
     private func trash(_ ids: [UUID]) {
         let gone = notes.filter { ids.contains($0.id) }
         guard !gone.isEmpty else { return }
@@ -395,8 +422,9 @@ struct PlaylistScreen: View {
             }
         }
         .padding(.vertical, 4)
-        .swipeToTrash(t.t("trash.swipe"), compact: true) { trash(day.ids) }     // 446：整组一起扔
-        .padding(.top, 12)
+        // 446：整组一起扔；458 起同一套右划。组标题不进批量选（id nil）。上面多空 12 点，跟上一组隔开
+        .deletableRow(nil, pick: pick, insets: EdgeInsets(top: first ? 12 : 16, leading: 12, bottom: 4, trailing: 12),
+                      title: t.t("trash.swipe"), trash: { trash(day.ids) })
     }
 
     /// 427：一本书的小标题：书名 · 几段

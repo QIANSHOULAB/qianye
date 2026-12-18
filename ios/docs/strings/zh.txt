@@ -673,6 +673,7 @@ trans.why.pass	没拿到通行证
 trans.why.quota	额度花完了
 trash.days	还剩 %lld 天
 trash.deleteNow	现在就删
+trash.gone	扔了「%@」
 trash.putBack	放回
 trash.swipe	扔
 trash.title	废纸篓

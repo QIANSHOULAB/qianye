@@ -1,6 +1,7 @@
 // 448（Song 12-17「给我看的东西单独一个分类」）：汇报页（等你拍板 / 等你动手 / 只是汇报），和首页置顶那一行。
 // 账在 Store/CardDesk.swift；哪些便签算汇报在 YiyeKit 的 Report448.swift。以后改汇报页只读这几个文件。
 // 谁在用：ListScreen（置顶行）、YiyeApp（Route.report）。
+// 458：待办、汇报都是右划扔（DeletableList 那一套）；为这个，整页是 List 不是 ScrollView，长相照旧。
 import SwiftData
 import SwiftUI
 import YiyeKit
@@ -83,16 +84,16 @@ struct ReportScreen: View {
             }
 
             ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
-                        cardSection
-                        todoSection
-                        reportSection
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 24)
-                    .animation(.easeOut(duration: 0.25), value: todos.map(\.id))
+                List {
+                    cardSection
+                    todoSection
+                    reportSection
+                    Color.clear.frame(height: 20).reportRow()
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .environment(\.defaultMinListRowHeight, 1)
+                .animation(.easeOut(duration: 0.25), value: todos.map(\.id))
                 .onAppear { focus(proxy) }
                 .onChange(of: app.reportFocus) { _, _ in focus(proxy) }
             }
@@ -117,11 +118,11 @@ struct ReportScreen: View {
         let done = desk.book.answered.filter(\.delivered)
         head(t.t("report.decide")).id("card")
         if open.isEmpty && pending.isEmpty { empty(t.t("report.decide.none")) }
-        ForEach(open) { e in DecisionCard(entry: e) }
-        ForEach(pending) { e in AnsweredCard(entry: e) }
+        ForEach(open) { e in DecisionCard(entry: e).reportRow() }
+        ForEach(pending) { e in AnsweredCard(entry: e).reportRow() }
         if !done.isEmpty {
             fold(t.f("report.answered", done.count), open: $showAnswered)
-            if showAnswered { ForEach(done) { e in AnsweredCard(entry: e) } }
+            if showAnswered { ForEach(done) { e in AnsweredCard(entry: e).reportRow() } }
         }
     }
 
@@ -131,7 +132,7 @@ struct ReportScreen: View {
         if todos.isEmpty { empty(t.t("report.do.none")) }
         ForEach(todos) { n in
             row(n, at: n.createdAt, dot: false)
-                .swipeToTrash(t.t("trash.swipe")) { app.delete(n) }        // 原来的扔法：照旧寄 todo-done
+                .deletableRow(n.id, insets: ReportRow.insets, title: t.t("trash.swipe"), trash: { throwAway(n.id) })   // 照旧寄 todo-done
         }
     }
 
@@ -143,11 +144,21 @@ struct ReportScreen: View {
         let older = all.filter { ReportRule.isOlder(desk.date(of: $0), now: now) }
         head(t.t("report.read")).id("report")
         if all.isEmpty { empty(t.t("report.read.none")) }
-        ForEach(recent) { n in row(n, at: desk.date(of: n), dot: desk.isUnread(n)) }
+        ForEach(recent) { n in reportLine(n) }
         if !older.isEmpty {
             fold(t.f("report.older", older.count), open: $showOlder)
-            if showOlder { ForEach(older) { n in row(n, at: desk.date(of: n), dot: desk.isUnread(n)) } }
+            if showOlder { ForEach(older) { n in reportLine(n) } }
         }
+    }
+
+    /// 一条汇报：右划扔（458，跟便签一样进废纸篓、底下撤销）
+    private func reportLine(_ n: Note) -> some View {
+        row(n, at: desk.date(of: n), dot: desk.isUnread(n))
+            .deletableRow(n.id, insets: ReportRow.insets, title: t.t("trash.swipe"), trash: { throwAway(n.id) })
+    }
+
+    private func throwAway(_ id: UUID) {
+        if let n = app.note(id) { app.delete(n) }
     }
 
     // ---------------------------------------------------------------- 零件
@@ -158,10 +169,11 @@ struct ReportScreen: View {
             .padding(.leading, 4)
             .padding(.top, 16)
             .accessibilityAddTraits(.isHeader)
+            .reportRow()
     }
 
     private func empty(_ text: String) -> some View {
-        Text(text).font(.system(size: 14)).foregroundStyle(Color(Ink.text3)).padding(.leading, 4)
+        Text(text).font(.system(size: 14)).foregroundStyle(Color(Ink.text3)).padding(.leading, 4).reportRow()
     }
 
     private func fold(_ text: String, open: Binding<Bool>) -> some View {
@@ -178,6 +190,7 @@ struct ReportScreen: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .reportRow()
     }
 
     /// 一条便签：标题、发出的日期时间；没看过的带一个冷色小点
@@ -206,6 +219,19 @@ struct ReportScreen: View {
         .buttonStyle(.plain)
         .modifier(ReportCardBack())
         .accessibilityValue(dot ? "unread" : "")
+    }
+}
+
+/// 458：汇报页是 List：一行的边距照以前 LazyVStack（行距 8、左右 12），透明底、没分隔线
+enum ReportRow {
+    static let insets = EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
+}
+
+private extension View {
+    func reportRow() -> some View {
+        listRowInsets(ReportRow.insets)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 

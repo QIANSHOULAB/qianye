@@ -23,6 +23,7 @@ S = {
  "toast.deleted": ("删了「%@」", "Deleted “%@”"),
  "toast.undo": ("撤销", "Undo"),
  "trash.swipe": ("扔", "Trash"),
+ "trash.gone": ("扔了「%@」", "Trashed “%@”"),
  "trash.toast": ("「%@」进废纸篓了，3 天后化掉", "“%@” is in the trash. Gone in 3 days."),
  "trash.toastMany": ("扔了 %lld 条，3 天后化掉", "%lld notes in the trash. Gone in 3 days."),
  "trash.title": ("废纸篓", "Trash"),

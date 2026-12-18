@@ -11,6 +11,13 @@ import XCTest
 final class BotsTests: XCTestCase {
     private var app: XCUIApplication!
 
+    /// 458：ONE 删东西统一是右划扔：从三成处起手，慢慢往右拖屏幕宽的六成，停一下松手
+    private func swipeTrash(_ e: XCUIElement) {
+        let from = e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        let w = app.windows.firstMatch.frame.width
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: w * 0.6, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -98,11 +105,8 @@ final class BotsTests: XCTestCase {
         check(reach(memo), "B1-没有记忆", "资料页该列出「He likes tea」")
         shot("B1-资料页")
         for _ in 0..<3 where !memo.isHittable { app.swipeUp() }
-        memo.swipeLeft()
-        let forget = app.buttons["Forget"].firstMatch
-        check(forget.waitForExistence(timeout: 4), "B1-左滑没出忘掉", "左滑一条记忆该出「Forget」")
-        forget.tap()
-        check(memo.waitForNonExistence(timeout: 6), "B1-没删掉", "删掉的记忆还在")
+        swipeTrash(memo)                                                     // 458：右划扔
+        check(memo.waitForNonExistence(timeout: 6), "B1-没删掉", "右划扔掉的记忆还在")
 
         tap("bots.delete", "B1-删机器人")
         let yes = app.buttons["Fire"].firstMatch
@@ -221,10 +225,7 @@ final class BotsTests: XCTestCase {
         check(containing("周末不问").waitForExistence(timeout: 6), "336-没改上", "")
         let lesson = containing("一顿饭三十分钟内做完")
         for _ in 0..<3 where !lesson.isHittable { app.swipeUp() }
-        lesson.swipeLeft()
-        let del = app.buttons["删除"].firstMatch
-        check(del.waitForExistence(timeout: 4), "336-左滑没出删除", "")
-        del.tap()
+        swipeTrash(lesson)                                                   // 458：右划扔
         check(lesson.waitForNonExistence(timeout: 6), "336-没删掉", "")
     }
 
@@ -433,10 +434,9 @@ final class BotsTests: XCTestCase {
         let second = app.switches["bots.job.j0000002"].firstMatch
         check(reach(second), "252-没有第二条", "")
         for _ in 0..<3 where !second.isHittable { app.swipeUp() }
-        second.swipeLeft()
-        let delete = app.buttons["删除"].firstMatch
-        check(delete.waitForExistence(timeout: 4), "252-左滑没出删除", "")
-        delete.tap()
+        // 458：贴着屏幕底边（小白条那儿）起手的横拖系统会先扣住：先把它推到屏幕中间再划
+        for _ in 0..<2 where second.frame.maxY > app.windows.firstMatch.frame.height - 160 { app.swipeUp() }
+        swipeTrash(second)                                                   // 458：右划扔
         check(second.waitForNonExistence(timeout: 6), "252-删不掉定时活", "")
     }
 

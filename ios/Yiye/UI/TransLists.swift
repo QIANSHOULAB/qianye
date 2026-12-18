@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 import YiyeKit
 
-// 388 翻译 · 两张列表：翻过的（能搜、点开回到那次、左滑删），车间方言库（能看、改、删、自己加）。长相照废纸篓那页。
+// 388 翻译 · 两张列表：翻过的（能搜、点开回到那次、右划扔），车间方言库（能看、改、右划扔、自己加）。长相照废纸篓那页。
+// 458：删法换成 ONE 统一的那一套（DeletableList 的右划扔）；底下 5 秒撤销照旧是 TransDesk 给的。
 
 // ---------------------------------------------------------------- 翻过的
 struct TransHistoryPage: View {
@@ -28,10 +29,7 @@ struct TransHistoryPage: View {
                             .buttonStyle(.plain)
                             .listRowBackground(Color.clear)
                             .listRowSeparatorTint(Color(Ink.rule))
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) { d.remove(e) } label: { Label(t.t("trans.delete"), systemImage: "trash") }
-                                    .tint(.red)
-                            }
+                            .deletableRow(nil, restyle: false, title: t.t("trash.swipe"), trash: { d.remove(e) })
                             .accessibilityIdentifier("trans.entry")
                     }
                     .listStyle(.plain)
@@ -109,10 +107,7 @@ struct TransDialectPage: View {
                         .buttonStyle(.plain)
                         .listRowBackground(Color.clear)
                         .listRowSeparatorTint(Color(Ink.rule))
-                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            Button(role: .destructive) { d.removeWord(w) } label: { Label(t.t("trans.delete"), systemImage: "trash") }
-                                .tint(.red)
-                        }
+                        .deletableRow(nil, restyle: false, title: t.t("trash.swipe"), trash: { d.removeWord(w) })
                         .accessibilityIdentifier("trans.word")
                 }
                 .listStyle(.plain)

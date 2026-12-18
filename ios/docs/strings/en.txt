@@ -673,6 +673,7 @@ trans.why.pass	no pass yet
 trans.why.quota	out of credit
 trash.days	%lld days left
 trash.deleteNow	Delete now
+trash.gone	Trashed “%@”
 trash.putBack	Put back
 trash.swipe	Trash
 trash.title	Trash

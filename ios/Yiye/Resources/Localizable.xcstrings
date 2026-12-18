@@ -11340,6 +11340,23 @@
         }
       }
     },
+    "trash.gone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trashed “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扔了「%@」"
+          }
+        }
+      }
+    },
     "trash.putBack": {
       "extractionState": "manual",
       "localizations": {

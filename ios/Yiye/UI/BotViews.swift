@@ -1100,10 +1100,11 @@ private struct BotProfileView: View {
                 Section(t.t("bots.memory")) {
                     if let profile {
                         if profile.memory.isEmpty { Text(t.t("bots.noMemory")).foregroundStyle(Color(Ink.text3)) }
-                        ForEach(profile.memory, id: \.self) { memo in
+                        // 458：右划扔（DeletableList），5 秒内能撤销，过了才叫大管家忘掉
+                        ForEach(profile.memory.filter { !later.has(memoKey($0)) }, id: \.self) { memo in
                             MemoRow(memo: memo)
-                                .swipeActions(edge: .trailing) {
-                                    Button(t.t("bots.forget"), role: .destructive) { m.forget(id, memo) }
+                                .deletableRow(nil, restyle: false, title: t.t("trash.swipe")) {
+                                    later.trash(memoKey(memo), text: gone(memo.text), app: app) { m.forget(id, memo) }
                                 }
                         }
                     } else {
@@ -1147,14 +1148,14 @@ private struct BotProfileView: View {
         }
     }
 
-    /// 336：本事本。一条一行：那句话，底下小字「类别 · 月-日」；被顶掉的划掉变淡。左滑删，点开改。
+    /// 336：本事本。一条一行：那句话，底下小字「类别 · 月-日」；被顶掉的划掉变淡。右划扔（458），点开改。
     /// 头上一句「这行活：……」，脚下一行整理过 / 出处（有才写）
     @ViewBuilder private func skillsSection(_ profile: BotProfile?) -> some View {
         Section {
             if let profile {
                 let items = Skill336.sorted(profile.skills)
                 if items.isEmpty { Text(t.t("bots.noSkills")).font(.system(size: 14)).foregroundStyle(Color(Ink.text3)) }
-                ForEach(items) { item in
+                ForEach(items.filter { !later.has(skillKey($0)) }) { item in
                     Button {
                         editText = item.text
                         editing = item
@@ -1162,8 +1163,8 @@ private struct BotProfileView: View {
                         SkillRow(item: item, kind: t.t(Skill336.kindKey(item.kind)))
                     }
                     .buttonStyle(.plain)
-                    .swipeActions(edge: .trailing) {
-                        Button(t.t("note.delete"), role: .destructive) { m.deleteSkill(id, item) }
+                    .deletableRow(nil, restyle: false, title: t.t("trash.swipe")) {           // 458：右划扔，5 秒后才真删
+                        later.trash(skillKey(item), text: gone(item.text), app: app) { m.deleteSkill(id, item) }
                     }
                 }
             } else {
@@ -1182,12 +1183,12 @@ private struct BotProfileView: View {
         }
     }
 
-    /// 252：定时活，一条一行：什么时候、干什么，右边开关；左滑删。新增在聊天里跟它说
+    /// 252：定时活，一条一行：什么时候、干什么，右边开关；右划扔（458）。新增在聊天里跟它说
     @ViewBuilder private var jobsSection: some View {
         Section(t.t("bots.jobs")) {
             if let list = m.jobs[id] {
                 if list.isEmpty { Text(t.t("bots.noJobs")).font(.system(size: 14)).foregroundStyle(Color(Ink.text3)) }
-                ForEach(list) { j in
+                ForEach(list.filter { !later.has("job.\(id).\($0.id)") }) { j in
                     Toggle(isOn: Binding(get: { j.on }, set: { m.setJob(id, j.id, on: $0) })) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(j.when).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color(Ink.text))
@@ -1196,14 +1197,23 @@ private struct BotProfileView: View {
                     }
                     .tint(Color(Ink.accent))
                     .accessibilityIdentifier("bots.job.\(j.id)")
-                    .swipeActions(edge: .trailing) {
-                        Button(t.t("note.delete"), role: .destructive) { m.deleteJob(id, j.id) }
+                    .deletableRow(nil, restyle: false, title: t.t("trash.swipe")) {           // 458：右划扔，5 秒后才真删
+                        later.trash("job.\(id).\(j.id)", text: gone(j.title), app: app) { m.deleteJob(id, j.id) }
                     }
                 }
             } else {
                 Text(m.jobsError[id] ?? t.t("bots.loading")).foregroundStyle(Color(Ink.text3))
             }
         }
+    }
+
+    // ---- 458：记性、本事、定时活右划扔：先藏 5 秒（TrashLater），能撤销
+    private var later: TrashLater { TrashLater.shared }
+    private func memoKey(_ memo: BotMemo) -> String { "memo.\(id).\(memo.text)" }
+    private func skillKey(_ item: BotSkill) -> String { "skill.\(id).\(item.text)" }
+    private func gone(_ text: String) -> String {
+        let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.f("trash.gone", s.count > 16 ? String(s.prefix(16)) + "…" : s)
     }
 
     /// 他改过名字、说明、人设以后，晚到的资料不盖掉

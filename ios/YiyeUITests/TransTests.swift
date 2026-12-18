@@ -4,6 +4,13 @@ import XCTest
 final class TransTests: XCTestCase {
     private var app: XCUIApplication!
 
+    /// 458：ONE 删东西统一是右划扔：从三成处起手，慢慢往右拖屏幕宽的六成，停一下松手
+    private func swipeTrash(_ e: XCUIElement) {
+        let from = e.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        let w = app.windows.firstMatch.frame.width
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: w * 0.6, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -114,10 +121,8 @@ final class TransTests: XCTestCase {
         app.buttons["trans.word.save"].tap()
         let added = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "trans.word", "DWELL")).firstMatch
         check(added.waitForExistence(timeout: 4), "388-x-没加上", "加的那条不在库里")
-        added.swipeLeft()                                                                    // 左滑删：滑到底直接删，没到底点「Delete」
-        let del = app.buttons["Delete"].firstMatch
-        if del.waitForExistence(timeout: 1.5) { del.tap() }
-        check(added.waitForNonExistence(timeout: 4), "388-x-没删掉", "左滑删了还在")
+        swipeTrash(added)                                                                    // 458：右划扔
+        check(added.waitForNonExistence(timeout: 4), "388-x-没删掉", "右划扔了还在")
         app.buttons["trans.back"].firstMatch.tap()
 
         app.buttons["trans.history"].tap()

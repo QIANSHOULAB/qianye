@@ -9,7 +9,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.7.90"
+    MARKETING_VERSION: "0.7.91"
     CURRENT_PROJECT_VERSION: "79"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic

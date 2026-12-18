@@ -73,7 +73,7 @@ final class ListenStarsTests: XCTestCase {
 
         // 听完的那一行（昨天那篇）下面有小星星
         let row = app.buttons["star.row.1"]
-        for _ in 0..<4 where !(row.exists && row.isHittable) { app.scrollViews.firstMatch.swipeUp() }
+        for _ in 0..<4 where !(row.exists && row.isHittable) { app.collectionViews.firstMatch.swipeUp() }
         check(row.waitForExistence(timeout: 5), "225-13-听完的那篇没星", "听完的那一行下面应该有小星星")
         shot("225-列表小星星")
     }

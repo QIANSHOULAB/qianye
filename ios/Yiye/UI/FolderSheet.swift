@@ -3,6 +3,7 @@ import SwiftData
 import YiyeKit
 
 /// 文件夹：全部 + 自己建的；排序也在这儿（改的时间新→旧、旧→新、建的时间）
+/// 458：拆文件夹 = 右划扔（DeletableList 那一套，5 秒内能撤销）；为这个，这一页是 List 不是 ScrollView，长相照旧。长按菜单只剩「抄给电脑」
 struct FolderSheet: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -27,12 +28,12 @@ struct FolderSheet: View {
             .padding(.horizontal, 16)
             .frame(height: 52)
 
-            ScrollView {
-                VStack(spacing: 0) {
+            List {
+                Group {
                     row(name: t.t("list.all"), count: notes.filter { !CardDesk.shared.hidden($0) }.count, on: settings.folderID.isEmpty) {
                         settings.folderID = ""; dismiss()
                     }
-                    ForEach(folders.filter { !$0.isListenOnly }) { f in
+                    ForEach(folders.filter { !$0.isListenOnly && !TrashLater.shared.has("folder.\($0.id)") }) { f in
                         row(name: f.name, count: notes.filter { $0.folder?.id == f.id }.count, on: settings.folderID == f.id.uuidString) {
                             settings.folderID = f.id.uuidString; dismiss()
                         }
@@ -41,8 +42,8 @@ struct FolderSheet: View {
                             Toggle(isOn: Binding(get: { f.toDesk }, set: { setDesk(f, $0) })) {
                                 Label(t.t("folders.toDesk"), systemImage: "desktopcomputer")
                             }
-                            Button(role: .destructive) { remove(f) } label: { Label(t.t("folders.delete"), systemImage: "trash") }
                         }
+                        .deletableRow(nil, insets: EdgeInsets(), title: t.t("trash.swipe")) { throwAway(f) }     // 458
                     }
                     if adding {
                         HStack(spacing: 8) {
@@ -97,9 +98,15 @@ struct FolderSheet: View {
                         .buttonStyle(.plain)
                         .padding(.top, 20)
                     }
+                    Color.clear.frame(height: 24)
                 }
-                .padding(.bottom, 24)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 1)
         }
         .background(PaperBackground().ignoresSafeArea())
         .sheet(isPresented: $showTrash) { TrashSheet().presentationDetents([.medium, .large]) }
@@ -142,13 +149,22 @@ struct FolderSheet: View {
         adding = false
     }
 
-    private func remove(_ f: Folder) {
-        let name = f.name
-        for n in notes where n.folder?.id == f.id { n.folder = nil; app.changed(n) }
+    /// 458：右划扔一个文件夹：先藏 5 秒（底下能撤销），过了才真拆
+    private func throwAway(_ f: Folder) {
+        let id = f.id
+        TrashLater.shared.trash("folder.\(id)", text: app.lang.f("folders.deleted", f.name), app: app) { [app] in
+            guard let f = app.folder(id) else { return }
+            FolderSheet.remove(f, app: app)
+        }
+    }
+
+    /// 拆了：里面的笔记回到全部便签
+    static func remove(_ f: Folder, app: AppModel) {
+        let all = (try? app.context.fetch(FetchDescriptor<Note>())) ?? []
+        for n in all where !n.trashed && n.kind != "listen" && n.folder?.id == f.id { n.folder = nil; app.changed(n) }      // 跟以前一样只动首页那些
         if app.settings.folderID == f.id.uuidString { app.settings.folderID = "" }
         app.context.delete(f)
         try? app.context.save()
-        app.show(app.lang.f("folders.deleted", name))
     }
 }
 

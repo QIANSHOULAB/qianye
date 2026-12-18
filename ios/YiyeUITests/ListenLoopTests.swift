@@ -49,7 +49,7 @@ final class ListenLoopTests: XCTestCase {
 
     /// 列表滑到看得见这个控件（up：往上翻）
     private func reveal(_ e: XCUIElement, up: Bool) {
-        let list = app.scrollViews.firstMatch
+        let list = app.collectionViews.firstMatch
         for _ in 0..<5 {
             if e.exists && e.isHittable { return }
             if up { list.swipeDown() } else { list.swipeUp() }
