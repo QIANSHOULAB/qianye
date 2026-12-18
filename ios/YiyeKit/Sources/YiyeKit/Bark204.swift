@@ -11,6 +11,8 @@ public enum YiyeLink: Equatable, Sendable {
     case report
     case bot(id: String, msg: String? = nil)
     case group(id: String)
+    /// 463：认知化粪池，翻到那一串
+    case pool(thread: String?)
 
     public static let scheme = "yiye"
 
@@ -20,6 +22,9 @@ public enum YiyeLink: Equatable, Sendable {
         case "shutong":
             let id = parts.queryItems?.first { $0.name == "id" }?.value ?? ""
             return .shutong(id: id.isEmpty ? nil : id)
+        case "pool":                                                           // 463
+            let t = parts.queryItems?.first { $0.name == "thread" }?.value ?? ""
+            return .pool(thread: t.isEmpty ? nil : t)
         case "todo":
             return .todo
         case "report":

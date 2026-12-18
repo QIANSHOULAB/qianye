@@ -387,6 +387,61 @@ paper.green	Sage
 paper.pink	Blush
 paper.white	White
 paper.yellow	Cream
+pool.all	All %lld
+pool.ask.more	Follow up
+pool.ask.new	Ask anything. It goes and reads.
+pool.asked	Asked
+pool.back	Back
+pool.book.askHere	Questions now start from this book.
+pool.book.bad	Added, can’t read
+pool.book.mapped	On the PC · mapped, %lld chapters
+pool.book.mapping	On the PC · mapping
+pool.book.none	Not added
+pool.book.ok	On the PC
+pool.book.put	Drop it in %@ on your PC. EPUB works best.
+pool.book.putSomewhere	Drop it in the books folder on your PC. EPUB works best.
+pool.counts	%1$lld books · %2$lld on the PC · %3$lld tools
+pool.fights	Tool fights
+pool.layerCount	%1$lld books · %2$lld tools
+pool.leave	Clear
+pool.less	Less
+pool.line.deskOff	PC is off. Sends when it’s on.
+pool.line.done	Answered %@
+pool.line.failed	Didn’t make it
+pool.line.failedWhy	Didn’t make it: %@
+pool.line.held	The handheld is holding it for your PC
+pool.line.next	Up next
+pool.line.noPair	Not paired yet. Sends once you pair.
+pool.line.old	Butler isn’t updated yet. Holding your question.
+pool.line.queued	In line, %lld ahead
+pool.line.reading	Reading
+pool.line.unsent	Not delivered yet
+pool.miss	Wanted %@ — not on the PC
+pool.notice.done	Done reading.
+pool.notice.failed	That one didn’t make it
+pool.retry	Ask again
+pool.save	Save to 思想排泄物
+pool.saved	Saved
+pool.send	Ask
+pool.shelf.asking	Fetching the shelf from your PC…
+pool.shelf.noPair	Not paired with a butler yet. The shelf lives on your PC.
+pool.shelf.none	No shelf yet. Open this once while your PC is on. You can still ask — questions wait.
+pool.shelf.old	Your PC’s butler doesn’t have this yet. It’ll show up once it does.
+pool.standing	Asking here
+pool.strata	The shelf
+pool.subtitle	Everything you’ve read sinks here. Ask, and it gets dredged back up.
+pool.title	Mind Sump
+pool.toast.done	Something surfaced from the sump
+pool.toast.look	Look
+pool.tool.checked	Checked against the book
+pool.tool.demo	Example
+pool.tool.fights	Fights with
+pool.tool.note	Grain of salt
+pool.tool.walk	How it goes
+pool.tool.watch	Look at
+pool.tool.when	When to pull it out
+pool.trail	Read %lld chapters
+pool.trashed	Thread trashed
 relay.back	Sent back to %@
 relay.done	%@ is done
 relay.from	From %@

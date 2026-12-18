@@ -139,6 +139,8 @@ public struct MailEnvelope: Equatable, Sendable {
     public var delivery: ButlerDelivery?
     /// kind2=config 的送来（130）：大管家递的备用信箱配置
     public var config: FbConfigLetter?
+    /// 463：认知化粪池的请求（字段跟 ButlerRequest 撞名，单独一种，见 Pool463.swift）
+    public var pool: PoolAsk?
     public var files: [String: Data]
 
     public init(kind: MailKind, id: String, at: String, request: ButlerRequest? = nil, result: ButlerResult? = nil,
@@ -149,6 +151,13 @@ public struct MailEnvelope: Equatable, Sendable {
 
     public static func request(_ r: ButlerRequest, files: [String: Data] = [:]) -> MailEnvelope {
         MailEnvelope(kind: .request, id: r.id, at: r.at, request: r, files: files)
+    }
+
+    /// 463：认知化粪池的请求
+    public static func pool(_ p: PoolAsk) -> MailEnvelope {
+        var e = MailEnvelope(kind: .request, id: p.id, at: p.at)
+        e.pool = p
+        return e
     }
 
     public static func result(_ r: ButlerResult) -> MailEnvelope {
@@ -189,6 +198,7 @@ public struct MailEnvelope: Equatable, Sendable {
         let v = MailEnvelope.version
         switch kind {
         case .request:
+            if let p = pool { return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: p, files: f)) }
             guard let r = request else { throw MailError.badLetter("request 没有 data") }
             return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: r, files: f))
         case .result:
@@ -218,6 +228,10 @@ public struct MailEnvelope: Equatable, Sendable {
         do {
             switch head.kind {
             case .request:
+                if let w = try? d.decode(Wire<PoolAsk>.self, from: data), w.data.ask == Pool.ask {      // 463
+                    env.pool = w.data; env.files = w.files ?? [:]
+                    return env
+                }
                 let w = try d.decode(Wire<ButlerRequest>.self, from: data)
                 env.request = w.data; env.files = w.files ?? [:]
             case .result:
@@ -392,6 +406,10 @@ public enum MailAction: Equatable, Sendable {
     case replyReceipt(ButlerResult)
     /// 回话办完了（461，kind=reply-done）：回执 reply-ok
     case replyDone(ButlerDelivery)
+    /// 认知化粪池的回信（463，stage = pool）：书架、回执、撤回；老大管家不认识 ask=pool 时按在等的请求认
+    case poolReply(ButlerResult)
+    /// 认知化粪池送来的进展、回答（463，kind = pool）：回执 pool-ok
+    case poolLetter(ButlerDelivery)
     /// 送来的听力稿 / 配好的音
     case deliver(ButlerDelivery, audio: Data?)
     /// 送来的录音信里没带、本地也没有：先别 ack，下回再拿
@@ -405,7 +423,7 @@ public enum MailAction: Equatable, Sendable {
                               looks: Set<String> = [], keeps: Set<String> = [], articles: Set<String> = [], doves: Set<String> = [],
                               shutongs: Set<String> = [], talks: Set<String> = [], votes: Set<String> = [], bots: Set<String> = [],
                               libraries: Set<String> = [], trans: Set<String> = [], books: Set<String> = [],
-                              localAudio: (String) -> Data? = { _ in nil }) -> MailAction {
+                              pools: Set<String> = [], localAudio: (String) -> Data? = { _ in nil }) -> MailAction {
         switch env.kind {
         case .result:
             guard let r = env.result else { return .drop("result 没有 data") }
@@ -420,6 +438,7 @@ public enum MailAction: Equatable, Sendable {
             if r.stage == "confirm" { return .confirmReply(r) }
             if r.stage == "card" { return .cardReply(r) }
             if r.stage == "reply" { return .replyReceipt(r) }
+            if r.stage == Pool.ask || pools.contains(r.id) || pools.contains(r.re ?? "") { return .poolReply(r) }   // 463
             // 427：简写资料按 stage 认；大管家自己推的进度没有请求 id，也认 stage
             if r.stage == "book" || books.contains(r.id) { return .book(r) }
             // 388：翻译页按 stage 认；「收到」那封、老大管家不认识这个 ask 时按在等的请求认
@@ -454,6 +473,7 @@ public enum MailAction: Equatable, Sendable {
             if d.kind == Board.kind { return .board(d) }                              // 234：看板
             if CardBook.isCardLetter(d.kind) { return .card(d) }                      // 448：答题卡
             if d.kind == ReplyText.kindDone { return .replyDone(d) }                  // 461：回话办完了
+            if d.kind == Pool.ask { return .poolLetter(d) }                           // 463：认知化粪池的进展、回答
             if d.kind == BotPost.kind { return .botPost(d, images: picked(d.images, from: env.files)) }   // 252：机器人的定时活
             guard let a = d.audio else { return .deliver(d, audio: nil) }
             if let data = env.files[a] ?? localAudio(a) { return .deliver(d, audio: data) }

@@ -136,6 +136,8 @@ public struct ButlerResult: Codable, Equatable, Sendable {
     public var key: String?
     /// 回话的回执（461，stage = reply）：哪一回
     public var rid: String?
+    /// 认知化粪池（463，stage = pool）：书架、提问的回执、撤回。见 Pool463.swift
+    public var pool: PoolReply?
     public init(v: Int = 1, id: String, note: String, ok: Bool, text: String?, changes: String?, error: String?, model: String? = nil, at: String? = nil,
                 audio: String? = nil, timing: [String: Double]? = nil, host: String? = nil, heard: String? = nil,
                 stage: String? = nil, title: String? = nil, re: String? = nil, file: String? = nil, why: String? = nil, shutong: ShutongReply? = nil) {
@@ -146,7 +148,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         self.shutong = shutong
     }
 
-    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page, book, card, key, rid }
+    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page, book, card, key, rid, pool }
 
     /// 新加的几个字段读不懂就当没有（timing 里混了不是数的，整封信不能因为它作废）
     public init(from decoder: Decoder) throws {
@@ -188,6 +190,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         card = try? c.decodeIfPresent(String.self, forKey: .card)
         key = try? c.decodeIfPresent(String.self, forKey: .key)
         rid = try? c.decodeIfPresent(String.self, forKey: .rid)
+        pool = try? c.decodeIfPresent(PoolReply.self, forKey: .pool)
     }
 }
 

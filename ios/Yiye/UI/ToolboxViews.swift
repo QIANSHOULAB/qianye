@@ -4,7 +4,7 @@ import YiyeKit
 /// 工具箱（105，Song 11-24）：顶栏只留便签的按钮（话筒、相机、+），不是便签的功能全收进这个箱子。
 /// 以后新的非便签功能往 `Tool` 里加一格就行。157（Song 11-25 21:19）：听力、小书童常用，挪到顶栏上，箱子里不再放
 enum Tool: CaseIterable, Identifiable {
-    case companion, deep, dove, remote, settings, trans, book
+    case companion, deep, dove, remote, settings, trans, book, pool
     var id: Self { self }
 
     var symbol: String {
@@ -16,6 +16,7 @@ enum Tool: CaseIterable, Identifiable {
         case .settings: return "gearshape"
         case .trans: return "character.bubble"
         case .book: return "books.vertical"
+        case .pool: return "water.waves"
         }
     }
 
@@ -28,6 +29,7 @@ enum Tool: CaseIterable, Identifiable {
         case .settings: return "settings.title"
         case .trans: return "tools.trans"
         case .book: return "tools.book"
+        case .pool: return "pool.title"
         }
     }
 }

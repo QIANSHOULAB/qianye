@@ -197,6 +197,11 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     /// kind=reply-done（461，v3.42）：哪一回回话、todo / board
     public var rid: String?
     public var src: String?
+    /// kind=pool（463，v3.43）：哪一串、reading / done / failed、翻了哪几章、想翻没原文的书（rid、note、title、text、bark、at 用上面那几个）
+    public var thread: String?
+    public var state: String?
+    public var trail: [PoolTrail]?
+    public var miss: [String]?
     public init(v: Int = Butler.version, id: String, kind: String = "listen", title: String? = nil, text: String,
                 audio: String?, marks: [ListenMark]?, folder: String? = nil, at: String? = nil, note: String? = nil, request: String? = nil,
                 voice: ListenVoice? = nil, trans: ListenTrans? = nil) {

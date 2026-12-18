@@ -170,6 +170,15 @@ extension AppModel {
         var covered = DoveModel.shared.open || RemoteModel.shared.open || listening != nil
         DoveModel.shared.open = false
         RemoteModel.shared.open = false
+        if case .pool = link {                                 // 463：认知化粪池是另一张整页：别的整页先收
+            if BotsModel.shared.open || TransDesk.shared.open || BookDesk.shared.open { covered = true }
+            BotsModel.shared.open = false
+            TransDesk.shared.open = false
+            BookDesk.shared.open = false
+        } else if PoolDesk.shared.open {
+            PoolDesk.shared.open = false
+            covered = true
+        }
         listening = nil                                        // 声音照放
         let bots = BotsModel.shared
         // 357：小书童、机器人、群都在同一张整页里（合伙人那摞页），换去哪一页直接换路径，不用收了再开；只有去待办才要收这张
@@ -200,6 +209,8 @@ extension AppModel {
                 bots.openFromLink(id, msg: msg)                     // 252：滚到那一句（定时活的第一条）
             case .group(let id):
                 bots.openFromLink(id)
+            case .pool(let thread):
+                PoolDesk.shared.show(thread: thread)                // 463：翻到那一串（答案还在路上，到了就出来）
             }
         }
     }

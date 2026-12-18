@@ -1,3 +1,4 @@
+0.7.94：工具箱多了一格「认知化粪池」：你读过的书按类一层一层沉着，点一把思考工具看它怎么用；在里面问一句，电脑去翻原文慢慢想，答完叫你，好的回答一点存进思想排泄物。 Mind Sump: your shelf of books and thinking tools, layer by layer. Ask anything, your PC reads the actual chapters, and pings you when it’s done.
 0.7.93：汇报页里的便签能直接回话了：项目待办和汇报看板下面接着打字或说话，离开就寄给大管家，回过的打「已回」、沉到底下。Reply right under a to-do or report: type or talk, it goes to your butler when you leave, and answered ones sink to the bottom.
 0.7.92：「简写资料」做好的段也能点了：点哪段重写哪段，可以点几段，按钮上写着是第几段。Books: tap any finished part to rewrite just that one.
 0.7.91：删东西全 App 一个手法了，就是便签那套：往右划扔，过了一半松手就走，底下 5 秒能撤销；长按一条进批量选，手指不抬往下划一溜全选上，选好了底下一起扔。听力换成了这套（上一版另写的那个划不太动），组的小标题往右划整组扔；汇报页的待办和汇报、翻译的记录和方言库、合伙人的记性、本事、定时活、文件夹，原来左滑或长按菜单删的，也都改成往右划扔。 One way to delete everywhere: swipe right to trash, long-press and drag to pick many, trash them together.

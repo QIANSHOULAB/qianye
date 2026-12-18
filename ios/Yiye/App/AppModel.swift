@@ -127,6 +127,7 @@ final class AppModel {
             CardDesk.shared.baseline(allNotes())            // 448：头一回开，已有的汇报当看过了
         }
         ReplyDesk.shared.start(self, notes: demo == nil ? allNotes() : [])     // 461 汇报便签下面回话
+        PoolDesk.shared.start(self)                                            // 463 认知化粪池：书架、问过的
         AudioPlayback.shared.loop = settings.listenLoop
         AudioPlayback.shared.onHeard = { [weak self] id in self?.heard(id) }
         butler.start()

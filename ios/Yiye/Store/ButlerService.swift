@@ -77,6 +77,7 @@ final class ButlerService {
         BoardDesk.shared.service = self                     // 234：看板的回执靠信箱寄
         CardDesk.shared.service = self                      // 448：答题卡的回执、答案靠信箱寄
         ReplyDesk.shared.service = self                     // 461：汇报便签下面的回话靠信箱寄
+        PoolDesk.shared.service = self                      // 463：认知化粪池的问、书架靠信箱寄
         backup.service = self
         backup.resume()
         guard timer == nil else { return }
@@ -92,6 +93,7 @@ final class ButlerService {
                 TodoDesk.shared.flush()                     // 162：没寄出去的 todo-done / todo-undo
                 CardDesk.shared.flush()                     // 448：点了还没送到的答案
                 ReplyDesk.shared.flush()                    // 461：没收到回执的回话
+                PoolDesk.shared.flush()                     // 463：没收到回执的一问
             }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -240,7 +242,7 @@ final class ButlerService {
             MailAction.decide(env, waiting: waiting, dubbing: dubbing, words: words.requestIDs, looks: looks, keeps: Set(keepWait.keys), articles: Set(articles.keys), doves: doves,
                               shutongs: shutongs.union(ShutongModel.shared.waitingIDs), talks: talks, votes: votes.requestIDs,
                               bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs,
-                              trans: TransDesk.shared.waitingIDs, books: BookDesk.shared.waitingIDs)
+                              trans: TransDesk.shared.waitingIDs, books: BookDesk.shared.waitingIDs, pools: PoolDesk.shared.waitingIDs)
         }
         // 287：机器人、小书童、灵感库、送来的这些先认，用不着翻便签；认不出（便签的回信）才把全部便签翻一遍。
         // 以前每来一封都在主线程上把几百条便签整个取出来、一条条拆状态，机器人回一句也翻
@@ -327,6 +329,13 @@ final class ButlerService {
         case .replyDone(let d):                             // 461：大管家办完回的一句；回执 reply-ok
             ReplyDesk.shared.done(d)
             sendReplyOK(of: d.id)
+            return true
+        case .poolReply(let r):                             // 463：书架、一问的回执、撤回
+            PoolDesk.shared.answer(r)
+            return true
+        case .poolLetter(let d):                            // 463：在翻、答完、没答成；回执 pool-ok
+            PoolDesk.shared.letter(d)
+            sendPoolOK(of: d.id)
             return true
         case .fbConfig(let c):                              // 130：备用信箱的配置：存钥匙串，回「收到」
             backup.adopt(c.config, box: pairing?.box)
@@ -631,7 +640,7 @@ final class ButlerService {
         let was = deskOn
         if machines != pcs { machines = pcs }
         deskOn = pcs.contains("desk")
-        if deskOn && !was { keepFlush() }
+        if deskOn && !was { keepFlush(); PoolDesk.shared.deskOnline() }     // 463：攒着的问也寄出去
     }
 
     /// 该抄给电脑的寄出去。force：马上寄的（刚离开写字页）；all：退后台前，全部马上寄。
@@ -778,6 +787,25 @@ final class ButlerService {
         } catch {
             return false
         }
+    }
+
+    /// 463：认知化粪池的一封（书架、一问、撤回）。只走信箱；电脑不在，信箱 20 秒后转给掌机（掌机替电脑收着或回 desk-only）
+    func sendPool(_ p: PoolAsk) async -> LookSent {
+        if mail == nil { connectMail() }
+        guard let mail, app?.demo == nil else { return .noPair }
+        do {
+            let sent = try await mail.send(.pool(p), timeout: 20)
+            return .sent(sent.pc)
+        } catch {
+            return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)
+        }
+    }
+
+    /// 463：答完 / 没答成那封收到了
+    private func sendPoolOK(of letter: String) {
+        guard let mail else { return }
+        let req = ButlerRequest.poolOK(id: UUID().uuidString, of: letter, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        Task { _ = try? await mail.send(.request(req), timeout: 20) }
     }
 
     /// 461：「办完了」那封收到了的回执
