@@ -402,6 +402,10 @@ pool.book.put	Drop it in %@ on your PC. EPUB works best.
 pool.book.putSomewhere	Drop it in the books folder on your PC. EPUB works best.
 pool.counts	%1$lld books · %2$lld on the PC · %3$lld tools
 pool.fights	Tool fights
+pool.grade.loose	Loose · 50
+pool.grade.mid	Medium · 70
+pool.grade.strict	Strict · 85
+pool.grade.title	Below this confidence, the label gets a ?
 pool.layerCount	%1$lld books · %2$lld tools
 pool.leave	Clear
 pool.less	Less
@@ -412,13 +416,16 @@ pool.line.failedWhy	Didn’t make it: %@
 pool.line.held	The handheld is holding it for your PC
 pool.line.next	Up next
 pool.line.noPair	Not paired yet. Sends once you pair.
+pool.line.noted	Noted
 pool.line.old	Butler isn’t updated yet. Holding your question.
 pool.line.queued	In line, %lld ahead
 pool.line.reading	Reading
 pool.line.unsent	Not delivered yet
 pool.miss	Wanted %@ — not on the PC
+pool.more	More
 pool.notice.done	Done reading.
 pool.notice.failed	That one didn’t make it
+pool.rate	Rate
 pool.retry	Ask again
 pool.save	Save to 思想排泄物
 pool.saved	Saved
@@ -428,8 +435,20 @@ pool.shelf.noPair	Not paired with a butler yet. The shelf lives on your PC.
 pool.shelf.none	No shelf yet. Open this once while your PC is on. You can still ask — questions wait.
 pool.shelf.old	Your PC’s butler doesn’t have this yet. It’ll show up once it does.
 pool.standing	Asking here
+pool.stars	%lld stars
+pool.stats	This month: filed %1$lld · you moved %2$lld · it fought back %3$lld, you folded %4$lld
+pool.stats.clean	This month: filed %lld, you moved none
 pool.strata	The shelf
 pool.subtitle	Everything you’ve read sinks here. Ask, and it gets dredged back up.
+pool.tag	Filed under · %@
+pool.tag.a11y	Category: %@. Tap to change
+pool.tag.mine	My call
+pool.tag.none	Nowhere
+pool.tag.old	Butler isn't updated yet
+pool.tag.pick	Move to
+pool.tag.waiting	Thinking it over
+pool.tag.why	Its reason: %@
+pool.tag.yours	You're right
 pool.title	Mind Sump
 pool.toast.done	Something surfaced from the sump
 pool.toast.look	Look

@@ -6767,6 +6767,74 @@
         }
       }
     },
+    "pool.grade.loose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loose · 50"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松 · 50"
+          }
+        }
+      }
+    },
+    "pool.grade.mid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium · 70"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中 · 70"
+          }
+        }
+      }
+    },
+    "pool.grade.strict": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strict · 85"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "严 · 85"
+          }
+        }
+      }
+    },
+    "pool.grade.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below this confidence, the label gets a ?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把握低于这条线，小字打问号"
+          }
+        }
+      }
+    },
     "pool.layerCount": {
       "extractionState": "manual",
       "localizations": {
@@ -6937,6 +7005,23 @@
         }
       }
     },
+    "pool.line.noted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记下了"
+          }
+        }
+      }
+    },
     "pool.line.old": {
       "extractionState": "manual",
       "localizations": {
@@ -7022,6 +7107,23 @@
         }
       }
     },
+    "pool.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
+          }
+        }
+      }
+    },
     "pool.notice.done": {
       "extractionState": "manual",
       "localizations": {
@@ -7052,6 +7154,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "这一问没答成"
+          }
+        }
+      }
+    },
+    "pool.rate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打分"
           }
         }
       }
@@ -7209,6 +7328,57 @@
         }
       }
     },
+    "pool.stars": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld stars"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 星"
+          }
+        }
+      }
+    },
+    "pool.stats": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month: filed %1$lld · you moved %2$lld · it fought back %3$lld, you folded %4$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个月判了 %1$lld 问 · 你改 %2$lld 回 · 它顶回去 %3$lld 回，你认了 %4$lld 回"
+          }
+        }
+      }
+    },
+    "pool.stats.clean": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month: filed %lld, you moved none"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个月判了 %lld 问，你一回没改"
+          }
+        }
+      }
+    },
     "pool.strata": {
       "extractionState": "manual",
       "localizations": {
@@ -7239,6 +7409,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "读过的书都沉在这儿。问一句，捞上来用。"
+          }
+        }
+      }
+    },
+    "pool.tag": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filed under · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "归到 · %@"
+          }
+        }
+      }
+    },
+    "pool.tag.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category: %@. Tap to change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类别：%@。点一下改"
+          }
+        }
+      }
+    },
+    "pool.tag.mine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My call"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按我的"
+          }
+        }
+      }
+    },
+    "pool.tag.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nowhere"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "哪类都不沾"
+          }
+        }
+      }
+    },
+    "pool.tag.old": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Butler isn't updated yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大管家那头还没装好"
+          }
+        }
+      }
+    },
+    "pool.tag.pick": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改到"
+          }
+        }
+      }
+    },
+    "pool.tag.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking it over"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它在想服不服"
+          }
+        }
+      }
+    },
+    "pool.tag.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its reason: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的理由：%@"
+          }
+        }
+      }
+    },
+    "pool.tag.yours": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你说得对"
           }
         }
       }

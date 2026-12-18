@@ -402,6 +402,10 @@ pool.book.put	往电脑上 %@ 一丢就行，EPUB 最省事。
 pool.book.putSomewhere	丢进电脑上放书的文件夹就行，EPUB 最省事。
 pool.counts	%1$lld 本书 · 原文到位 %2$lld 本 · %3$lld 把工具
 pool.fights	工具互殴
+pool.grade.loose	松 · 50
+pool.grade.mid	中 · 70
+pool.grade.strict	严 · 85
+pool.grade.title	把握低于这条线，小字打问号
 pool.layerCount	%1$lld 本 · %2$lld 把
 pool.leave	不站这儿了
 pool.less	收起
@@ -412,13 +416,16 @@ pool.line.failedWhy	没答成：%@
 pool.line.held	掌机替电脑收着
 pool.line.next	排上了，下一个就是它
 pool.line.noPair	还没配大管家，配好了就送
+pool.line.noted	记下了
 pool.line.old	大管家那头还没装好，问题先攒着
 pool.line.queued	排着，前面还有 %lld 问
 pool.line.reading	在翻书
 pool.line.unsent	还没送到
 pool.miss	想翻 %@，电脑上没有原文
+pool.more	更多
 pool.notice.done	翻完了
 pool.notice.failed	这一问没答成
+pool.rate	打分
 pool.retry	再问一次
 pool.save	存进思想排泄物
 pool.saved	已存
@@ -428,8 +435,20 @@ pool.shelf.noPair	还没配大管家。书架住在电脑上，配好了才搬�
 pool.shelf.none	书架还没到：电脑开着的时候进来一次就有。这会儿照样能问，问题先攒着。
 pool.shelf.old	电脑上的大管家还没装上这一块，装好了进来就有。
 pool.standing	在这层问
+pool.stars	%lld 星
+pool.stats	这个月判了 %1$lld 问 · 你改 %2$lld 回 · 它顶回去 %3$lld 回，你认了 %4$lld 回
+pool.stats.clean	这个月判了 %lld 问，你一回没改
 pool.strata	书架
 pool.subtitle	读过的书都沉在这儿。问一句，捞上来用。
+pool.tag	归到 · %@
+pool.tag.a11y	类别：%@。点一下改
+pool.tag.mine	按我的
+pool.tag.none	哪类都不沾
+pool.tag.old	大管家那头还没装好
+pool.tag.pick	改到
+pool.tag.waiting	它在想服不服
+pool.tag.why	它的理由：%@
+pool.tag.yours	你说得对
 pool.title	认知化粪池
 pool.toast.done	化粪池里捞上来一问
 pool.toast.look	看看

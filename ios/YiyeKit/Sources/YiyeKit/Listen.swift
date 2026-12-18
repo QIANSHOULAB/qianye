@@ -202,6 +202,14 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     public var state: String?
     public var trail: [PoolTrail]?
     public var miss: [String]?
+    /// kind=pool（467，v3.44）：done 带大脑判的类别、把握、理由；state = recat 带 verdict（took / push）和此刻该显示的 cat；
+    /// state = noted 带 about（被夸 / 被嫌那一问的 rid）、kind3（like / dislike / dispute / recat），last = true 是这一问的最后一封
+    public var cat: String?
+    public var sure: Int?
+    public var catwhy: String?
+    public var verdict: String?
+    public var about: String?
+    public var kind3: String?
     public init(v: Int = Butler.version, id: String, kind: String = "listen", title: String? = nil, text: String,
                 audio: String?, marks: [ListenMark]?, folder: String? = nil, at: String? = nil, note: String? = nil, request: String? = nil,
                 voice: ListenVoice? = nil, trans: ListenTrans? = nil) {

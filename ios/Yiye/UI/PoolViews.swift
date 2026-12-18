@@ -6,6 +6,7 @@ import YiyeKit
 // 摆法是「地层」：一类一层，越往下越深；每层一排书脊（原文在 = 实心，还没放 = 虚线，读不了 = 暗的带叹号；顶上小点 = 章节地图画好了），
 // 下面是这一层的思考工具（点开看四样），最底下一层是「工具互殴」。整页固定暗色冷调，不跟整体配色走。
 // 状态在 Store/PoolDesk.swift，规则在 YiyeKit Pool463.swift。删一串用 DeletableList 的右划（所以书架那页是 List）。
+// 467 的小字、星、「记下了」、统计、右上角「…」在 UI/PoolTaste.swift，这里只接线。
 
 /// 这一页的几处开关
 enum PoolLook {
@@ -84,7 +85,8 @@ private struct PoolHome: View {
         let d = PoolDesk.shared
         // @Observable 的东西在这一页的 body 里先读，再往下传进 List 的格子（格子自己读不一定刷新）
         let shelf = d.shelf
-        let threads = d.log.threads.filter { !d.hidden($0.id) }
+        let threads = d.log.threads(in: d.cat).filter { !d.hidden($0.id) }      // 467：站在一类，只露归到这一类的
+        let stats = d.stats
         let shown = all ? threads : Array(threads.prefix(PoolLook.recent))
         let cat = d.cat, book = d.book
         let paired = d.paired, deskOn = d.deskOn
@@ -92,6 +94,7 @@ private struct PoolHome: View {
         let more: String? = threads.count > PoolLook.recent ? (all ? t.t("pool.less") : t.f("pool.all", threads.count)) : nil
         VStack(spacing: 0) {
             PoolTopBar(title: nil) { d.open = false }
+                .overlay(alignment: .trailing) { PoolGradeMenu().padding(.trailing, 14) }
             List {
                 PoolHeader(shelf: shelf, ask: ask, paired: paired, deskOn: deskOn)
                     .plainRow(top: 4, bottom: 18)
@@ -119,6 +122,9 @@ private struct PoolHome: View {
                         PoolFights(shelf: shelf, tool: { tool = PoolToolPick(id: $0) })
                             .plainRow(top: 22, bottom: 24)
                     }
+                }
+                if let stats, stats.judged > 0 {
+                    PoolStatsLine(stats: stats).plainRow(top: 4, bottom: 24)
                 }
             }
             .listStyle(.plain)
@@ -724,6 +730,7 @@ struct PoolThreadScreen: View {
         let thread = d.log.thread(threadID)
         let paired = d.paired, deskOn = d.deskOn
         let shelf = d.shelf
+        let grade = d.grade
         let saved: [String: Bool] = Dictionary(uniqueKeysWithValues: (thread?.turns ?? []).map { ($0.rid, d.savedNote($0) != nil) })
         VStack(spacing: 0) {
             PoolTopBar(title: thread?.name, back: true) { d.path = [] }
@@ -733,6 +740,7 @@ struct PoolThreadScreen: View {
                         ForEach(thread?.turns ?? []) { turn in
                             PoolTurnView(turn: turn, line: PoolText.line(PoolLog.line(turn, paired: paired, deskOn: deskOn), t),
                                          place: PoolText.stand(cat: turn.cat, book: turn.book, shelf: shelf),
+                                         tag: turn.tag(grade: grade), shelf: shelf,
                                          saved: saved[turn.rid] ?? false,
                                          trailOpen: trailOpen.contains(turn.rid),
                                          toggleTrail: {
@@ -766,6 +774,8 @@ private struct PoolTurnView: View {
     let turn: PoolTurn
     let line: String
     let place: String?
+    let tag: PoolTag?
+    let shelf: PoolShelf?
     let saved: Bool
     let trailOpen: Bool
     let toggleTrail: () -> Void
@@ -791,7 +801,12 @@ private struct PoolTurnView: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            if turn.phase != .done {
+            if let ack = turn.ack, !ack.isEmpty {
+                PoolAck(text: ack)
+            }
+            if turn.phase == .noted {
+                EmptyView()
+            } else if turn.phase != .done {
                 HStack(spacing: 6) {
                     if turn.phase == .reading || turn.phase == .queued {
                         ProgressView().controlSize(.mini).tint(PoolInk.text3)
@@ -808,8 +823,12 @@ private struct PoolTurnView: View {
                         .accessibilityIdentifier("pool.retry")
                 }
             } else {
+                if let tag {
+                    PoolTagLine(turn: turn, tag: tag, shelf: shelf)
+                }
                 PoolAnswerText(text: turn.text ?? "")
                     .accessibilityIdentifier("pool.answer")
+                PoolStars(turn: turn)
                 if PoolLook.showTrail {
                     trail(t)
                 }
@@ -1040,6 +1059,7 @@ enum PoolText {
         case .reading(let note): return note.isEmpty ? t.t("pool.line.reading") : note
         case .done(let at): return t.f("pool.line.done", clock(at)).trimmingCharacters(in: .whitespaces)
         case .failed(let why): return why.isEmpty ? t.t("pool.line.failed") : t.f("pool.line.failedWhy", why)
+        case .noted(let note): return note.isEmpty ? t.t("pool.line.noted") : note
         }
     }
 

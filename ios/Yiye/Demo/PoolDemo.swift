@@ -122,11 +122,21 @@ enum PoolDemo {
         var d = ButlerDelivery(id: "l1", kind: Pool.ask, title: zh ? "日报是给谁看的" : "Who the report is for",
                                text: zh ? answerZh : answerEn, audio: nil, marks: nil, at: iso(150))
         d.rid = "r1"; d.thread = "t1"; d.state = "done"
+        d.cat = "power"; d.sure = 82; d.catwhy = zh ? "卡在谁要在远处看得清" : "It's about who needs to see from far away"
         d.trail = [PoolTrail(book: zh ? "国家的视角" : "Seeing Like a State", chapter: zh ? "第一章 自然与空间" : "1. Nature and Space"),
                    PoolTrail(book: zh ? "国家的视角" : "Seeing Like a State", chapter: zh ? "第九章 薄的简化与实践知识" : "9. Thin Simplifications"),
                    PoolTrail(book: zh ? "独裁者手册" : "The Dictator's Handbook", chapter: zh ? "第一章 政治的规则" : "1. The Rules of Politics")]
         d.miss = []
         l.letter(d)
+        l.rate("r1", stars: 4, req: "s1")
+        l.tasteAcked("r1", .rate)
+        // 467：接着夸了一句，记下了
+        l.ask(thread: "t1", newThread: "t1", rid: "r1b", text: zh ? "「整齐是给院长看的」那种说法再多来点" : "More of that 'neat is for the boss' kind of line",
+              cat: nil, book: nil, at: iso(140))
+        var n = ButlerDelivery(id: "l1b", kind: Pool.ask, text: "", audio: nil, marks: nil, at: iso(139))
+        n.rid = "r1b"; n.thread = "t1"; n.state = "noted"; n.kind3 = "like"; n.about = "r1"; n.last = true
+        n.note = zh ? "记下了：把一件正经事说成给谁演的戏，这种拆法" : "Noted: calling the serious thing a show for someone"
+        l.letter(n)
         // 第二串：在翻
         let a2 = zh ? "币圈那些晒收益的，到底是本事还是运气？" : "The crypto guys posting gains: skill or luck?"
         l.ask(thread: nil, newThread: "t2", rid: "r2", text: a2, cat: "risk", book: "fooled", at: iso(12))
@@ -139,6 +149,29 @@ enum PoolDemo {
         l.receipt(PoolReply(op: "ask", rid: "r3", thread: "t3", state: "queued", ahead: 1))
         // 第一串点小点：答回来还没看
         if let i = l.threads.firstIndex(where: { $0.id == "t1" }) { l.threads[i].unread = true }
+        return l
+    }
+
+    /// 467 截图：大脑拿不准（小字带问号）
+    static func unsure(_ log: PoolLog) -> PoolLog {
+        var l = log
+        if let i = l.threads.firstIndex(where: { $0.id == "t1" }) {
+            l.threads[i].turns.removeAll { $0.rid == "r1b" }
+            if let k = l.threads[i].turns.firstIndex(where: { $0.rid == "r1" }) { l.threads[i].turns[k].sure = 55 }
+        }
+        return l
+    }
+
+    /// 467 截图：改了类别，它顶回来了（两个小按钮露着）
+    static func pushed(_ log: PoolLog, zh: Bool) -> PoolLog {
+        var l = log
+        if let i = l.threads.firstIndex(where: { $0.id == "t1" }) { l.threads[i].turns.removeAll { $0.rid == "r1b" } }   // 截图要看到回答上方那行
+        l.recat("r1", to: "motive", req: "q1")
+        var d = ButlerDelivery(id: "l1c", kind: Pool.ask, text: "", audio: nil, marks: nil)
+        d.rid = "r1"; d.thread = "t1"; d.state = "recat"; d.verdict = "push"; d.cat = "power"
+        d.note = zh ? "这问卡在谁要在远处看得清、谁定格子，是权力那类的事；你说的「他图什么」是表层" :
+            "This one is about who needs the view from afar and who draws the boxes. Power. 'What's he after' is the surface."
+        l.letter(d)
         return l
     }
 

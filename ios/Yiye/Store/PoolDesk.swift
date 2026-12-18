@@ -7,6 +7,7 @@ import YiyeKit
 
 /// 463 认知化粪池的总管：书架存在手机上（没网照样看）、问出去的一串串、寄信补寄、收回执和回答、存进思想排泄物、Bark 点进来翻到那一串。
 /// 规则（信怎么写、一问怎么走、底下那行小字说什么）在 YiyeKit Pool463.swift，有单测；界面在 UI/PoolViews.swift。接口 v3.43。
+/// 467 的小字、改类别、星在 Store/PoolTasteDesk.swift（这里只接线：回执、补寄、书架带的统计）。
 @MainActor @Observable
 final class PoolDesk {
     static let shared = PoolDesk()
@@ -18,8 +19,11 @@ final class PoolDesk {
     var open = false
     /// 最后一份书架；nil = 还没拿到过
     private(set) var shelf: PoolShelf?
-    /// 问过的
-    private(set) var log = PoolLog()
+    /// 问过的（467 的 PoolTasteDesk 也改它）
+    var log = PoolLog()
+    /// 467：这个月的归类统计（书架回信带的）；小字的把握档位（这一页「…」里换）
+    var stats: PoolStats?
+    var grade: Int = (UserDefaults.standard.object(forKey: PoolDesk.gradeKey) as? Int) ?? PoolGrade.default.rawValue
     /// 这回进页面问书架问到哪了
     enum ShelfAsk: Equatable { case idle, asking, fresh, unsupported }
     private(set) var shelfAsk: ShelfAsk = .idle
@@ -34,13 +38,13 @@ final class PoolDesk {
     @ObservationIgnored var demoTool: String?
 
     /// 等回信的请求 id → 哪一问（rid）；书架那封记 "shelf"。老大管家不认识 ask=pool 时回的信没有 stage，靠它认
-    @ObservationIgnored private var reqs: [String: String] = [:]
+    @ObservationIgnored var reqs: [String: String] = [:]
     @ObservationIgnored private var sending: Set<String> = []
     @ObservationIgnored private var loaded = false
 
     var waitingIDs: Set<String> { Set(reqs.keys) }
-    private var demo: Bool { app?.demo != nil }
-    private var t: Lang { app?.lang ?? Lang(forced: "zh-Hans") }
+    var demo: Bool { app?.demo != nil }
+    var t: Lang { app?.lang ?? Lang(forced: "zh-Hans") }
 
     // ---------------------------------------------------------------- 存
     private static var dir: URL? {
@@ -61,7 +65,7 @@ final class PoolDesk {
         }
     }
 
-    private func saveLog() {
+    func saveLog() {
         guard !demo, let dir = Self.dir else { return }
         try? log.data().write(to: dir.appendingPathComponent("log.json"), options: .atomic)
     }
@@ -133,6 +137,7 @@ final class PoolDesk {
     /// 没回执的寄出去（ButlerService 每 5 秒叫一次；电脑刚上线、刚问完也叫）
     func flush() {
         guard loaded, !demo, let service else { return }
+        flushTaste()                                        // 467：改类别、星
         let due = log.due(now: Date(), deskOn: deskOn).filter { !sending.contains($0.rid) }
         guard !due.isEmpty else { return }
         let picked = Set(service.autoPick(due.map { "pool|\($0.rid)" }, inflight: sending.count))   // 寄不出去就退避
@@ -169,6 +174,7 @@ final class PoolDesk {
             case "shelf":
                 if r.ok {
                     if let s = p.shelf { shelf = s; saveShelf() }
+                    if let s = p.stats { stats = s }
                     shelfAsk = .fresh
                 } else if !deskOnly {
                     shelfAsk = shelf == nil ? .unsupported : .idle
@@ -182,6 +188,8 @@ final class PoolDesk {
                     if deskOnly { log.deskOnly(rid) } else { log.unsupported(rid) }
                 }
                 saveLog()
+            case "recat", "rate":
+                tasteAnswer(p, ok: r.ok, key: key, deskOnly: deskOnly)
             default:
                 break                                       // drop：照样 ok，没什么要改的
             }
@@ -189,6 +197,7 @@ final class PoolDesk {
         }
         // 没有 pool 那一块：掌机的 desk-only，或者老大管家「不认识这个 ask」
         guard let key, !r.ok else { return }
+        if tasteKey(key, deskOnly: deskOnly) { return }    // 467：老大管家不认 recat / rate
         if key == "shelf" {
             if !deskOnly { shelfAsk = shelf == nil ? .unsupported : .idle } else if shelfAsk == .asking { shelfAsk = .idle }
         } else {
@@ -315,6 +324,9 @@ final class PoolDesk {
         if screen == "pool-cat" { cat = shelf?.cats.first?.id }
         if screen == "pool-book" { log = PoolLog(); book = "anatomy"; cat = "power" }
         if screen == "pool-tool" { demoTool = "1" }
+        if screen == "pool-push" { path = ["t1"]; log = PoolDemo.pushed(log, zh: zh) }
+        if screen == "pool-unsure" { path = ["t1"]; log = PoolDemo.unsure(log) }
+        if screen == "pool-thread" || screen == "pool-push" || screen == "pool" { stats = PoolStats(judged: 32, fixed: 3, pushed: 2, pushedKept: 1) }
         open = true
     }
 }

@@ -239,9 +239,13 @@ public struct PoolAsk: Codable, Equatable, Sendable {
     public var cat: String?
     public var book: String?
     public var history: [PoolQA]?
+    /// 467：do = recat / rate（PoolTaste467.swift）
+    public var insist: Bool?
+    public var agree: Bool?
+    public var stars: Int?
 
     private enum CodingKeys: String, CodingKey {
-        case v, id, note, kind, text, ask, at, app, rev, rid, thread, cat, book, history
+        case v, id, note, kind, text, ask, at, app, rev, rid, thread, cat, book, history, insist, agree, stars
         case op = "do"
     }
 
@@ -280,6 +284,8 @@ public struct PoolReply: Codable, Equatable, Sendable {
     /// queued / held
     public var state: String?
     public var ahead: Int?
+    /// 467：do = shelf 带这个月的归类统计
+    public var stats: PoolStats?
 
     public init(op: String, rev: String? = nil, same: Bool? = nil, folder: String? = nil, cats: [PoolCat]? = nil, fights: [PoolFight]? = nil,
                 rid: String? = nil, thread: String? = nil, state: String? = nil, ahead: Int? = nil) {
@@ -288,7 +294,7 @@ public struct PoolReply: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case rev, same, folder, cats, fights, rid, thread, state, ahead
+        case rev, same, folder, cats, fights, rid, thread, state, ahead, stats
         case op = "do"
     }
 
@@ -304,6 +310,7 @@ public struct PoolReply: Codable, Equatable, Sendable {
         thread = (try? c.decodeIfPresent(String.self, forKey: .thread)) ?? nil
         state = (try? c.decodeIfPresent(String.self, forKey: .state)) ?? nil
         ahead = (try? c.decodeIfPresent(Int.self, forKey: .ahead)) ?? nil
+        stats = (try? c.decodeIfPresent(PoolStats.self, forKey: .stats)) ?? nil
     }
 
     /// 整份新书架（same = true、没给 cats 的：nil，手机接着用存着的）
@@ -340,6 +347,8 @@ public struct PoolTurn: Codable, Equatable, Sendable, Identifiable {
         case reading
         case done
         case failed
+        /// 467：光夸 / 光嫌 / 光说归类，没有新问题：记下了，这一问到此为止
+        case noted
     }
 
     public var rid: String
@@ -367,6 +376,21 @@ public struct PoolTurn: Codable, Equatable, Sendable, Identifiable {
     public var unsupported: Bool
     /// 存成的那条便签
     public var saved: String?
+    // 467（PoolTaste467.swift 管）：小字、改类别、星、他接着说的话记下了没
+    public var catAI: String?
+    public var sure: Int?
+    public var catWhy: String?
+    public var catShown: String?
+    public var catHis: String?
+    public var catPush: String?
+    public var catNote: String?
+    public var recat: PoolRecat?
+    public var stars: Int?
+    public var starsOK: Int?
+    public var starsOut: PoolOut?
+    public var old: Bool?
+    public var ack: String?
+    public var ackKind: String?
 
     public var id: String { rid }
 
@@ -376,7 +400,7 @@ public struct PoolTurn: Codable, Equatable, Sendable, Identifiable {
     }
 
     /// 还没到头（没答完、没失败）
-    public var open: Bool { phase != .done && phase != .failed }
+    public var open: Bool { phase != .done && phase != .failed && phase != .noted }
 }
 
 public struct PoolThread: Codable, Equatable, Sendable, Identifiable {
@@ -420,6 +444,8 @@ public enum PoolLine: Equatable, Sendable {
     case done(String)
     /// 没答成（原因）
     case failed(String)
+    /// 467：记下了（那句确认）
+    case noted(String)
 }
 
 /// 手机上存着的所有串（新的在上）
@@ -540,13 +566,14 @@ public struct PoolLog: Codable, Equatable, Sendable {
             t.miss = (d.miss ?? []).filter { !$0.isEmpty }
             t.at = d.at
             t.note = nil
+            if let c = d.cat, !c.isEmpty { t.catAI = c; t.sure = d.sure; t.catWhy = d.catwhy }
         case "failed":
             guard t.phase != .done else { return false }
             t.phase = .failed
             t.note = d.note
             t.at = d.at
         default:
-            return false
+            return taste(d, i, k)                           // 467：recat / noted（不叫通知）
         }
         t.deskOnly = false
         t.unsupported = false
@@ -592,6 +619,7 @@ public struct PoolLog: Codable, Equatable, Sendable {
         case .reading: return .reading(t.note ?? "")
         case .queued: return .queued(max(0, t.ahead ?? 0))
         case .held: return .held
+        case .noted: return .noted(t.ack ?? "")
         case .sending:
             if !paired { return .noPair }
             if t.unsupported { return .unsupported }
