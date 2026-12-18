@@ -206,7 +206,7 @@ private struct BookChapters: View {
                                 Button { if ch.pickable { d.toggle(ch.n) } } label: { chapterRow(ch, on: d.chosen.contains(ch.n)) }
                                     .buttonStyle(.plain)
                                     .accessibilityIdentifier("book.chapter.\(ch.n)")
-                                if ch.parts > 1 && ch.pickable {
+                                if ch.parts > 1 {
                                     Button { if opened.contains(ch.n) { opened.remove(ch.n) } else { opened.insert(ch.n) } } label: {
                                         Image(systemName: opened.contains(ch.n) ? "chevron.up" : "chevron.down")
                                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text2))
@@ -282,15 +282,14 @@ private struct BookChapters: View {
         .contentShape(Rectangle())
     }
 
-    /// 444：这一章的各段：一段一个小格（做好了 / 在做 / 停着 / 没做），点哪段就做哪段，可以点几段；做好的点不了
+    /// 444：这一章的各段：一段一个小格（做好了 / 在做 / 停着 / 没做），点哪段就做哪段，可以点几段；460：做好的也能点（选来重写）
     private func partChips(_ ch: BookChapter) -> some View {
         let d = BookDesk.shared
-        let pick = d.chosenParts[ch.n] ?? []
         return VStack(alignment: .leading, spacing: 4) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(1...max(1, ch.parts), id: \.self) { k in
                     let st = ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] : (k <= ch.sent ? "done" : "none")
-                    let on = pick.contains(k)
+                    let on = (st == "done" ? d.redoParts : d.chosenParts)[ch.n]?.contains(k) == true
                     Button { d.togglePart(ch, k) } label: {
                         HStack(spacing: 2) {
                             if st == "done" { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
@@ -302,7 +301,7 @@ private struct BookChapters: View {
                             .shadow(color: .black.opacity(0.10), radius: 1.2, y: 1))
                     }
                     .buttonStyle(.plain)
-                    .disabled(st == "done")
+                    .accessibilityAddTraits(on ? .isSelected : [])
                     .accessibilityLabel(partStateName(k, st))
                     .accessibilityIdentifier("book.part.\(ch.n).\(k)")
                 }
@@ -342,11 +341,13 @@ private struct BookChapters: View {
         }
     }
 
-    /// 441：这一章每一段的按钮：等着的章「接着来」「剩下的都做」；送进听力过的章「重写这一段」
+    /// 441：这一章每一段的按钮：等着的章「接着来」「剩下的都做」；送进听力过的章「重写第 N 段」。460：在写的章选了做好的段也露出「重写」
     @ViewBuilder
     private func chapterActions(_ ch: BookChapter) -> some View {
         let d = BookDesk.shared
-        if ch.waits || (ch.lastPart != nil && ch.state != "working" && ch.state != "queued") {
+        let targets = d.redoTargets(ch)
+        let redoShows = !targets.isEmpty && (d.redoParts[ch.n]?.contains(where: targets.contains) == true || (ch.state != "working" && ch.state != "queued"))
+        if ch.waits || redoShows {
             HStack(spacing: 8) {
                 if ch.waits {
                     Button(t.t("book.go")) { d.next(book, chapter: ch.n) }
@@ -356,8 +357,8 @@ private struct BookChapters: View {
                         .buttonStyle(SmartButtonStyle())
                         .accessibilityIdentifier("book.rest.\(ch.n)")
                 }
-                if ch.lastPart != nil {
-                    Button(t.t("book.redo")) { d.redo(book, chapter: ch) }
+                if redoShows {
+                    Button(targets.count == 1 ? t.f("book.redo.part", targets[0]) : t.f("book.redo.parts", targets.count)) { d.redo(book, chapter: ch) }
                         .buttonStyle(SmartButtonStyle())
                         .accessibilityIdentifier("book.redo.\(ch.n)")
                 }

@@ -91,7 +91,8 @@ book.pick.cost.nop	价钱还没定 · 听完约 %lld 分钟
 book.pick.go	开写
 book.pick.sum	%1$lld 章 · %2$lld 段
 book.picked	排上了。写好一段送一段，手机关了也行。
-book.redo	重写这一段
+book.redo.part	重写第 %lld 段
+book.redo.parts	重写这 %lld 段
 book.redo.said	重写排上了，写好换掉原来那条。
 book.rest	剩下的都做
 book.review.title	谁来挑毛病（每段写完换它查一遍）

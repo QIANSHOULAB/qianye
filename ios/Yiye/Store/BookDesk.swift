@@ -25,6 +25,8 @@ final class BookDesk {
     var chosen: Set<Int> = []
     /// 444：章里挑了做哪几段（章号 → 段号）；没挑某几段的章不在里面
     var chosenParts: [Int: Set<Int>] = [:]
+    /// 460：选了要重写的做好的段（章号 → 段号）；只给「重写」按钮用，不算钱、不进开工
+    var redoParts: [Int: Set<Int>] = [:]
     var refreshing = false
     var lastAsk: Date?
     /// 437：他上次点的模型家族（存在手机上，选了就一直用，直到他再换）；名单里没有了就回大管家说的默认
@@ -227,9 +229,15 @@ final class BookDesk {
         if chosen.contains(n) { chosen.remove(n); chosenParts[n] = nil } else { chosen.insert(n) }
     }
 
-    /// 444：点一章里的某一段：这一章跟着勾上；做好的段不能挑（要重做用「重写这一段」）
+    /// 444：点一章里的某一段：这一章跟着勾上。460：做好的段另记一份（选来重写），不勾章
     func togglePart(_ ch: BookChapter, _ k: Int) {
-        guard k >= 1, k <= ch.parts, ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] != "done" : k > ch.sent else { return }
+        guard k >= 1, k <= ch.parts else { return }
+        if ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] == "done" : k <= ch.sent {
+            var set = redoParts[ch.n] ?? []
+            if set.contains(k) { set.remove(k) } else { set.insert(k) }
+            redoParts[ch.n] = set.isEmpty ? nil : set
+            return
+        }
         var set = chosenParts[ch.n] ?? []
         if set.contains(k) { set.remove(k) } else { set.insert(k) }
         chosenParts[ch.n] = set.isEmpty ? nil : set
@@ -239,6 +247,14 @@ final class BookDesk {
     func clearChoice() {
         chosen = []
         chosenParts = [:]
+        redoParts = [:]
+    }
+
+    /// 460：这一章现在要重写哪几段：选了做好的段就是那几段（还做好着的），一段没选 = 最近送进听力的那段
+    func redoTargets(_ ch: BookChapter) -> [Int] {
+        let picked = (redoParts[ch.n] ?? []).filter { ch.partStates.indices.contains($0 - 1) ? ch.partStates[$0 - 1] == "done" : $0 <= ch.sent }
+        if !picked.isEmpty { return picked.sorted() }
+        return ch.lastPart.map { [$0] } ?? []
     }
 
     func chosenSum(_ book: BookInfo) -> BookCost.Sum {
@@ -316,20 +332,24 @@ final class BookDesk {
         say(t("book.next.said"))
     }
 
-    /// 441：「重写这一段」：这一章最近送进听力的那一段，照现在选的两个模型从头再走一遍，新的换掉旧的
+    /// 441 / 460：「重写」：选了做好的段就重写那几段（一段一封信），没选就是最近送进听力的那段；照现在选的两个模型从头再走一遍，新的换掉旧的
     func redo(_ book: BookInfo, chapter: BookChapter) {
-        guard let part = chapter.lastPart else { return }
+        let parts = redoTargets(chapter)
+        guard !parts.isEmpty else { return }
+        redoParts[chapter.n] = nil
         let m = model, rv = review, ef = effort, ref = reviewEffort
         editBook(book.bid) { b in
             guard let i = b.chapters.firstIndex(where: { $0.n == chapter.n }) else { return }
-            b.chapters[i].state = "queued"
+            if b.chapters[i].state != "working" { b.chapters[i].state = "queued" }
             b.chapters[i].model = m
             b.chapters[i].review = rv
             b.chapters[i].effort = ef
             b.chapters[i].reviewEffort = ref
             b.state = "working"
         }
-        post(BookAsk(op: "redo", bid: book.bid, model: m, review: rv, chapter: chapter.n, part: part, effort: ef, reviewEffort: ref))
+        for part in parts {
+            post(BookAsk(op: "redo", bid: book.bid, model: m, review: rv, chapter: chapter.n, part: part, effort: ef, reviewEffort: ref))
+        }
         say(t("book.redo.said"))
     }
 

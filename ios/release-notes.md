@@ -1,3 +1,4 @@
+0.7.92：「简写资料」做好的段也能点了：点哪段重写哪段，可以点几段，按钮上写着是第几段。Books: tap any finished part to rewrite just that one.
 0.7.91：删东西全 App 一个手法了，就是便签那套：往右划扔，过了一半松手就走，底下 5 秒能撤销；长按一条进批量选，手指不抬往下划一溜全选上，选好了底下一起扔。听力换成了这套（上一版另写的那个划不太动），组的小标题往右划整组扔；汇报页的待办和汇报、翻译的记录和方言库、合伙人的记性、本事、定时活、文件夹，原来左滑或长按菜单删的，也都改成往右划扔。 One way to delete everywhere: swipe right to trash, long-press and drag to pick many, trash them together.
 0.7.90：给你看的东西单独一页了。首页最上面多一行「汇报」，右边的数字是还没处理的条数。里面三组：等你拍板（答题卡，点一下就寄给大管家）、等你动手（项目待办，往右划照旧扔）、只是汇报（进展、周评，超过 7 天的折进「更早的」）。这些不再混在「全部」里，文件夹和搜索照旧能找到。 Reports: a pinned row on the home list opens a page with decision cards, your to-dos and progress reports.
 0.7.89：听力里能删了。一行往右划，跟便签列表一个样：露出红底和「扔」，过了一半松手就进废纸篓（留 3 天，底下 5 秒能撤销）；把组的小标题（书名、日期）往右划，整组一起扔。扔的是正在放的那段，接着放下一段。书那页每行改成只写「第几章 · 第几段」和章名，书名只在组标题写一次，不带 ISBN。 Listen: swipe a row right to trash it, or swipe a book or day header to trash the whole group.

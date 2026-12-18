@@ -91,7 +91,8 @@ book.pick.cost.nop	No price yet · about %lld min of listening
 book.pick.go	Start
 book.pick.sum	Chapters %1$lld · parts %2$lld
 book.picked	Queued. Parts land in Listen one by one. You can close the app.
-book.redo	Rewrite this part
+book.redo.part	Rewrite part %lld
+book.redo.parts	Rewrite these %lld parts
 book.redo.said	Rewrite queued. The new one replaces the old.
 book.rest	Do all the rest
 book.review.title	Who checks it (a second pass on every part)

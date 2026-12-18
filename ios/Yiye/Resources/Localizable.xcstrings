@@ -1480,19 +1480,36 @@
         }
       }
     },
-    "book.redo": {
+    "book.redo.part": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rewrite this part"
+            "value": "Rewrite part %lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "重写这一段"
+            "value": "重写第 %lld 段"
+          }
+        }
+      }
+    },
+    "book.redo.parts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rewrite these %lld parts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重写这 %lld 段"
           }
         }
       }
