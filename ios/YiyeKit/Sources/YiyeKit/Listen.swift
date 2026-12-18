@@ -194,6 +194,9 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     public var from: String?
     /// kind=board（448）：true = 不管进哪个文件夹都算汇报
     public var report: Bool?
+    /// kind=reply-done（461，v3.42）：哪一回回话、todo / board
+    public var rid: String?
+    public var src: String?
     public init(v: Int = Butler.version, id: String, kind: String = "listen", title: String? = nil, text: String,
                 audio: String?, marks: [ListenMark]?, folder: String? = nil, at: String? = nil, note: String? = nil, request: String? = nil,
                 voice: ListenVoice? = nil, trans: ListenTrans? = nil) {

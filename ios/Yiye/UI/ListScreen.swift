@@ -218,8 +218,9 @@ struct ListScreen: View {
 
     private var reportRow: some View {
         let desk = CardDesk.shared
-        let todos = notes.filter { $0.folder?.name == Todo.folder }.count
-        let unread = notes.filter { $0.folder?.name != Todo.folder && desk.isReport($0) && desk.isUnread($0) }.count
+        let answered = ReplyDesk.shared                                                          // 461：回过的不算
+        let todos = notes.filter { $0.folder?.name == Todo.folder && !answered.replied($0.id) }.count
+        let unread = notes.filter { $0.folder?.name != Todo.folder && desk.isReport($0) && desk.isUnread($0) && !answered.replied($0.id) }.count
         return Button {
             if !pick.selecting { app.path.append(.report) }
         } label: {

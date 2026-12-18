@@ -76,6 +76,7 @@ final class ButlerService {
         TodoDesk.shared.service = self                      // 162：他扔了 / 放回去的待办，靠信箱寄
         BoardDesk.shared.service = self                     // 234：看板的回执靠信箱寄
         CardDesk.shared.service = self                      // 448：答题卡的回执、答案靠信箱寄
+        ReplyDesk.shared.service = self                     // 461：汇报便签下面的回话靠信箱寄
         backup.service = self
         backup.resume()
         guard timer == nil else { return }
@@ -90,6 +91,7 @@ final class ButlerService {
                 self?.look()
                 TodoDesk.shared.flush()                     // 162：没寄出去的 todo-done / todo-undo
                 CardDesk.shared.flush()                     // 448：点了还没送到的答案
+                ReplyDesk.shared.flush()                    // 461：没收到回执的回话
             }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -318,6 +320,13 @@ final class ButlerService {
             return true
         case .cardReply(let r):
             CardDesk.shared.confirmed(r)
+            return true
+        case .replyReceipt(let r):                          // 461：回话送到了
+            ReplyDesk.shared.receipt(r)
+            return true
+        case .replyDone(let d):                             // 461：大管家办完回的一句；回执 reply-ok
+            ReplyDesk.shared.done(d)
+            sendReplyOK(of: d.id)
             return true
         case .fbConfig(let c):                              // 130：备用信箱的配置：存钥匙串，回「收到」
             backup.adopt(c.config, box: pairing?.box)
@@ -756,6 +765,26 @@ final class ButlerService {
         } catch {
             return false
         }
+    }
+
+    /// 461：他在便签下面写的那截。寄出去了 true（大管家回执来了才算送到，见 ReplyDesk）
+    func sendReply(_ e: ReplyBook.Entry) async -> Bool {
+        guard let mail, app?.demo == nil else { return false }
+        let req = ButlerRequest.reply(id: UUID().uuidString, note: e.target, src: e.src, title: e.title, rid: e.rid, text: e.text,
+                                      edited: e.edited, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        do {
+            _ = try await mail.send(.request(req), timeout: 20)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    /// 461：「办完了」那封收到了的回执
+    private func sendReplyOK(of letter: String) {
+        guard let mail else { return }
+        let req = ButlerRequest.replyOK(id: UUID().uuidString, of: letter, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        Task { _ = try? await mail.send(.request(req), timeout: 20) }
     }
 
     /// 162：他扔了 / 放回去了一条待办。寄成了 true；没配对、寄不出去 false（TodoDesk 留着下回再寄）

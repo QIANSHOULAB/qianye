@@ -41,6 +41,8 @@ public struct BoardBook: Codable, Equatable, Sendable {
     public struct Entry: Codable, Equatable, Sendable {
         public var note: String
         public var at: String?
+        /// 461：大管家送的那段（他写的接在它后面）
+        public var text: String?
     }
 
     public enum Step: Equatable, Sendable {
@@ -64,7 +66,9 @@ public struct BoardBook: Codable, Equatable, Sendable {
     public func data() -> Data { (try? JSONEncoder().encode(self)) ?? Data() }
 
     /// 收到一封看板信。look：手机上这个 UUID 的便签现在什么样（没有 = nil）
-    public mutating func receive(board: String, markdown: String, at: String?, look: (UUID) -> BoardNow?) -> Step {
+    /// keep（461）：这条能回话，他写的那截不盖
+    public mutating func receive(board: String, markdown: String, at: String?, keep: (UUID) -> Bool = { _ in false },
+                                 look: (UUID) -> BoardNow?) -> Step {
         let ids = (0..<Board.generations).map { Board.noteID(board, generation: $0) }
         // 现在这条：本子里记的那条还活着就是它；不然在这块看板的号里找活着的（本子丢了、他把旧的放回来了）
         var live: (id: UUID, now: BoardNow)?
@@ -80,13 +84,28 @@ public struct BoardBook: Codable, Equatable, Sendable {
                 items[board]?.note = found.id.uuidString
                 return .none("迟到的")
             }
-            items[board] = Entry(note: found.id.uuidString, at: at)
-            return found.now.markdown == markdown ? .none("一样") : .update(found.id, markdown)
+            let old = items[board]?.text
+            var next = markdown
+            if let old, keep(found.id) { next = ReplyText.carry(found.now.markdown, old: old, new: markdown) }
+            items[board] = Entry(note: found.id.uuidString, at: at, text: markdown)
+            return found.now.markdown == next ? .none("一样") : .update(found.id, next)
         }
         // 没有活着的（头一回、他扔了、删干净了）：新建，用手机上空着的号（废纸篓里那条还占着它的号）
         let id = ids.first { look($0) == nil } ?? UUID()
-        items[board] = Entry(note: id.uuidString, at: at)
+        items[board] = Entry(note: id.uuidString, at: at, text: markdown)
         return .create(id, markdown)
+    }
+
+    /// 461：这条便签是哪块看板的、大管家送的那段
+    public func board(of note: UUID) -> (id: String, text: String?)? {
+        let s = note.uuidString
+        return items.first { $0.value.note.caseInsensitiveCompare(s) == .orderedSame }.map { ($0.key, $0.value.text) }
+    }
+
+    /// 461：装新版以前收下的看板没记那段：就拿便签现在的字当那段
+    public mutating func fill(note: UUID, text: String) {
+        guard let b = board(of: note), b.text == nil else { return }
+        items[b.id]?.text = text
     }
 
     /// 这条便签是不是哪块看板现在写着的那条（写字页底下那行小字照这个出）

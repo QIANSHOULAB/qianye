@@ -67,6 +67,11 @@ public struct ButlerRequest: Codable, Equatable, Sendable {
     public var dialect: [TransTerm]?
     /// ask=book（427，v3.40）：简写资料——开一本书、挑章、问进度、停、接着来、扔。见 Book427.swift
     public var book: BookAsk?
+    /// ask=reply（461，v3.42，见 Reply461.swift）：todo / board、便签标题、这一回的回话 id、改没改大管家那段
+    public var src: String?
+    public var title: String?
+    public var rid: String?
+    public var edited: Bool?
 
     /// ask：fix = 理顺（结果回 已理顺/）；speak = 配音（0.4.0 起，结果走 送来/，带 note）；word = 会了 / 不会（088，见 WordMark.swift）
     public init(id: String, note: String, kind: ButlerKind, text: String, images: [String]?, unsure: [String]?, ask: String = "fix", at: String, app: String) {
@@ -129,6 +134,8 @@ public struct ButlerResult: Codable, Equatable, Sendable {
     /// 答题卡的回话（448，stage = card）：哪张卡、他点的是哪个；text 是回他的那句
     public var card: String?
     public var key: String?
+    /// 回话的回执（461，stage = reply）：哪一回
+    public var rid: String?
     public init(v: Int = 1, id: String, note: String, ok: Bool, text: String?, changes: String?, error: String?, model: String? = nil, at: String? = nil,
                 audio: String? = nil, timing: [String: Double]? = nil, host: String? = nil, heard: String? = nil,
                 stage: String? = nil, title: String? = nil, re: String? = nil, file: String? = nil, why: String? = nil, shutong: ShutongReply? = nil) {
@@ -139,7 +146,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         self.shutong = shutong
     }
 
-    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page, book, card, key }
+    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page, book, card, key, rid }
 
     /// 新加的几个字段读不懂就当没有（timing 里混了不是数的，整封信不能因为它作废）
     public init(from decoder: Decoder) throws {
@@ -180,6 +187,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         book = try? c.decodeIfPresent(BookReply.self, forKey: .book)
         card = try? c.decodeIfPresent(String.self, forKey: .card)
         key = try? c.decodeIfPresent(String.self, forKey: .key)
+        rid = try? c.decodeIfPresent(String.self, forKey: .rid)
     }
 }
 

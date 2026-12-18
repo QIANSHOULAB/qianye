@@ -288,6 +288,8 @@ final class EditorController: NSObject, UITextViewDelegate {
     /// 那两项菜单上的字（跟着语言走，写字页给）
     var wordTitles = (known: "Got it", learning: "Not yet")
     private var programmatic = false
+    /// 461：回话的便签打开后头一下点进去，光标落在最后，不落在手指底下
+    var tapToEnd = false
 
     var styler: MarkdownStyler { MarkdownStyler(m: metrics) }
 
@@ -315,7 +317,7 @@ final class EditorController: NSObject, UITextViewDelegate {
     }
 
     // ---------------------------------------------------------------- 装字、取字
-    func load(markdown: String, unsure: [NSRange]) {
+    func load(markdown: String, unsure: [NSRange], caretAtEnd: Bool = false) {
         guard let tv else { return }
         let map = DisplayMap(markdown: markdown)
         let s = NSMutableAttributedString(string: map.display, attributes: styler.base())
@@ -329,6 +331,7 @@ final class EditorController: NSObject, UITextViewDelegate {
         programmatic = true
         let offset = tv.contentOffset
         tv.attributedText = s
+        if caretAtEnd { tv.selectedRange = NSRange(location: tv.textStorage.length, length: 0) }
         restyle()
         tv.contentOffset = offset
         programmatic = false
@@ -622,10 +625,12 @@ final class EditorController: NSObject, UITextViewDelegate {
 
     func textViewDidBeginEditing(_ textView: UITextView) {
         // 359：没弹键盘时点进来，光标落在手指底下那个字旁边（先放光标、再露记号：露出来的记号会把字推开）
-        if let pv = textView as? PaperTextView, textView.selectedRange.length == 0, let off = pv.takeTapOffset() {
-            let t = snapPastMarkers(min(off, textView.textStorage.length), in: textView.textStorage.string)
+        if let pv = textView as? PaperTextView, tapToEnd || textView.selectedRange.length == 0, let off = pv.takeTapOffset() ?? (tapToEnd ? textView.textStorage.length : nil) {
+            let t = tapToEnd ? textView.textStorage.length : snapPastMarkers(min(off, textView.textStorage.length), in: textView.textStorage.string)
+            tapToEnd = false
             tapTarget = (t, ProcessInfo.processInfo.systemUptime + 0.5)
             if textView.selectedRange.location != t { textView.selectedRange = NSRange(location: t, length: 0) }
+            if t == textView.textStorage.length { textView.scrollRangeToVisible(NSRange(location: t, length: 0)) }
         }
         onFocus?(true)
         restyle()

@@ -87,8 +87,18 @@ struct EditorScreen: View {
 
                 NoteTextEditor(controller: controller)
 
-                // 234：看板便签是大管家写的，下一封整篇盖掉：底下一行小字说清楚
-                if BoardDesk.shared.owns(noteID) {
+                // 461：能回话的（汇报页那两组）：底下写回话走到哪了
+                if let note, let line = ReplyDesk.shared.line(note, t) {
+                    Text(line)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color(Ink.text3))
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .accessibilityIdentifier("reply.line")
+                } else if BoardDesk.shared.owns(noteID) {
+                    // 234：看板便签是大管家写的，下一封整篇盖掉：底下一行小字说清楚
                     Text(t.t("board.note"))
                         .font(.system(size: 12))
                         .foregroundStyle(Color(Ink.text3))
@@ -110,7 +120,7 @@ struct EditorScreen: View {
                         toggleGap: toggleGap,
                         album: { flush(); showOCRAlbum = true },
                         camera: { flush(); showCamera = true },
-                        voice: { flush(); if let note { app.startVoice(.into(note.id, controller.caretInMarkdown() ?? note.markdown.u16)) } },
+                        voice: { flush(); if let note { app.startVoice(.into(note.id, voiceAt(note))) } },
                         done: { controller.endEditing() })
         }
         .background(PaperBackground(tint: note?.pinnedTint).lightIf(note?.pinnedTint?.keepsLight == true).ignoresSafeArea())
@@ -124,10 +134,11 @@ struct EditorScreen: View {
         .onAppear { setUp(); HangCrumbs.shared.screen("写字页") }               // 287
         .onAppear { CardDesk.shared.opened(noteID) }                             // 448：汇报看过了
         .onDisappear { CardDesk.shared.opened(noteID) }                          // 448：开着的时候看板换了版也算看过
+        .onAppear { if loaded { ReplyDesk.shared.opened(noteID) { flush() } } }   // 461
         .onDisappear { tearDown(); HangCrumbs.shared.screen("便签列表") }
         .onReceive(NotificationCenter.default.publisher(for: .yiyeNoteReplaced)) { msg in
             guard let id = msg.object as? UUID, id == noteID, let note else { return }
-            controller.load(markdown: note.markdown, unsure: note.unsureRanges)
+            load(note)
         }
         .onChange(of: app.settings.fontSize) { _, v in controller.setMetrics(EditorMetrics.of(v)) }
         .onChange(of: insertItems) { _, items in
@@ -203,7 +214,9 @@ struct EditorScreen: View {
         controller.setMetrics(EditorMetrics.of(app.settings.fontSize))
         _ = controller.makeView()
         controller.setForceLight(n.pinnedTint?.keepsLight == true)
-        controller.load(markdown: n.markdown, unsure: n.unsureRanges)
+        load(n)
+        controller.tapToEnd = ReplyDesk.shared.info(n) != nil          // 461：点进去就接在最后写
+        ReplyDesk.shared.opened(noteID) { flush() }
         controller.onChange = { scheduleSave() }
         controller.onFocus = { f in withAnimation(.easeOut(duration: 0.2)) { focused = f } }
         controller.wordTitles = (app.t.t("word.markKnown"), app.t.t("word.markLearning"))
@@ -253,6 +266,8 @@ struct EditorScreen: View {
         guard let note, !showShare, !showCamera, app.voiceTarget == nil, app.busy == nil else { return }
         flush()
         app.leave(note)
+        ReplyDesk.shared.left(noteID)                          // 461：离开了，写的回话寄出去
+        ReplyDesk.shared.closed(noteID)
     }
 
     private func scheduleSave() {
@@ -270,9 +285,28 @@ struct EditorScreen: View {
         let cur = controller.current()
         let unsure = RangeCodec.encode(cur.unsure)
         guard cur.markdown != note.markdown || unsure != note.unsure else { return }
+        // 461：只是打开时垫在后面的空行，不算改
+        if unsure == note.unsure, ReplyText.sameButTail(cur.markdown, note.markdown), ReplyDesk.shared.info(note) != nil { return }
         note.markdown = cur.markdown
         note.unsure = unsure
         app.changed(note)
+    }
+
+    /// 装字。461：回话的便签后面垫空行、光标放最后
+    private func load(_ n: Note) {
+        if let i = ReplyDesk.shared.info(n) {
+            controller.load(markdown: ReplyText.padded(n.markdown, base: i.base), unsure: n.unsureRanges, caretAtEnd: true)
+        } else {
+            controller.load(markdown: n.markdown, unsure: n.unsureRanges)
+        }
+    }
+
+    /// 听写插在哪。461：回话的便签，光标停在大管家那段里的，一律接在最后
+    private func voiceAt(_ n: Note) -> Int {
+        let end = n.markdown.u16
+        let at = controller.caretInMarkdown() ?? end
+        if let i = ReplyDesk.shared.info(n), n.markdown.hasPrefix(i.base), at <= i.base.u16 { return end }
+        return at
     }
 
     /// 顶栏中间日期左右让出多少：右边按钮越多让得越多

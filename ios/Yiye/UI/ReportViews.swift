@@ -130,7 +130,7 @@ struct ReportScreen: View {
     @ViewBuilder private var todoSection: some View {
         head(t.t("report.do")).id("todo")
         if todos.isEmpty { empty(t.t("report.do.none")) }
-        ForEach(todos) { n in
+        ForEach(sunk(todos)) { n in
             row(n, at: n.createdAt, dot: false)
                 .deletableRow(n.id, insets: ReportRow.insets, title: t.t("trash.swipe"), trash: { throwAway(n.id) })   // 照旧寄 todo-done
         }
@@ -140,15 +140,22 @@ struct ReportScreen: View {
     @ViewBuilder private var reportSection: some View {
         let now = Date()
         let all = reports
-        let recent = all.filter { !ReportRule.isOlder(desk.date(of: $0), now: now) }
-        let older = all.filter { ReportRule.isOlder(desk.date(of: $0), now: now) }
+        let replied = all.filter { ReplyDesk.shared.replied($0.id) }        // 461：回过的沉底（「更早的」那一折上面）
+        let rest = all.filter { !ReplyDesk.shared.replied($0.id) }
+        let recent = rest.filter { !ReportRule.isOlder(desk.date(of: $0), now: now) }
+        let older = rest.filter { ReportRule.isOlder(desk.date(of: $0), now: now) }
         head(t.t("report.read")).id("report")
         if all.isEmpty { empty(t.t("report.read.none")) }
-        ForEach(recent) { n in reportLine(n) }
+        ForEach(recent + replied) { n in reportLine(n) }
         if !older.isEmpty {
             fold(t.f("report.older", older.count), open: $showOlder)
             if showOlder { ForEach(older) { n in reportLine(n) } }
         }
+    }
+
+    /// 461：回过的挪到这一组最下面
+    private func sunk(_ list: [Note]) -> [Note] {
+        list.filter { !ReplyDesk.shared.replied($0.id) } + list.filter { ReplyDesk.shared.replied($0.id) }
     }
 
     /// 一条汇报：右划扔（458，跟便签一样进废纸篓、底下撤销）
@@ -209,8 +216,23 @@ struct ReportScreen: View {
                     Text(ReportRule.stamp(at))
                         .font(.system(size: 12).monospacedDigit())
                         .foregroundStyle(Color(Ink.text3))
+                    if let line = ReplyDesk.shared.line(n, t) {                    // 461：跟写字页底下那行一样
+                        Text(line)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color(Ink.text3))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                    }
                 }
                 Spacer(minLength: 0)
+                if ReplyDesk.shared.replied(n.id) {
+                    Text(t.t("reply.tag"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color(Ink.cool))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .overlay(Capsule().strokeBorder(Color(Ink.cool).opacity(0.5), lineWidth: 1))
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 10)

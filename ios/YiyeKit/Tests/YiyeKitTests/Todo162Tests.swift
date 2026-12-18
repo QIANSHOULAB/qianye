@@ -49,7 +49,7 @@ final class Todo162Tests: XCTestCase {
         // 那边改了内容，他没动过：换
         XCTAssertEqual(b.receive(todo: "t1", markdown: "# A\n\n2", now: TodoNow(trashed: false, markdown: "# A\n\n1")), .update(id, "# A\n\n2"))
         // 他自己改过：不换
-        XCTAssertEqual(b.receive(todo: "t1", markdown: "# A\n\n3", now: TodoNow(trashed: false, markdown: "# A\n\n2 我加的")), .none("他改过"))
+        XCTAssertEqual(b.receive(todo: "t1", markdown: "# A\n\n3", now: TodoNow(trashed: false, markdown: "# A\n\n我改了 2")), .none("他改过"))
         // 他扔了：不再建
         XCTAssertEqual(b.receive(todo: "t1", markdown: "# A\n\n3", now: TodoNow(trashed: true, markdown: "# A\n\n2")), .none("他扔了"))
     }

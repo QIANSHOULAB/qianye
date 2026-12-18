@@ -126,6 +126,7 @@ final class AppModel {
             backfillListen()
             CardDesk.shared.baseline(allNotes())            // 448：头一回开，已有的汇报当看过了
         }
+        ReplyDesk.shared.start(self, notes: demo == nil ? allNotes() : [])     // 461 汇报便签下面回话
         AudioPlayback.shared.loop = settings.listenLoop
         AudioPlayback.shared.onHeard = { [weak self] id in self?.heard(id) }
         butler.start()
@@ -139,6 +140,7 @@ final class AppModel {
             butler.start()
             if demo == nil { StallWatch.shared.start() }    // 170：界面卡没卡
         case .background:
+            ReplyDesk.shared.background()                    // 461：写字页开着切走了，写的回话寄出去
             StallWatch.shared.stop()
             ShutongTalker.shared.wentAway()                  // 137：切走了，开口说停（回来接着打字）
             RemoteModel.shared.wentAway()                    // 172：切走了，遥控结束（那台角上的字消失）
@@ -234,7 +236,8 @@ final class AppModel {
         mirror.saveSoon(n, attachments: attachments)
         // 136：书童开着时，新的语音便签交给书童收拾（去口水、起标题、进文件夹，原话留着），不再走理顺；拍照的照旧理顺
         let shutongTakes = x.kind == .voice && existing == nil && settings.shutongAuto && n.shutongState.phase == "queued"
-        if (x.kind == .photo || x.kind == .voice) && settings.butlerAutoPhoto && !n.markdown.trimmed.isEmpty && !shutongTakes {
+        if (x.kind == .photo || x.kind == .voice) && settings.butlerAutoPhoto && !n.markdown.trimmed.isEmpty && !shutongTakes
+            && ReplyDesk.shared.info(n) == nil {             // 461：回话的便签不自动理顺（会改动大管家那段）
             butler.submit(n)
         }
         if shutongTakes { ShutongModel.shared.tick() }

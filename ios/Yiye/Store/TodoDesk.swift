@@ -58,7 +58,9 @@ final class TodoDesk {
             return
         }
         let md = Todo.markdown(title: d.title, text: d.text)
-        let step = book.receive(todo: todo, markdown: md, now: now)
+        ReplyDesk.shared.flushEditor(nid)                           // 461：开着写字页：他正打的字先落盘
+        let oldBase = book.base(todo)
+        let step = book.receive(todo: todo, markdown: md, now: app.note(nid).map { TodoNow(trashed: $0.trashed, markdown: $0.markdown) })
         save()
         switch step {
         case .create(let id, let text):
@@ -75,8 +77,10 @@ final class TodoDesk {
             announce(note.title.isEmpty ? todo : note.title, id: d.id)
         case .update(_, let text):
             guard let n else { return }
+            if let oldBase { ReplyDesk.shared.rebased(nid, from: n.markdown, oldBase: oldBase, to: text, newBase: md) }
             n.markdown = text
             app.changed(n)
+            NotificationCenter.default.post(name: .yiyeNoteReplaced, object: n.id)   // 开着写字页：重新装字
         case .trash, .none:
             break
         }
@@ -110,6 +114,17 @@ final class TodoDesk {
         try? app.context.save()
         app.path = [.report]                                 // 448：待办在汇报页的「等你动手」
         app.reportFocus = "todo"
+    }
+
+    /// 461：这条便签是哪个待办的、大管家送的那段
+    func todo(of note: UUID) -> String? {
+        load()
+        return book.todo(of: note)
+    }
+
+    func base(_ todo: String) -> String? {
+        load()
+        return book.base(todo)
     }
 
     // ---------------------------------------------------------------- 他动了

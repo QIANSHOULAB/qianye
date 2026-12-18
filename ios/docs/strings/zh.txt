@@ -424,6 +424,11 @@ remote.stale	上回
 remote.title	遥控
 remote.typeDesk	敲进电脑
 remote.typeHandheld	敲进掌机
+reply.done	%1$@ 大管家：%2$@
+reply.got	大管家收到了 %@
+reply.pending	还没送到
+reply.tag	已回
+reply.write	往下写，就是回大管家。
 report.answered	答过的 %lld
 report.card.look	看看
 report.card.notice	拍板 +1

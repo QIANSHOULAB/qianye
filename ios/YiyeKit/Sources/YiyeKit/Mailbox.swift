@@ -388,6 +388,10 @@ public enum MailAction: Equatable, Sendable {
     case card(ButlerDelivery)
     /// 他点的那一下的回话（448，stage = card）：收到任何一句都算送到
     case cardReply(ButlerResult)
+    /// 回话的回执（461，stage = reply）
+    case replyReceipt(ButlerResult)
+    /// 回话办完了（461，kind=reply-done）：回执 reply-ok
+    case replyDone(ButlerDelivery)
     /// 送来的听力稿 / 配好的音
     case deliver(ButlerDelivery, audio: Data?)
     /// 送来的录音信里没带、本地也没有：先别 ack，下回再拿
@@ -415,6 +419,7 @@ public enum MailAction: Equatable, Sendable {
             }
             if r.stage == "confirm" { return .confirmReply(r) }
             if r.stage == "card" { return .cardReply(r) }
+            if r.stage == "reply" { return .replyReceipt(r) }
             // 427：简写资料按 stage 认；大管家自己推的进度没有请求 id，也认 stage
             if r.stage == "book" || books.contains(r.id) { return .book(r) }
             // 388：翻译页按 stage 认；「收到」那封、老大管家不认识这个 ask 时按在等的请求认
@@ -448,6 +453,7 @@ public enum MailAction: Equatable, Sendable {
             if d.kind == Todo.kindNew || d.kind == Todo.kindDone { return .todo(d) }   // 162：项目待办，也不是听力稿
             if d.kind == Board.kind { return .board(d) }                              // 234：看板
             if CardBook.isCardLetter(d.kind) { return .card(d) }                      // 448：答题卡
+            if d.kind == ReplyText.kindDone { return .replyDone(d) }                  // 461：回话办完了
             if d.kind == BotPost.kind { return .botPost(d, images: picked(d.images, from: env.files)) }   // 252：机器人的定时活
             guard let a = d.audio else { return .deliver(d, audio: nil) }
             if let data = env.files[a] ?? localAudio(a) { return .deliver(d, audio: data) }

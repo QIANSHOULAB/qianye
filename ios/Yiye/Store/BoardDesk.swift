@@ -44,13 +44,31 @@ final class BoardDesk {
         return book.items.values.first { $0.note.caseInsensitiveCompare(note.uuidString) == .orderedSame }?.at
     }
 
+    /// 461：这条便签是哪块看板的、大管家送的那段
+    func board(of note: UUID) -> (id: String, text: String?)? {
+        load()
+        return book.board(of: note)
+    }
+
+    /// 461：装新版以前收下的看板没记那段
+    func fill(note: UUID, text: String) {
+        load()
+        book.fill(note: note, text: text)
+        save()
+    }
+
     // ---------------------------------------------------------------- 收
     /// kind=board：新建 / 原地盖掉那条便签，寄回执（没写 board 的信不认、不回）
     func receive(_ d: ButlerDelivery) {
         guard let app, let board = Board.id(of: d) else { return }
         load()
         let md = Board.markdown(title: d.title, text: d.text)
-        let step = book.receive(board: board, markdown: md, at: d.at) { id in
+        let was = book.items[board]
+        if let id = was.flatMap({ UUID(uuidString: $0.note) }) { ReplyDesk.shared.flushEditor(id) }   // 461：他正打的字先落盘
+        let step = book.receive(board: board, markdown: md, at: d.at, keep: { id in
+            // 461：汇报类的看板能回话，他写的那截不盖
+            d.report == true || app.note(id).map { CardDesk.shared.isReport($0) } == true
+        }) { id in
             app.note(id).map { BoardNow(trashed: $0.trashed, markdown: $0.markdown) }
         }
         save()
@@ -68,6 +86,7 @@ final class BoardDesk {
             app.mirror.saveSoon(note, attachments: app.attachments)
         case .update(let id, let text):
             guard let n = app.note(id) else { break }
+            if let oldBase = was?.text { ReplyDesk.shared.rebased(id, from: n.markdown, oldBase: oldBase, to: text, newBase: md) }
             n.markdown = text
             n.unsure = ""
             app.changed(n)

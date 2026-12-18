@@ -97,11 +97,19 @@ public struct TodoBook: Codable, Equatable, Sendable {
         }
         if items[todo] == nil { items[todo] = Entry(note: nid.uuidString, written: now.markdown) }
         if now.trashed { return .none("他扔了") }
-        if now.markdown == markdown { return .none("一样") }
-        guard now.markdown == items[todo]?.written else { return .none("他改过") }
+        let written = items[todo]?.written ?? ""
+        if now.markdown == markdown {
+            items[todo]?.written = markdown
+            return .none("一样")
+        }
+        guard now.markdown.hasPrefix(written) else { return .none("他改过") }       // 改了大管家那段里面的字：不动
+        if markdown == written { return .none("一样") }                               // 461：他在后面写了字，同一封又来
         items[todo]?.written = markdown
-        return .update(nid, markdown)
+        return .update(nid, ReplyText.carry(now.markdown, old: written, new: markdown))   // 461：他那截留着
     }
+
+    /// 461：这条待办大管家送的那段
+    public func base(_ todo: String) -> String? { items[todo]?.written }
 
     /// 收到 kind=todo-done
     public func done(todo: String, now: TodoNow?) -> Step {
