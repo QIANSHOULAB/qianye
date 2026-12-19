@@ -985,7 +985,7 @@ final class ShutongModel {
         }
         var r = ButlerResult(id: req.id, note: "", ok: true, text: say, changes: nil, error: nil, host: "电脑", stage: "shutong",
                              shutong: ShutongReply(say: say, acts: acts, need: nil))
-        if req.audio != nil { r.heardVoice = VoiceHeard485(verbatim: z ? "把机床相关的放一起" : "Put the machine stuff together", ears: "gemini") }
+        if req.audio != nil, ProcessInfo.processInfo.environment["YIYE_PROBE485"] != "old" { r.heardVoice = VoiceHeard485(verbatim: z ? "把机床相关的放一起" : "Put the machine stuff together", ears: "gemini") }
         let reply = r
         Task {
             try? await Task.sleep(nanoseconds: 600_000_000)

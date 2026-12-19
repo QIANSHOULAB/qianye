@@ -1127,7 +1127,8 @@ final class BotsModel {
         var r = ButlerResult(id: rid, note: "", ok: ok, text: bot?.say, changes: nil, error: error, host: "电脑", stage: stage)
         r.bot = bot
         r.group = group
-        if demoVoice.contains(rid) { r.heardVoice = VoiceHeard485(verbatim: zh ? "这批刀下周能到吗" : "Will the tools arrive next week?", ears: "gemini") }
+        if demoVoice.contains(rid), ProcessInfo.processInfo.environment["YIYE_PROBE485"] == "old" { r.ok = false; r.error = "没听见说什么"; r.bot = nil; r.group = stage == "group" ? GroupReply("say", id: "gdemo0001", seq: 1, done: true) : nil }
+        else if demoVoice.contains(rid) { r.heardVoice = VoiceHeard485(verbatim: zh ? "这批刀下周能到吗" : "Will the tools arrive next week?", ears: "gemini") }
         answer(r)
     }
 
