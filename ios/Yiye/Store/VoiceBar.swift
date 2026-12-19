@@ -11,6 +11,8 @@ final class VoiceBar: NSObject, AVAudioPlayerDelegate {
     /// 按住录着；手指滑上去了（松手就不发）
     private(set) var recording = false
     var cancelling = false
+    /// 487：按的是哪个话筒（一页上不止一个时；聊天窗是空串）
+    var owner = ""
     /// 正在放的那个文件名
     private(set) var playing: String?
 

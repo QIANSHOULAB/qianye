@@ -8,6 +8,7 @@ struct EditorScreen: View {
     let noteID: UUID
     @Environment(AppModel.self) private var app
     @State private var note: Note?
+    @FocusState private var replyTyping: Bool
     @State private var controller = EditorController()
     @State private var focused = false
     @State private var showShare = false
@@ -87,16 +88,19 @@ struct EditorScreen: View {
 
                 NoteTextEditor(controller: controller)
 
-                // 461：能回话的（汇报页那两组）：底下写回话走到哪了
-                if let note, let line = ReplyDesk.shared.line(note, t) {
-                    Text(line)
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color(Ink.text3))
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 6)
-                        .accessibilityIdentifier("reply.line")
+                // 461：能回话的（汇报页那两组）：正文里接着写的那截，大管家回的那句；487：回话栏发的话
+                if let note, ReplyDesk.shared.info(note) != nil {
+                    if let line = ReplyDesk.shared.line(note, t) {
+                        Text(line)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color(Ink.text3))
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
+                            .accessibilityIdentifier("reply.line")
+                    }
+                    ReplyStack(key: note.id.uuidString)
                 } else if BoardDesk.shared.owns(noteID) {
                     // 234：看板便签是大管家写的，下一封整篇盖掉：底下一行小字说清楚
                     Text(t.t("board.note"))
@@ -114,6 +118,14 @@ struct EditorScreen: View {
 
             if let note, note.kind == "article" { ArticleBar(note: note) }
 
+            // 487：能回话的便签，没在改正文时底下是回话栏（键盘起来跟着上去）
+            if let note, !focused, ReplyDesk.shared.info(note) != nil {
+                TalkBar(text: ReplyDesk.shared.draft(note.id.uuidString), idle: t.t("reply.bar"), typing: $replyTyping,
+                        owner: note.id.uuidString, inputID: "reply.input", sendID: "reply.send",
+                        send: { ReplyDesk.shared.sendDraft(note.id.uuidString) { ReplyDesk.shared.say(note, text: $0) } },
+                        clip: { ReplyDesk.shared.say(note, voice: $0) })
+                    .modifier(TalkBarBack())
+            } else {
             MarkdownBar(focused: focused, apply: { controller.apply($0) },
                         insertItems: $insertItems,
                         gap: app.settings.imageGap,
@@ -122,6 +134,7 @@ struct EditorScreen: View {
                         camera: { flush(); showCamera = true },
                         voice: { flush(); if let note { app.startVoice(.into(note.id, voiceAt(note))) } },
                         done: { controller.endEditing() })
+            }
         }
         .background(PaperBackground(tint: note?.pinnedTint).lightIf(note?.pinnedTint?.keepsLight == true).ignoresSafeArea())
         .overlay(alignment: .topLeading) {
@@ -135,7 +148,7 @@ struct EditorScreen: View {
         .onAppear { CardDesk.shared.opened(noteID) }                             // 448：汇报看过了
         .onDisappear { CardDesk.shared.opened(noteID) }                          // 448：开着的时候看板换了版也算看过
         .onAppear { if loaded { ReplyDesk.shared.opened(noteID) { flush() } } }   // 461
-        .onDisappear { tearDown(); HangCrumbs.shared.screen("便签列表") }
+        .onDisappear { tearDown(); VoiceBar.shared.abandon(); HangCrumbs.shared.screen("便签列表") }
         .onReceive(NotificationCenter.default.publisher(for: .yiyeNoteReplaced)) { msg in
             guard let id = msg.object as? UUID, id == noteID, let note else { return }
             load(note)

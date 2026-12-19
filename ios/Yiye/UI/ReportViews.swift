@@ -92,6 +92,8 @@ struct ReportScreen: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .scrollDisabled(VoiceBar.shared.recording)          // 487：按住话筒往上滑是取消，别让列表跟着走
                 .environment(\.defaultMinListRowHeight, 1)
                 .animation(.easeOut(duration: 0.25), value: todos.map(\.id))
                 .onAppear { focus(proxy) }
@@ -100,6 +102,7 @@ struct ReportScreen: View {
         }
         .background(DeskBackground().ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .onDisappear { VoiceBar.shared.abandon() }
     }
 
     /// 从 yiye://todo 进来的：滚到「等你动手」
@@ -118,7 +121,10 @@ struct ReportScreen: View {
         let done = desk.book.answered.filter(\.delivered)
         head(t.t("report.decide")).id("card")
         if open.isEmpty && pending.isEmpty { empty(t.t("report.decide.none")) }
-        ForEach(open) { e in DecisionCard(entry: e).reportRow() }
+        // 487：回过话的沉到这一组没答的最下面
+        ForEach(open.filter { !ReplyDesk.shared.cardReplied($0.card) } + open.filter { ReplyDesk.shared.cardReplied($0.card) }) { e in
+            DecisionCard(entry: e).reportRow()
+        }
         ForEach(pending) { e in AnsweredCard(entry: e).reportRow() }
         if !done.isEmpty {
             fold(t.f("report.answered", done.count), open: $showAnswered)
@@ -216,7 +222,7 @@ struct ReportScreen: View {
                     Text(ReportRule.stamp(at))
                         .font(.system(size: 12).monospacedDigit())
                         .foregroundStyle(Color(Ink.text3))
-                    if let line = ReplyDesk.shared.line(n, t) {                    // 461：跟写字页底下那行一样
+                    if let line = ReplyDesk.shared.line(n, t) {                    // 461：大管家回的那句
                         Text(line)
                             .font(.system(size: 12))
                             .foregroundStyle(Color(Ink.text3))
@@ -225,14 +231,13 @@ struct ReportScreen: View {
                     }
                 }
                 Spacer(minLength: 0)
-                if ReplyDesk.shared.replied(n.id) {
-                    Text(t.t("reply.tag"))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color(Ink.cool))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .overlay(Capsule().strokeBorder(Color(Ink.cool).opacity(0.5), lineWidth: 1))
+                if let e = ReplyDesk.shared.old(n.id) {                            // 461 那条老路到没到
+                    StateDot(done: e.delivered,
+                             label: e.delivered ? t.f("reply.got", ReplyDesk.clock(e.gotAt)) : t.t("reply.pending"),
+                             line: { e.delivered ? t.f("reply.butlerGot", ReplyDesk.clock(e.gotAt)) : t.t("reply.pending") },
+                             again: { ReplyDesk.shared.resend(e.rid) })
                 }
+                if ReplyDesk.shared.replied(n.id) { RepliedTag() }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 10)
@@ -241,6 +246,20 @@ struct ReportScreen: View {
         .buttonStyle(.plain)
         .modifier(ReportCardBack())
         .accessibilityValue(dot ? "unread" : "")
+    }
+}
+
+/// 「已回」小标
+private struct RepliedTag: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Text(app.lang.t("reply.tag"))
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color(Ink.cool))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .overlay(Capsule().strokeBorder(Color(Ink.cool).opacity(0.5), lineWidth: 1))
     }
 }
 
@@ -261,6 +280,7 @@ private extension View {
 private struct DecisionCard: View {
     let entry: CardEntry
     @Environment(AppModel.self) private var app
+    @FocusState private var typing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -268,7 +288,10 @@ private struct DecisionCard: View {
             if !entry.text.isEmpty {
                 Text(entry.text).font(.system(size: 14)).foregroundStyle(Color(Ink.text2))
             }
-            Text(meta).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+            HStack(spacing: 8) {
+                Text(meta).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+                if ReplyDesk.shared.cardReplied(entry.card) { RepliedTag() }
+            }
             ForEach(entry.options, id: \.key) { o in
                 Button { CardDesk.shared.answer(entry.card, key: o.key) } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -287,6 +310,12 @@ private struct DecisionCard: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("report.option.\(entry.card).\(o.key)")
             }
+            // 487：都不合适就打一句、按住说一句
+            ReplyThread(key: entry.card)
+            TalkBar(text: ReplyDesk.shared.draft(entry.card), idle: app.lang.t("reply.cardHint"), typing: $typing,
+                    owner: entry.card, inputID: "card.input", sendID: "card.send",
+                    send: { ReplyDesk.shared.sendDraft(entry.card) { ReplyDesk.shared.say(card: entry, text: $0) } },
+                    clip: { ReplyDesk.shared.say(card: entry, voice: $0) })
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
@@ -307,15 +336,25 @@ private struct AnsweredCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.title).font(.system(size: 14)).foregroundStyle(Color(Ink.text2)).lineLimit(1)
-            Text(app.lang.f("report.picked", entry.picked, entry.pickedLabel))
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(Ink.text))
-            HStack(spacing: 8) {
+            if !entry.picked.isEmpty {
+                Text(app.lang.f("report.picked", entry.picked, entry.pickedLabel))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color(Ink.text))
+            }
+            if ReplyDesk.shared.cardReplied(entry.card) {          // 487：他回的那句（语音条能放）和大管家回的那句
+                Text(app.lang.t("reply.youSaid")).font(.system(size: 13)).foregroundStyle(Color(Ink.text2))
+                ReplyThread(key: entry.card)
+            }
+            HStack(spacing: 4) {
                 if let at = entry.at.flatMap({ ISOTime.date($0) }) {
                     Text(ReportRule.stamp(at))
                 }
-                if !entry.delivered {
-                    Text(app.lang.t("report.pending")).foregroundStyle(Color(Ink.cool))
+                if !entry.picked.isEmpty {
+                    let got = ReplyDesk.clock(entry.gotAt)
+                    StateDot(done: entry.delivered,
+                             label: entry.delivered ? app.lang.f("reply.got", got) : app.lang.t("report.pending"),
+                             line: { entry.delivered ? app.lang.f("reply.butlerGot", got) : app.lang.f("reply.resent", ReplyDesk.clock(entry.pickedAt)) },
+                             again: { CardDesk.shared.resend(entry.card) })
                 }
             }
             .font(.system(size: 12).monospacedDigit())

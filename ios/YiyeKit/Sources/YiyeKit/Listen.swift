@@ -197,6 +197,9 @@ public struct ButlerDelivery: Codable, Equatable, Sendable {
     /// kind=reply-done（461，v3.42）：哪一回回话、todo / board
     public var rid: String?
     public var src: String?
+    /// 487（v3.46）：语音回话听成了什么；答题卡了结没有
+    public var heard: VoiceHeard485?
+    public var closed: Bool?
     /// kind=pool（463，v3.43）：哪一串、reading / done / failed、翻了哪几章、想翻没原文的书（rid、note、title、text、bark、at 用上面那几个）
     public var thread: String?
     public var state: String?

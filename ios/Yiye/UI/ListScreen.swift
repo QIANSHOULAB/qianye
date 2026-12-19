@@ -237,7 +237,7 @@ struct ListScreen: View {
         return Button {
             if !pick.selecting { app.path.append(.report) }
         } label: {
-            ReportStrip(cards: desk.book.open.count, todos: todos, unread: unread)
+            ReportStrip(cards: desk.book.open.filter { !answered.cardReplied($0.card) }.count, todos: todos, unread: unread)
         }
         .buttonStyle(StripButtonStyle())
         .accessibilityIdentifier("list.report")

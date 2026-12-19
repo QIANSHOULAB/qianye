@@ -97,7 +97,7 @@ final class CardDesk {
     func receive(_ d: ButlerDelivery) {
         guard app != nil else { return }
         load()
-        let step = book.receive(d)
+        let step = book.receive(d, replied: ReplyDesk.shared.cardReplied(d.card ?? ""))
         save()
         if step == .new, let e = book.items[d.card ?? ""] { announce(e, letter: d.id) }
         if !demo { service?.sendCardOK(of: d.id) }
@@ -130,20 +130,34 @@ final class CardDesk {
     func confirmed(_ r: ButlerResult) {
         load()
         let id = r.card ?? r.note
-        book.confirmed(card: id)
+        book.confirmed(card: id, at: ISOTime.string(Date()))
         sentAt[id] = nil
         save()
     }
 
+    /// 487：大管家说这张卡了结了（reply-done 带 closed）
+    func closed(_ card: String, key: String?, at: String?) {
+        load()
+        book.close(card: card, key: key, at: at)
+        sentAt[card] = nil
+        save()
+    }
+
+    /// 点了灰圈：马上再寄一回
+    func resend(_ card: String) {
+        sentAt[card] = nil
+        flush(force: true)
+    }
+
     /// 没送到的寄出去（ButlerService 每 5 秒叫一次）
-    func flush() {
+    func flush(force: Bool = false) {
         load()
         guard !demo, let service else { return }
         let waiting = book.pending.filter { e in
             !sending.contains(e.card) && (sentAt[e.card].map { Date().timeIntervalSince($0) >= Self.again } ?? true)
         }
         guard !waiting.isEmpty else { return }
-        let picked = Set(service.autoPick(waiting.map { "card|\($0.card)" }, inflight: sending.count))   // 寄不出去就退避
+        let picked = Set(service.autoPick(waiting.map { "card|\($0.card)" }, inflight: sending.count, force: force))   // 寄不出去就退避
         for e in waiting where picked.contains("card|\(e.card)") {
             sending.insert(e.card)
             Task {

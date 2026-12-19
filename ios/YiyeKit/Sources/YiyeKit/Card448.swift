@@ -26,9 +26,13 @@ public struct CardEntry: Codable, Equatable, Sendable, Identifiable {
     public var pickedAt: String?
     /// 大管家回话了才算送到
     public var delivered: Bool
+    /// 487：他在卡底下回的话让大管家把这张卡了结了（可能一个选项都没点）
+    public var closed: Bool?
+    /// 大管家收到他点的那一下是几点
+    public var gotAt: String?
 
     public var id: String { card }
-    public var answered: Bool { !picked.isEmpty }
+    public var answered: Bool { !picked.isEmpty || closed == true }
     public var pickedLabel: String { options.first { $0.key == picked }?.label ?? "" }
 }
 
@@ -64,15 +68,20 @@ public struct CardBook: Codable, Equatable, Sendable {
         return x < y
     }
 
-    public mutating func receive(_ d: ButlerDelivery) -> Step {
+    /// replied = 他在这张卡底下回过话
+    public mutating func receive(_ d: ButlerDelivery, replied: Bool = false) -> Step {
         let id = (d.card ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { return .ignored }
         if d.kind == CardBook.doneKind {
             gone[id] = d.at ?? ISOTime.string(Date())
             guard var e = items[id] else { return .ignored }
             let key = d.key ?? ""
-            if key.isEmpty {                                   // 没答就撤了：直接收走
-                items[id] = nil
+            if key.isEmpty {
+                if e.answered || replied {                     // 487：他回过话的，撤卡 = 了结，进「答过的」
+                    close(card: id, key: nil, at: d.at)
+                    return .updated
+                }
+                items[id] = nil                                // 没答就撤了：直接收走
                 return .removed
             }
             e.picked = key                                     // 他在别处答过了：进「答过的」
@@ -106,8 +115,21 @@ public struct CardBook: Codable, Equatable, Sendable {
     }
 
     /// 大管家回了一句（不管说的什么）
-    public mutating func confirmed(card: String) {
+    public mutating func confirmed(card: String, at: String? = nil) {
+        guard items[card] != nil else { return }
         items[card]?.delivered = true
+        items[card]?.gotAt = at
+    }
+
+    /// 487：reply-done 带 closed: true（或撤卡时他回过话）。key 有值且是这张卡的选项，就照点了它显示
+    public mutating func close(card: String, key: String?, at: String?) {
+        guard var e = items[card] else { return }
+        let k = key ?? ""
+        if e.picked.isEmpty, e.options.contains(where: { $0.key == k }) { e.picked = k }
+        e.closed = true
+        e.delivered = true
+        e.pickedAt = e.pickedAt ?? at ?? ISOTime.string(Date())
+        items[card] = e
     }
 
     private static func time(_ s: String?) -> Date { s.flatMap { ISOTime.date($0) } ?? Date.distantPast }
