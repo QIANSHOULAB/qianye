@@ -117,6 +117,7 @@ final class AppModel {
         if let demo {
             AutoRead.shared.mute = true; AutoRead.shared.on = true                       // 425：截图、界面测试不真出声
             Demo.seed(self, demo)
+            Probe487.seed(self)
         } else {
             CameraCanary.checkOnLaunch(settings)
             mirror.restore()
