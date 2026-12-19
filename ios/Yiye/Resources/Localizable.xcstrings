@@ -1344,6 +1344,23 @@
         }
       }
     },
+    "book.part.redo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Part %lld · to redo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 段 · 要重写"
+          }
+        }
+      }
+    },
     "book.part.stuck": {
       "extractionState": "manual",
       "localizations": {

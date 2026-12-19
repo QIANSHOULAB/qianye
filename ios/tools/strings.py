@@ -594,6 +594,7 @@ S = {
  "book.redo.parts": ("重写这 %lld 段", "Rewrite these %lld parts"),
  "book.parts.open": ("挑某一段做（这章共 %lld 段）", "Pick parts (%lld in this chapter)"),
  "book.part.done": ("第 %lld 段 · 做好了", "Part %lld · done"),
+ "book.part.redo": ("第 %lld 段 · 要重写", "Part %lld · to redo"),
  "book.part.working": ("第 %lld 段 · 在做", "Part %lld · in progress"),
  "book.part.stuck": ("第 %lld 段 · 停着", "Part %lld · stuck"),
  "book.part.queued": ("第 %lld 段 · 排着队", "Part %lld · queued"),

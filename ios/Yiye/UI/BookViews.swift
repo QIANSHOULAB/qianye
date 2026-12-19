@@ -249,7 +249,8 @@ private struct BookChapters: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
-            if !d.chosen.isEmpty || book.hasPicked { pickBar(sum, show: !d.chosen.isEmpty) }
+            let show = !d.chosen.isEmpty || !d.redoPicks(book).isEmpty
+            if show || book.hasPicked { pickBar(sum, show: show) }
         }
         .confirmationDialog(t.t("book.drop.ask"), isPresented: $confirmDrop, titleVisibility: .visible) {
             Button(t.t("book.drop"), role: .destructive) { d.drop(book) }
@@ -287,7 +288,7 @@ private struct BookChapters: View {
         .contentShape(Rectangle())
     }
 
-    /// 444：这一章的各段：一段一个小格（做好了 / 在做 / 停着 / 没做），点哪段就做哪段，可以点几段；460：做好的也能点（选来重写）
+    /// 444：这一章的各段：一段一个小格（做好了 / 在做 / 停着 / 没做），点哪段就做哪段，可以点几段；476：做好的点一下摘掉 ✓（要重做）
     private func partChips(_ ch: BookChapter) -> some View {
         let d = BookDesk.shared
         return VStack(alignment: .leading, spacing: 4) {
@@ -297,7 +298,7 @@ private struct BookChapters: View {
                     let on = (st == "done" ? d.redoParts : d.chosenParts)[ch.n]?.contains(k) == true
                     Button { d.togglePart(ch, k) } label: {
                         HStack(spacing: 2) {
-                            if st == "done" { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                            if st == "done" && !on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
                             Text("\(k)").font(.system(size: 14, weight: on ? .semibold : .regular))
                         }
                         .foregroundStyle(Color(on ? Ink.paper : st == "done" ? Ink.leafYoungEdge : st == "stuck" ? Ink.danger : st == "none" ? Ink.text2 : Ink.accent))
@@ -307,7 +308,7 @@ private struct BookChapters: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
-                    .accessibilityLabel(partStateName(k, st))
+                    .accessibilityLabel(st == "done" && on ? t.f("book.part.redo", k) : partStateName(k, st))
                     .accessibilityIdentifier("book.part.\(ch.n).\(k)")
                 }
             }
@@ -346,13 +347,12 @@ private struct BookChapters: View {
         }
     }
 
-    /// 441：这一章每一段的按钮：等着的章「接着来」「剩下的都做」；送进听力过的章「重写第 N 段」。460：在写的章选了做好的段也露出「重写」
+    /// 441：这一章每一段的按钮：等着的章「接着来」「剩下的都做」；送进听力过的章「重写第 N 段」。476：这章有摘了 ✓ 的段就不露，只走底下「开写」
     @ViewBuilder
     private func chapterActions(_ ch: BookChapter) -> some View {
         let d = BookDesk.shared
-        let targets = d.redoTargets(ch)
-        let redoShows = !targets.isEmpty && (d.redoParts[ch.n]?.contains(where: targets.contains) == true || (ch.state != "working" && ch.state != "queued"))
-        if ch.waits || redoShows {
+        let last = d.redoPicks(book)[ch.n] == nil && ch.state != "working" && ch.state != "queued" ? ch.lastPart : nil
+        if ch.waits || last != nil {
             HStack(spacing: 8) {
                 if ch.waits {
                     Button(t.t("book.go")) { d.next(book, chapter: ch.n) }
@@ -362,8 +362,8 @@ private struct BookChapters: View {
                         .buttonStyle(SmartButtonStyle())
                         .accessibilityIdentifier("book.rest.\(ch.n)")
                 }
-                if redoShows {
-                    Button(targets.count == 1 ? t.f("book.redo.part", targets[0]) : t.f("book.redo.parts", targets.count)) { d.redo(book, chapter: ch) }
+                if let last {
+                    Button(t.f("book.redo.part", last)) { d.redo(book, chapter: ch) }
                         .buttonStyle(SmartButtonStyle())
                         .accessibilityIdentifier("book.redo.\(ch.n)")
                 }
@@ -492,7 +492,7 @@ private struct BookChapters: View {
                             .font(.system(size: 12)).foregroundStyle(Color(Ink.text2))
                     }
                     Spacer(minLength: 0)
-                    Button(t.t("book.pick.go")) { d.pick(book) }
+                    Button(t.t("book.pick.go")) { d.start(book) }
                         .buttonStyle(SmartButtonStyle(prominent: true, minWidth: 96))
                         .accessibilityIdentifier("book.pick")
                 }

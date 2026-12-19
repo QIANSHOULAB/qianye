@@ -83,6 +83,7 @@ book.noPair	Not connected to the butler yet
 book.part.done	Part %lld · done
 book.part.none	Part %lld · not made
 book.part.queued	Part %lld · queued
+book.part.redo	Part %lld · to redo
 book.part.stuck	Part %lld · stuck
 book.part.working	Part %lld · in progress
 book.parts.open	Pick parts (%lld in this chapter)

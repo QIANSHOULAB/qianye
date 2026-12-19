@@ -83,6 +83,7 @@ book.noPair	还没连上大管家
 book.part.done	第 %lld 段 · 做好了
 book.part.none	第 %lld 段 · 没做
 book.part.queued	第 %lld 段 · 排着队
+book.part.redo	第 %lld 段 · 要重写
 book.part.stuck	第 %lld 段 · 停着
 book.part.working	第 %lld 段 · 在做
 book.parts.open	挑某一段做（这章共 %lld 段）

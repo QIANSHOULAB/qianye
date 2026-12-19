@@ -25,7 +25,7 @@ final class BookDesk {
     var chosen: Set<Int> = []
     /// 444：章里挑了做哪几段（章号 → 段号）；没挑某几段的章不在里面
     var chosenParts: [Int: Set<Int>] = [:]
-    /// 460：选了要重写的做好的段（章号 → 段号）；只给「重写」按钮用，不算钱、不进开工
+    /// 476：摘了 ✓ 的做好的段（章号 → 段号）：走底下「开写」，只重做这几段
     var redoParts: [Int: Set<Int>] = [:]
     var refreshing = false
     var lastAsk: Date?
@@ -229,10 +229,10 @@ final class BookDesk {
         if chosen.contains(n) { chosen.remove(n); chosenParts[n] = nil } else { chosen.insert(n) }
     }
 
-    /// 444：点一章里的某一段：这一章跟着勾上。460：做好的段另记一份（选来重写），不勾章
+    /// 444：点一章里的某一段：这一章跟着勾上。476：做好的段另记一份（摘 ✓ = 要重做），不勾章、不寄信
     func togglePart(_ ch: BookChapter, _ k: Int) {
         guard k >= 1, k <= ch.parts else { return }
-        if ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] == "done" : k <= ch.sent {
+        if partDone(ch, k) {
             var set = redoParts[ch.n] ?? []
             if set.contains(k) { set.remove(k) } else { set.insert(k) }
             redoParts[ch.n] = set.isEmpty ? nil : set
@@ -250,11 +250,18 @@ final class BookDesk {
         redoParts = [:]
     }
 
-    /// 460：这一章现在要重写哪几段：选了做好的段就是那几段（还做好着的），一段没选 = 最近送进听力的那段
-    func redoTargets(_ ch: BookChapter) -> [Int] {
-        let picked = (redoParts[ch.n] ?? []).filter { ch.partStates.indices.contains($0 - 1) ? ch.partStates[$0 - 1] == "done" : $0 <= ch.sent }
-        if !picked.isEmpty { return picked.sorted() }
-        return ch.lastPart.map { [$0] } ?? []
+    private func partDone(_ ch: BookChapter, _ k: Int) -> Bool {
+        ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] == "done" : k <= ch.sent
+    }
+
+    /// 476：这本书里摘了 ✓、现在还是「做好了」的段（章号 → 段号）
+    func redoPicks(_ book: BookInfo) -> [Int: Set<Int>] {
+        var out: [Int: Set<Int>] = [:]
+        for ch in book.chapters {
+            let set = (redoParts[ch.n] ?? []).filter { partDone(ch, $0) }
+            if !set.isEmpty { out[ch.n] = set }
+        }
+        return out
     }
 
     func chosenSum(_ book: BookInfo) -> BookCost.Sum {
@@ -268,8 +275,10 @@ final class BookDesk {
 
     /// 441：挑毛病那一排每一格底下写的：写稿的按现在选的、挑毛病的换成这个。443：两头各按现在选的档位算
     func chosenSum(_ book: BookInfo, model: String, review: String) -> BookCost.Sum {
-        BookCost.sum(book.chapters.filter { chosen.contains($0.n) }, model: model, review: review, prices: status.models,
-                     effort: effort, reviewEffort: reviewEffort, partPicks: chosenParts)
+        let sum = BookCost.sum(book.chapters.filter { chosen.contains($0.n) }, model: model, review: review, prices: status.models,
+                               effort: effort, reviewEffort: reviewEffort, partPicks: chosenParts)
+        return BookCost.adding(redo: redoPicks(book), to: sum, chapters: book.chapters, chosen: chosen, model: model, review: review,
+                               prices: status.models, effort: effort, reviewEffort: reviewEffort)
     }
 
     /// 443：一章都没勾时格子底下写的：这本书一段平均多少钱（写稿用这个模型、挑毛病用这个，档位按现在选的）；算不出 = nil
@@ -284,9 +293,22 @@ final class BookDesk {
         chosenParts = [:]
     }
 
-    func pick(_ book: BookInfo) {
+    /// 476：「开写」：挑上的没做的段寄 pick，摘了 ✓ 的段一段一封 redo。
+    /// pick 要先到：大管家收 pick 会把这一章「只做哪几段」整个换掉，后到的 redo 才往里添，反过来重做那段就丢了
+    func start(_ book: BookInfo) {
+        let redos = redoPicks(book)
+        let new = pickLetter(book)
+        var letters = new.map { [$0] } ?? []
+        for (n, set) in redos.sorted(by: { $0.key < $1.key }) { letters += redoLetters(book, chapter: n, parts: set.sorted()) }
+        redoParts = [:]
+        guard !letters.isEmpty else { return }
+        post(letters)
+        say(t(new == nil ? "book.redo.said" : "book.picked"))
+    }
+
+    private func pickLetter(_ book: BookInfo) -> BookAsk? {
         let list = chosen.sorted()
-        guard !list.isEmpty else { return }
+        guard !list.isEmpty else { return nil }
         let picks = chosenParts.filter { list.contains($0.key) }
         chosen = []
         chosenParts = [:]
@@ -309,8 +331,7 @@ final class BookDesk {
         for n in list { models[String(n)] = m }
         var parts: [String: [Int]] = [:]
         for (n, set) in picks { parts[String(n)] = set.sorted() }
-        post(BookAsk(op: "pick", bid: book.bid, chapters: list, models: models, review: rv, effort: ef, reviewEffort: ref, parts: parts.isEmpty ? nil : parts))
-        say(t("book.picked"))
+        return BookAsk(op: "pick", bid: book.bid, chapters: list, models: models, review: rv, effort: ef, reviewEffort: ref, parts: parts.isEmpty ? nil : parts)
     }
 
     /// 441：「接着来」：等着的章（chapter 不给 = 所有等着的）各再做一段；rest = 「剩下的都做」。带上他现在选的两个模型
@@ -332,25 +353,30 @@ final class BookDesk {
         say(t("book.next.said"))
     }
 
-    /// 441 / 460：「重写」：选了做好的段就重写那几段（一段一封信），没选就是最近送进听力的那段；照现在选的两个模型从头再走一遍，新的换掉旧的
+    /// 441：章底下的「重写第 N 段」（一段都没摘 ✓ 时）：最近送进听力的那段
     func redo(_ book: BookInfo, chapter: BookChapter) {
-        let parts = redoTargets(chapter)
-        guard !parts.isEmpty else { return }
-        redoParts[chapter.n] = nil
+        guard let k = chapter.lastPart else { return }
+        post(redoLetters(book, chapter: chapter.n, parts: [k]))
+        say(t("book.redo.said"))
+    }
+
+    /// 重做这几段：照现在选的两个模型从头再走一遍，新的换掉旧的；回信来以前手机上先画成「排着队」
+    private func redoLetters(_ book: BookInfo, chapter n: Int, parts: [Int]) -> [BookAsk] {
         let m = model, rv = review, ef = effort, ref = reviewEffort
         editBook(book.bid) { b in
-            guard let i = b.chapters.firstIndex(where: { $0.n == chapter.n }) else { return }
-            if b.chapters[i].state != "working" { b.chapters[i].state = "queued" }
-            b.chapters[i].model = m
-            b.chapters[i].review = rv
-            b.chapters[i].effort = ef
-            b.chapters[i].reviewEffort = ref
+            guard let i = b.chapters.firstIndex(where: { $0.n == n }) else { return }
+            var ch = b.chapters[i]
+            if ch.partStates.isEmpty { ch.partStates = (1...max(1, ch.parts)).map { $0 <= ch.sent ? "done" : "none" } }
+            for k in parts where ch.partStates.indices.contains(k - 1) { ch.partStates[k - 1] = "queued" }
+            if ch.state != "working" { ch.state = "queued" }
+            ch.model = m
+            ch.review = rv
+            ch.effort = ef
+            ch.reviewEffort = ref
+            b.chapters[i] = ch
             b.state = "working"
         }
-        for part in parts {
-            post(BookAsk(op: "redo", bid: book.bid, model: m, review: rv, chapter: chapter.n, part: part, effort: ef, reviewEffort: ref))
-        }
-        say(t("book.redo.said"))
+        return parts.map { BookAsk(op: "redo", bid: book.bid, model: m, review: rv, chapter: n, part: $0, effort: ef, reviewEffort: ref) }
     }
 
     func control(_ book: BookInfo, _ op: String) {
@@ -370,22 +396,29 @@ final class BookDesk {
     /// 界面测试用：演示模式里寄不出信，带了 -YiyeBookProbe YES 就把「本来要寄的那封信」的 book 块写在这儿（页上有个看不见的小字读它）
     private(set) var letterProbe = ""
 
-    private func post(_ ask: BookAsk) {
+    private func post(_ ask: BookAsk) { post([ask]) }
+
+    /// 一封寄完才寄下一封（顺序要紧，见 start）
+    private func post(_ asks: [BookAsk]) {
         if demo {
             if UserDefaults.standard.bool(forKey: "YiyeBookProbe") {
                 let e = JSONEncoder()
                 e.outputFormatting = [.sortedKeys]
-                letterProbe = (try? String(data: e.encode(ask), encoding: .utf8)) ?? ""
+                letterProbe = asks.compactMap { try? String(data: e.encode($0), encoding: .utf8) }.joined(separator: "\n")
             }
             return
         }
         guard let app else { return }
-        let id = UUID().uuidString
-        asked.insert(id)
+        let letters = asks.map { (UUID().uuidString, $0) }
+        for (id, _) in letters { asked.insert(id) }
         Task {
-            if case .sent(false) = await app.butler.sendBook(req(id, ask)) { say(t("book.away")) }
+            var away = false
+            for (id, ask) in letters {
+                if case .sent(false) = await app.butler.sendBook(req(id, ask)) { away = true }
+            }
+            if away { say(t("book.away")) }
             try? await Task.sleep(nanoseconds: 30_000_000_000)
-            asked.remove(id)
+            for (id, _) in letters { asked.remove(id) }
         }
     }
 
@@ -477,6 +510,8 @@ final class BookDesk {
         // 443：档位名单和默认也一并留着
         status = BookStatus(books: out, at: st.at, models: st.models, defaultModel: st.defaultModel, defaultReview: st.defaultReview,
                             efforts: st.efforts, defaultEffort: st.defaultEffort, defaultReviewEffort: st.defaultReviewEffort)
+        // 476：已经不是「做好了」的段，从摘掉的里拿出来
+        if let book = status.books.first(where: { $0.bid == shown }) { redoParts = redoPicks(book) }
         persistStatus()
     }
 

@@ -623,7 +623,7 @@ public enum BookCost {
     public static func sum(_ chosen: [BookChapter], model: String = "opus", review: String = "", prices: [BookModel] = [],
                            effort: String = "", reviewEffort: String = "", partPicks: [Int: Set<Int>] = [:]) -> Sum {
         let todo = chosen.filter { $0.pickable }
-        /// 444：这一章只挑了某几段就只算那几段（价钱按这一章没做的段平均摊）
+        /// 444：这一章只挑了某几段就只算那几段（476：一段 = 整章价 ÷ 这一章的段数）
         func count(_ ch: BookChapter) -> Int {
             if let p = partPicks[ch.n], !p.isEmpty { return p.count }
             return max(0, ch.parts - ch.sent)
@@ -641,11 +641,27 @@ public enum BookCost {
                 v = Self.usd(ch, model: model, effort: effort, review: review, reviewEffort: reviewEffort.isEmpty ? effort : reviewEffort, prices: prices)
             }
             if let v {
-                let all = max(1, ch.parts - ch.sent)
+                let all = max(1, ch.parts)
                 usd += partPicks[ch.n].map { $0.isEmpty ? v : v * Double($0.count) / Double(all) } ?? v
             } else { priced = false }
         }
         return Sum(chapters: todo.count, parts: parts, usd: usd, minutes: parts * 7, priced: priced)
+    }
+
+    /// 476：摘了 ✓ 要重做的段也算进「开写」：一段 = 整章价 ÷ 段数
+    public static func adding(redo: [Int: Set<Int>], to sum: Sum, chapters: [BookChapter], chosen: Set<Int>, model: String, review: String,
+                              prices: [BookModel] = [], effort: String, reviewEffort: String) -> Sum {
+        var out = sum
+        for ch in chapters {
+            guard let set = redo[ch.n], !set.isEmpty else { continue }
+            if !(chosen.contains(ch.n) && ch.pickable) { out.chapters += 1 }
+            out.parts += set.count
+            if let v = usd(ch, model: model, effort: effort, review: review, reviewEffort: reviewEffort, prices: prices) {
+                out.usd += v * Double(set.count) / Double(max(1, ch.parts))
+            } else { out.priced = false }
+        }
+        out.minutes = out.parts * 7
+        return out
     }
 
     /// 441：一段（写稿 + 复查）大约多少美元：整章的价除以段数
