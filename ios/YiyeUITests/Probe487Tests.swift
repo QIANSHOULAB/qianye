@@ -80,15 +80,15 @@ final class Probe487Tests: XCTestCase {
         fold.tap()
         let first = said.waitForExistence(timeout: 4)
         shot("g1-tap")
-        var second = first
+        var again = first
         if !first {
             // 点左边的字，不点元素正中
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 40, dy: frame.midY)).tap()
-            second = said.waitForExistence(timeout: 4)
+            again = said.waitForExistence(timeout: 4)
             shot("g2-left")
         }
         print("P487 fold frame=\(frame)")
-        XCTAssertTrue(first, "tap() on the fold: frame=\(frame) label=\(fold.label) leftTapWorked=\(second)")
+        XCTAssertTrue(first, "tap() on the fold: frame=\(frame) label=\(fold.label) leftTapWorked=\(again)")
     }
 
     private func back() {
