@@ -75,14 +75,20 @@ final class Probe487Tests: XCTestCase {
         for _ in 0..<3 where !(fold.exists && fold.isHittable) { app.swipeUp() }
         XCTAssertTrue(fold.waitForExistence(timeout: 5), "fold")
         shot("f-before-fold")
-        fold.tap()
-        sleep(2)
-        shot("g-answered")
+        let frame = fold.frame
         let said = app.staticTexts["你回的："]
-        if !said.waitForExistence(timeout: 3) { app.swipeUp() }
-        sleep(1)
-        shot("h-answered-scrolled")
-        XCTAssertTrue(said.waitForExistence(timeout: 3), "answered card shows what he said")
+        fold.tap()
+        let first = said.waitForExistence(timeout: 4)
+        shot("g1-tap")
+        var second = first
+        if !first {
+            // 点左边的字，不点元素正中
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 40, dy: frame.midY)).tap()
+            second = said.waitForExistence(timeout: 4)
+            shot("g2-left")
+        }
+        print("P487 fold frame=\(frame)")
+        XCTAssertTrue(first, "tap() on the fold: frame=\(frame) label=\(fold.label) leftTapWorked=\(second)")
     }
 
     private func back() {
