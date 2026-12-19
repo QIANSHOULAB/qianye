@@ -1,3 +1,4 @@
+0.7.98：「简写资料」重写的段现在真的进听力了（以前手机当成收过的，悄悄扔了），旧稿自动换下来；书里多一个「去听」，一下跳到听力里这本书。 Books: rewritten parts now actually arrive (the phone used to drop them as already seen), and a new Listen button jumps straight to the book.
 0.7.97：「简写资料」做好的段，点一下 ✓ 就摘掉，底下「开写」只重做摘了 ✓ 的那几段，别的段一根毛都不动；点错了再点一下，✓ 就回来。 Books: tap a finished part to untick it, hit Start, and only that part is redone.
 0.7.96：简写资料哪一章卡住了，章名底下直接写着卡在哪、为什么。 A stuck chapter in your book now says where and why.
 0.7.95：认知化粪池不用你挑类别了：它答完自己归一类，回答上方一行小字写着，归错了点一下改；你改错了它会拿证据顶回来，服不服你点。回答底下一排小星随手点，接着夸一句、骂一句它也记着，下一问就照你的口味讲。 Mind Sump files your questions itself and argues back when you misfile them. Tap stars, or just say what you liked — the next answer learns.

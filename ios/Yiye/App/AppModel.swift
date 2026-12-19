@@ -26,6 +26,8 @@ struct ListenOpen: Identifiable, Equatable {
     var id = UUID()
     var startNote: UUID?
     var showText = false
+    /// 477：从「简写资料」点「去听」进来的：这本书的编号
+    var book: String?
 }
 
 struct Toast: Identifiable {
@@ -677,6 +679,17 @@ final class AppModel {
         }
         try? context.save()
         mirror.saveSoon(n, attachments: attachments)
+        // 477：同一本书同一段的旧稿换下来（进废纸篓，3 天能放回）：重写、补寄的都是新编号
+        if let tag = d.book, !n.audioPaths.isEmpty {
+            let old = allNotes().filter { o in
+                guard !o.trashed, o.id != id, let b = BookTag.decode(o.book) else { return false }
+                return b.id == tag.id && b.chapter == tag.chapter && b.part == tag.part
+            }
+            if !old.isEmpty {
+                AudioPlayback.shared.drop(Set(old.map(\.id)))
+                deleteMany(old, quiet: true)
+            }
+        }
         settings.deliveredIDs = Array((settings.deliveredIDs + [d.id]).suffix(500))
         show(t.f("listen.arrived", n.title.isEmpty ? t.t("note.untitled") : n.title))
     }

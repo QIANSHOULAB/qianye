@@ -127,6 +127,6 @@ struct BookCover: ViewModifier {
     @Bindable private var book = BookDesk.shared
 
     func body(content: Content) -> some View {
-        content.background { Color.clear.fullScreenCover(isPresented: $book.open) { BookScreen() } }
+        content.background { Color.clear.fullScreenCover(isPresented: $book.open, onDismiss: { book.dismissed() }) { BookScreen() } }
     }
 }

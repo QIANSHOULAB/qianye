@@ -1174,6 +1174,23 @@
         }
       }
     },
+    "book.listen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去听"
+          }
+        }
+      }
+    },
     "book.locked": {
       "extractionState": "manual",
       "localizations": {

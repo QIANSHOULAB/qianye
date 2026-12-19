@@ -194,11 +194,21 @@ private struct BookChapters: View {
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
-                    if book.spent > 0 {
-                        Text(t.f("book.spent", BookCost.dollars(book.spent)))
-                            .font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
-                            .padding(.bottom, 2)
-                            .accessibilityIdentifier("book.spent")
+                    if book.spent > 0 || book.hasPicked {
+                        HStack(spacing: 8) {
+                            if book.spent > 0 {
+                                Text(t.f("book.spent", BookCost.dollars(book.spent)))
+                                    .font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
+                                    .accessibilityIdentifier("book.spent")
+                            }
+                            Spacer(minLength: 0)
+                            if book.hasPicked {
+                                Button(t.t("book.listen")) { d.listen(book) }          // 477
+                                    .buttonStyle(SmartButtonStyle())
+                                    .accessibilityIdentifier("book.listen")
+                            }
+                        }
+                        .padding(.bottom, 2)
                     }
                     ForEach(book.chapters) { ch in
                         VStack(alignment: .leading, spacing: 4) {

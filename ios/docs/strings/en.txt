@@ -73,6 +73,7 @@ book.go	Resume
 book.group.n	%lld parts
 book.group.n.1	1 part
 book.kept	Chapters already underway keep their writer.
+book.listen	Listen
 book.locked	This one is locked. Can’t open it.
 book.model.cost	About $%@
 book.model.gone	That model isn’t available now. Pick another.

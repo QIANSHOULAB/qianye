@@ -605,6 +605,7 @@ S = {
  "book.spent": ("这本已花约 %@ 美元", "About $%@ spent on this book"),
  "book.by.both": ("%1$@ 写 · %2$@ 查", "Written by %1$@ · checked by %2$@"),
  "book.next.said": ("接着做下一段。", "On to the next part."),
+ "book.listen": ("去听", "Listen"),
  "book.redo.said": ("重写排上了，写好换掉原来那条。", "Rewrite queued. The new one replaces the old."),
  "book.badKind": ("这种文件读不了", "Can’t read this kind of file"),
  "book.empty": ("这个文件是空的", "This file is empty"),

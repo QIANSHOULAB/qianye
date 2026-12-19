@@ -242,10 +242,14 @@ struct PlaylistScreen: View {
         began = true
         player.repeatTarget = app.settings.listenRepeat
         player.rate = Float(app.settings.listenRate)
-        let first = current
+        let first = open.book == nil ? current : ListenCategory.book       // 477：「去听」进来的停在「书」
         picked = first                                           // 428：这回停在哪一类定下来，记住
         app.settings.listenCategory = first.id
         if open.startNote == nil { scrollTo = resumeNote(in: first) }
+        if let bid = open.book {                                  // 477：停在这本书上：上次停的那段在这本里就是它，不然第一段
+            let ids = shelves.flatMap(\.ids).filter { id in notes.first { $0.id == id }.flatMap { BookTag.decode($0.book) }?.id == bid }
+            scrollTo = scrollTo.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first
+        }
         let today = self.today
         app.changeLoop { $0.open(today: today) }               // 144：换了一天，回到只亮今天
         let tracks = self.tracks

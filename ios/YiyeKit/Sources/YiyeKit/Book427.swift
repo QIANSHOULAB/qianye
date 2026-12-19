@@ -51,17 +51,20 @@ public struct BookAsk: Codable, Equatable, Sendable {
     public var reviewEffort: String?
     /// 444：挑某几段做：{"2": [3, 5]} = 第 2 章只做第 3、5 段；没带 = 照 441 从第一段没做的起
     public var parts: [String: [Int]]?
+    /// 477：status 时带上：大管家说送了、这台手机从没收到过的那几封信的编号（它补寄一次）
+    public var missing: [String]?
 
     public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil, models: [String: String]? = nil,
                 model: String? = nil, review: String? = nil, rest: Bool? = nil, chapter: Int? = nil, part: Int? = nil,
-                effort: String? = nil, reviewEffort: String? = nil, parts: [String: [Int]]? = nil) {
+                effort: String? = nil, reviewEffort: String? = nil, parts: [String: [Int]]? = nil, missing: [String]? = nil) {
+        self.missing = missing
         self.op = op; self.name = name; self.bid = bid; self.chapters = chapters; self.models = models
         self.model = model; self.review = review; self.rest = rest; self.chapter = chapter; self.part = part
         self.effort = effort; self.reviewEffort = reviewEffort; self.parts = parts
     }
 
     private enum CodingKeys: String, CodingKey {
-        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort, parts
+        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort, parts, missing
         case reviewEffort = "review_effort"
     }
 }
@@ -110,6 +113,8 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
     public var only: [Int]
     /// 473：卡在哪、为什么（一句话）；空 = 没事 / 老大管家
     public var why: String
+    /// 477：每一段送进听力的那封信的编号（没送的是空串）；老大管家没给 = 空
+    public var ids: [String]
 
     public var id: Int { n }
 
@@ -118,7 +123,8 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
                 review: String = "", reviewUsdBy: [String: Double] = [:], spent: Double = 0,
                 effort: String = "", reviewEffort: String = "",
                 usdByEffort: [String: [String: Double]] = [:], reviewUsdByEffort: [String: [String: Double]] = [:],
-                partStates: [String] = [], only: [Int] = [], why: String = "") {
+                partStates: [String] = [], only: [Int] = [], why: String = "", ids: [String] = []) {
+        self.ids = ids
         self.n = n; self.title = title; self.words = words; self.parts = parts; self.picked = picked
         self.written = written; self.voiced = voiced; self.sent = sent; self.state = state; self.usd = usd
         self.model = model; self.usdBy = usdBy; self.review = review; self.reviewUsdBy = reviewUsdBy; self.spent = spent
@@ -134,7 +140,7 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         case usdByEffort = "usd_by_effort"
         case reviewUsdByEffort = "review_usd_by_effort"
         case partStates = "part_states"
-        case only, why
+        case only, why, ids
     }
 
     /// 缺字段当没有：回信少一个字段，整本书的目录不能作废
@@ -162,6 +168,7 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         partStates = (try? c.decodeIfPresent([String].self, forKey: .partStates)) ?? []
         only = (try? c.decodeIfPresent([Int].self, forKey: .only)) ?? []
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        ids = (try? c.decodeIfPresent([String].self, forKey: .ids)) ?? []
     }
 
     /// 一章走到哪了（界面照它说话）

@@ -114,6 +114,20 @@ final class BookDesk {
 
     func closed() { loop?.cancel(); loop = nil }
 
+    /// 477：「去听」：收掉这一页，开听力的「书」那一栏，停在这本书上（两张整页不能叠着开，等这张收完再开）
+    @ObservationIgnored private var thenListen: String?
+
+    func listen(_ book: BookInfo) {
+        thenListen = book.bid
+        open = false
+    }
+
+    func dismissed() {
+        guard let bid = thenListen else { return }
+        thenListen = nil
+        app?.listening = ListenOpen(book: bid)
+    }
+
     /// 问大管家现在各本书走到哪了
     func refresh() {
         guard !demo, let app else { return }
@@ -121,8 +135,11 @@ final class BookDesk {
         asked.insert(id)
         refreshing = true
         lastAsk = Date()
+        // 477：大管家说送了、这台手机从没收到过的，问进度时顺带说一声，它补寄
+        let got = Set(app.settings.deliveredIDs)
+        let missing = status.books.flatMap(\.chapters).flatMap(\.ids).filter { !$0.isEmpty && !got.contains($0) }
         Task {
-            _ = await app.butler.sendBook(req(id, BookAsk(op: "status")))
+            _ = await app.butler.sendBook(req(id, BookAsk(op: "status", missing: missing.isEmpty ? nil : missing)))
             try? await Task.sleep(nanoseconds: 12_000_000_000)
             asked.remove(id)
             refreshing = false

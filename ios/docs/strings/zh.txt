@@ -73,6 +73,7 @@ book.go	接着来
 book.group.n	%lld 段
 book.group.n.1	1 段
 book.kept	已经开写的章不换人，还是原来那位。
+book.listen	去听
 book.locked	这本加了锁，打不开
 book.model.cost	约 %@ 美元
 book.model.gone	这个模型现在用不了，换一个。
