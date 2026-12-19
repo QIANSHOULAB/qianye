@@ -763,14 +763,19 @@ trash.toast	“%@” is in the trash. Gone in 3 days.
 trash.toastMany	%lld notes in the trash. Gone in 3 days.
 trash.today	Gone today
 trash.tomorrow	Gone tomorrow
-voice.cancel	Discard
+voice.bar	Voice message
+voice.cancel	Release to drop it
+voice.deaf	Your butler can’t hear voice yet. It’ll resend after the update
 voice.denied	“ONE” can't borrow the mic. Allow it in Settings.
 voice.done	Done
 voice.failed	Couldn’t record: %@
+voice.gone	That recording is gone
 voice.intent	Record a voice note
 voice.intentDesc	Opens “ONE” and starts recording.
 voice.listening	Go ahead, I’m listening.
+voice.local	Transcribed on the PC
 voice.model	First run: hauling in the speech model…
+voice.noHeard	Nothing heard back yet
 voice.noLang	This phone doesn't speak that language. Audio only this time.
 voice.noModel	Recording audio only this time: %@
 voice.noSpeech	Speech recognition's off, so audio only. Settings can fix that.
@@ -779,8 +784,11 @@ voice.openSettings	Open Settings
 voice.pause	Pause
 voice.play	Play
 voice.preparing	Warming up the mic…
+voice.release	Release to send, slide up to drop
+voice.resend	Send now
 voice.saving	Wrapping up…
 voice.title	Voice note
+voice.tooShort	Too short. Hold and say a bit more
 word.failed	Couldn’t translate it: %@
 word.known	“%@” graduated. No more lectures.
 word.learning	“%@” repeats a grade. More lessons in the brief.

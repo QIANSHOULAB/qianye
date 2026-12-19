@@ -226,13 +226,15 @@ public struct BotLine: Codable, Identifiable, Equatable, Sendable {
     public var relay: String?
     /// 333：开会里的一句（小条、队长、交差、分工）
     public var meet: GroupMeet?
+    /// 485：他发的语音条（text 是空的）
+    public var voice: VoiceClip485?
 
     public init(id: UUID = UUID(), who: String, text: String, at: Date = Date(), rid: String? = nil, seq: Int? = nil, state: String = "",
                 msg: String? = nil, images: [String]? = nil, canReact: Bool? = nil, reaction: String? = nil, run: String? = nil,
-                item: String? = nil, relay: String? = nil, meet: GroupMeet? = nil) {
+                item: String? = nil, relay: String? = nil, meet: GroupMeet? = nil, voice: VoiceClip485? = nil) {
         self.id = id; self.who = who; self.text = text; self.at = at; self.rid = rid; self.seq = seq; self.state = state
         self.msg = msg; self.images = images; self.canReact = canReact; self.reaction = reaction; self.run = run; self.item = item
-        self.relay = relay; self.meet = meet
+        self.relay = relay; self.meet = meet; self.voice = voice
     }
 }
 
@@ -243,9 +245,9 @@ public enum BotLog {
     /// 带给大管家的前几句：before 那一条之前最近 30 条（系统小字不带；单聊里机器人写 "bot"）
     public static func history(_ lines: [BotLine], before: UUID?, group: Bool) -> [BotTalk] {
         let upto = before.flatMap { b in lines.firstIndex { $0.id == b } } ?? lines.count
-        return lines[..<upto].filter { !$0.who.isEmpty && !$0.text.isEmpty }
+        return lines[..<upto].filter { !$0.who.isEmpty && (!$0.text.isEmpty || $0.voice != nil) }
             .suffix(historyMax)
-            .map { BotTalk(who: $0.who == "he" || group ? $0.who : "bot", text: String($0.text.prefix(800))) }
+            .map { BotTalk(who: $0.who == "he" || group ? $0.who : "bot", text: String(($0.voice?.words ?? $0.text).prefix(800))) }
     }
 
     /// 群里陆续到的发言放哪儿：同一个请求的按 seq 排；晚到的插到该在的位置；这个 seq 已经放过了回 nil

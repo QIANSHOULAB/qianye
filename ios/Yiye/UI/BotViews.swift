@@ -20,7 +20,7 @@ struct BotsSheet: View {
         .overlay(alignment: .bottom) { ToastView() }
         .onAppear { m.load(); LibraryModel.shared.sync() }                  // 258：顺手取灵感库新的
         .onDisappear {
-            m.open = false; m.focus = nil; if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }; TapTalk.shared.abandon()
+            m.open = false; m.focus = nil; if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }; TapTalk.shared.abandon(); VoiceBar.shared.abandon()
             HangCrumbs.shared.screen("便签列表")                                   // 287
         }
     }
@@ -487,7 +487,7 @@ private struct BotChatView: View {
             BotInputBar(window: window, typing: $typing)                               // 287：打字只重算输入栏，不碰上面的聊天
         }
         .onAppear { m.load(); SendClock.shared.watch(); HangCrumbs.shared.screen("机器人窗「\(m.name(window))」") }   // 287
-        .onDisappear { if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }; TapTalk.shared.abandon() }
+        .onDisappear { if ShutongModel.shared.recording { ShutongModel.shared.stopRecording() }; TapTalk.shared.abandon(); VoiceBar.shared.abandon() }
         .fullScreenCover(item: $viewing) { BotPictureViewer(shown: $0) }
     }
 
@@ -622,13 +622,8 @@ private struct BotInputBar: View {
         let s = ShutongModel.shared
         let canSend = !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return HStack(alignment: .bottom, spacing: 8) {
-            // 426：点一下说话，说完停 3 秒自己发；按住说照旧（跟小书童一条路，认出的字放进输入框，看一眼再发）
-            TalkMic(hold: { heard in
-                BotsModel.shared.inputs[window] = TapTalkText.joined(BotsModel.shared.inputs[window] ?? "", heard)
-            }, send: { heard in
-                BotsModel.shared.inputs[window] = TapTalkText.joined(BotsModel.shared.inputs[window] ?? "", heard)
-                BotsModel.shared.say(window)
-            })
+            // 485：按住说、松手发语音条；点一下说完停 3 秒自己发，也是语音条（跟小书童一个零件）
+            TalkMic(clip: { c in BotsModel.shared.sayVoice(window, c) })
             TextField(TalkMic.placeholder(t, idle: t.t("bots.placeholder")),
                       text: text, axis: .vertical)
                 .font(.system(size: 17))
@@ -722,10 +717,14 @@ private struct BotBubble: View, Equatable {
 
     private var mine: some View {
         VStack(alignment: .trailing, spacing: 3) {
-            words(line.text)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(Ink.accent).opacity(0.16)) }
+            if let v = line.voice {                                          // 485：语音条
+                VoiceBubble(clip: v, deaf: line.state == "deaf") { m.retry(window, line.id) }
+            } else {
+                words(line.text)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(Ink.accent).opacity(0.16)) }
+            }
             if line.state == "failed" {
                 Button(t.t("shutong.retry")) { m.retry(window, line.id) }
                     .buttonStyle(PlainTextButtonStyle())

@@ -33,6 +33,11 @@ struct ShutongLine: Codable, Identifiable, Equatable {
     /// 331：relay 传话的小条（RelayStrip，text 是名字）；bot 别的合伙人说的（by 是它的 id）
     var relay: String?
     var by: String?
+    /// 485：他发的语音条（text 是空的）。state 多一个 deaf：大管家还不认，等着补寄
+    var voice: VoiceClip485?
+
+    /// 带给大脑、传话用的那句话
+    var said: String { voice?.words ?? text }
 }
 
 /// 存在手机里的：聊天记录（最近 200 条）、最近 40 批的快照、这周的清理建议
@@ -120,7 +125,10 @@ final class ShutongModel {
     }
 
     private func save() {
-        if lines.count > ShutongModel.maxLines { lines.removeFirst(lines.count - ShutongModel.maxLines) }
+        if lines.count > ShutongModel.maxLines {
+            VoiceBar.drop(lines.prefix(lines.count - ShutongModel.maxLines).compactMap(\.voice?.file))
+            lines.removeFirst(lines.count - ShutongModel.maxLines)
+        }
         if batches.count > ShutongModel.maxBatches { batches.removeFirst(batches.count - ShutongModel.maxBatches) }
         guard let file else { return }
         var s = ShutongStore(lines: lines, batches: batches, slip: slip, sweepRid: sweepRid)
@@ -130,6 +138,7 @@ final class ShutongModel {
 
     /// 设置里「清空书童聊天记录」：聊天记录清掉；快照留着（撤销还能用，只是看不到回执了）
     func clearChat() {
+        VoiceBar.drop(lines.compactMap(\.voice?.file))
         lines = []
         save()
     }
@@ -173,7 +182,7 @@ final class ShutongModel {
     }
 
     func history() -> [ShutongTalk] {
-        lines.filter { $0.who == "he" || $0.who == "say" }.suffix(10).map { ShutongTalk(who: $0.who == "he" ? "he" : "shutong", text: String($0.text.prefix(400))) }
+        lines.filter { $0.who == "he" || $0.who == "say" }.suffix(10).map { ShutongTalk(who: $0.who == "he" ? "he" : "shutong", text: String($0.said.prefix(400))) }
     }
 
     func catalog() -> [ShutongCard] {
@@ -404,19 +413,52 @@ final class ShutongModel {
         askChat(text: text, line: l.id, round: 1, full: nil)
     }
 
+    /// 485：发一条语音条
+    func sendVoice(_ clip: VoiceClip485) {
+        AutoRead.shared.stop()
+        HangCrumbs.shared.did("发了语音条")
+        load()
+        var l = ShutongLine(who: "he", text: "")
+        l.state = "waiting"
+        l.voice = clip
+        lines.append(l)
+        save()
+        askChat(text: "", line: l.id, round: 1, full: nil)
+    }
+
+    var hasDeaf: Bool { lines.contains { $0.who == "he" && $0.state == "deaf" } }
+
+    func resendDeaf() {
+        for l in lines where l.who == "he" && l.state == "deaf" { retry(l.id) }
+    }
+
     private func askChat(text: String, line: UUID, round: Int, full: [String: String]?) {
         guard let app else { return }
         let rid = UUID().uuidString
         var ask = ShutongAsk(mode: "chat", round: round, notes: catalog(), folders: folderInfo(), full: full,
                              history: history().dropLast().map { $0 }, autoFolders: allFolders().filter(\.auto).count)
         ask.gear = BotsModel.shared.gears[BotID.shutong]                       // 335：聊天窗上选的档位
-        let req = ButlerRequest.shutong(id: rid, text: text, ask: ask, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        var req = ButlerRequest.shutong(id: rid, text: text, ask: ask, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        var files: [String: Data] = [:]
+        if let clip = lines.first(where: { $0.id == line })?.voice {          // 485
+            let path = Voice485.path("shutong", id: rid)
+            req = req.voiced(audio: path, secs: clip.secs)
+            if app.demo == nil {
+                guard let d = VoiceBar.data(clip.file) else {
+                    if let i = lines.firstIndex(where: { $0.id == line }) { lines[i].state = "failed" }
+                    app.show(t("voice.gone"))
+                    save()
+                    return
+                }
+                files[path] = d
+            }
+        }
         chatWait[rid] = (line: line, round: round, at: Date())
         if let i = lines.firstIndex(where: { $0.id == line }) { lines[i].rid = rid }
         save()
         if app.demo != nil { fake(req); return }
         Task {
-            switch await app.butler.sendShutong(req) {
+            switch await app.butler.sendShutong(req, files: files) {
             case .sent(let pc):
                 if !pc { self.lines.append(ShutongLine(who: "note", text: self.t("shutong.queued"))); self.save() }
             case .noPair:
@@ -436,7 +478,7 @@ final class ShutongModel {
 
     /// 没回话的那句再问一次
     func retry(_ lineID: UUID) {
-        guard let i = lines.firstIndex(where: { $0.id == lineID }), lines[i].who == "he", lines[i].state == "failed" else { return }
+        guard let i = lines.firstIndex(where: { $0.id == lineID }), lines[i].who == "he", ["failed", "deaf"].contains(lines[i].state) else { return }
         lines[i].state = "waiting"
         save()
         askChat(text: lines[i].text, line: lineID, round: 1, full: nil)
@@ -455,6 +497,17 @@ final class ShutongModel {
         if r.id == sweepRid { sweepReply(r); return }
         guard let w = chatWait.removeValue(forKey: r.id) ?? lines.first(where: { $0.rid == r.id }).map({ (line: $0.id, round: 1, at: $0.at) }) else { return }
         guard let i = lines.firstIndex(where: { $0.id == w.line }) else { return }
+        if lines[i].voice != nil {                                               // 485
+            if let h = r.heardVoice {
+                lines[i].voice?.heard = h.verbatim
+                lines[i].voice?.ears = h.ears
+                Task { VoiceBar.shared.resendDeaf(now: true) }
+            } else if lines[i].voice?.heard == nil, Voice485.deaf(r, okMeansOld: true) {
+                lines[i].state = "deaf"                                          // 老大管家：回的话对不上号，不照做
+                save()
+                return
+            }
+        }
         guard r.ok, let rep = r.shutong else {
             lines[i].state = "failed"
             lines.append(ShutongLine(who: "note", text: (r.error ?? "").isEmpty ? t("shutong.brainFailed") : (r.error ?? "")))
@@ -470,7 +523,7 @@ final class ShutongModel {
         AutoRead.shared.hear(id: r.id, rep.say ?? r.text ?? "")           // 425：小书童回的话自动念
         if let rel = rep.relay {                                          // 331：小书童转给了哪个合伙人、它说了什么
             relayLines(Relay331.origin(rel, rid: r.id))
-            BotsModel.shared.keepCopy(rel.doer, Relay331.copy(rel, his: lines[i].text, rid: r.id))
+            BotsModel.shared.keepCopy(rel.doer, Relay331.copy(rel, his: lines[i].said, rid: r.id))
         }
     }
 
@@ -930,11 +983,13 @@ final class ShutongModel {
                 if let id = find(["采购", "groceries"]) { acts.append(ShutongAct(op: "move", note: id, folder: folder)) }   // 置顶又换过纸色的：受保护，不动
             }
         }
-        let r = ButlerResult(id: req.id, note: "", ok: true, text: say, changes: nil, error: nil, host: "电脑", stage: "shutong",
+        var r = ButlerResult(id: req.id, note: "", ok: true, text: say, changes: nil, error: nil, host: "电脑", stage: "shutong",
                              shutong: ShutongReply(say: say, acts: acts, need: nil))
+        if req.audio != nil { r.heardVoice = VoiceHeard485(verbatim: z ? "把机床相关的放一起" : "Put the machine stuff together", ears: "gemini") }
+        let reply = r
         Task {
             try? await Task.sleep(nanoseconds: 600_000_000)
-            self.answer(r)
+            self.answer(reply)
         }
     }
 

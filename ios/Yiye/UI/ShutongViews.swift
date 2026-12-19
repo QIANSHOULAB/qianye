@@ -100,7 +100,7 @@ struct ShutongSheet: View {
         }
         .background(PaperBackground().ignoresSafeArea())
         .onAppear { m.load(); m.markRead(); HangCrumbs.shared.screen("小书童窗") }   // 158：开了窗，大管家的话都算看过；287
-        .onDisappear { BarkModel.shared.focus = nil; if m.recording { m.stopRecording() }; TapTalk.shared.abandon(); ShutongTalker.shared.stop() }          // 357：退出整页的账在 BotsSheet 的 onDisappear
+        .onDisappear { BarkModel.shared.focus = nil; if m.recording { m.stopRecording() }; TapTalk.shared.abandon(); VoiceBar.shared.abandon(); ShutongTalker.shared.stop() }          // 357：退出整页的账在 BotsSheet 的 onDisappear
         .fullScreenCover(isPresented: $remote.guideOpen) { RemoteSheet() }     // 197：从带路卡上开遥控，叠在小书童上面（240 盖满）
     }
 
@@ -187,12 +187,8 @@ struct ShutongSheet: View {
     private func inputBar(_ model: ShutongModel) -> some View {
         @Bindable var m = model
         return HStack(alignment: .bottom, spacing: 8) {
-            // 426：点一下说话，说完停 3 秒自己发；按住说照旧：松开把录音寄给大管家认字（SenseVoice），认出的字放进输入框
-            TalkMic(send: { heard in
-                m.input = TapTalkText.joined(m.input, heard)
-                typing = false
-                m.send()
-            })
+            // 485：按住说、松手发语音条；点一下说完停 3 秒自己发，也是语音条
+            TalkMic(clip: { c in typing = false; m.sendVoice(c) })
             TextField(TalkMic.placeholder(t, idle: t.t("shutong.placeholder")),
                       text: $m.input, axis: .vertical)
                 .font(.system(size: 17))
@@ -274,10 +270,14 @@ struct ShutongBubble: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color(Ink.text3))
             }
-            LinkText(line.text, color: Ink.text, titles: .of(t))   // 195：网址能点，字能选一段
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(Ink.accent).opacity(0.16)) }
+            if let v = line.voice {                                  // 485：语音条
+                VoiceBubble(clip: v, deaf: line.state == "deaf") { m.retry(line.id) }
+            } else {
+                LinkText(line.text, color: Ink.text, titles: .of(t))   // 195：网址能点，字能选一段
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(Ink.accent).opacity(0.16)) }
+            }
             if line.state == "failed" {
                 Button(t.t("shutong.retry")) { m.retry(line.id) }
                     .buttonStyle(PlainTextButtonStyle())

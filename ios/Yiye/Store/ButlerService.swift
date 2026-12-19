@@ -964,11 +964,11 @@ final class ButlerService {
 
     // ---------------------------------------------------------------- 机器人（250）
     /// 寄一封机器人的请求（只走信箱：大管家不在，信在信箱里等它）。sent(false) = 信箱说两台大管家都不在
-    func sendBots(_ req: ButlerRequest) async -> LookSent {
+    func sendBots(_ req: ButlerRequest, files: [String: Data] = [:]) async -> LookSent {
         if mail == nil { connectMail() }
         guard let mail else { return .noPair }
         do {
-            let sent = try await mail.send(.request(req), timeout: 20)
+            let sent = try await mail.send(files.isEmpty ? .request(req) : .request(req, files: files), timeout: files.isEmpty ? 20 : 45)
             rememberSeq(req.id, sent.seq)
             return .sent(sent.pc)
         } catch {

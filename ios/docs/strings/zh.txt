@@ -763,14 +763,19 @@ trash.toast	「%@」进废纸篓了，3 天后化掉
 trash.toastMany	扔了 %lld 条，3 天后化掉
 trash.today	今天化掉
 trash.tomorrow	明天化掉
-voice.cancel	不要了
+voice.bar	语音条
+voice.cancel	松手就不发了
+voice.deaf	大管家还不会听语音条，装好以后补寄
 voice.denied	ONE 借不到话筒，去设置里开一下。
 voice.done	说完了
 voice.failed	录不了：%@
+voice.gone	录音找不到了
 voice.intent	录一段
 voice.intentDesc	打开 ONE，直接开录。
 voice.listening	说吧，我听着。
+voice.local	本机听写
 voice.model	第一次用，正在搬语音模型，搬完就好…
+voice.noHeard	还没听到它听成了什么
 voice.noLang	这台手机听不懂这门语言，这回只录音。
 voice.noModel	这回只录音，不转字：%@
 voice.noSpeech	没给语音识别权限，这回只录音。设置里能开。
@@ -779,8 +784,11 @@ voice.openSettings	去设置
 voice.pause	暂停
 voice.play	播放
 voice.preparing	话筒准备中…
+voice.release	松手发送，上滑取消
+voice.resend	现在寄
 voice.saving	收个尾…
 voice.title	录一段
+voice.tooShort	太短了，按住多说两句
 word.failed	没翻出来：%@
 word.known	「%@」毕业，简讯不再讲
 word.learning	「%@」留级，简讯接着补课
