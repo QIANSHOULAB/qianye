@@ -78,21 +78,25 @@ final class Probe485Tests: XCTestCase {
     }
 
     func testTapMode() {
-        launch()
+        app.launchArguments = ["-YiyeDemo", "YES", "-YiyeScreen", "bots", "-YiyeLang", "zh-Hans", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment = ["YIYE_PROBE485": "tap"]
+        app.launch()
         open("shutong")
-        let n = bars.count
         mic.tap()
-        allow(); allow()
-        if mic.value as? String != "listening" { sleep(1) }
+        allow()
+        sleep(3)
         shot("e-listening")
         print("P485 tap listening=\(String(describing: mic.value))")
-        sleep(6)
-        if mic.value as? String == "listening" { mic.tap() }
-        _ = bars.element(boundBy: n).waitForExistence(timeout: 20)
-        sleep(2)
+        mic.tap()
+        XCTAssertTrue(bars.element(boundBy: 0).waitForExistence(timeout: 15), "second tap sends")
+        sleep(3)
         shot("f-tap-sent")
-        print("P485 tap bars \(n) -> \(bars.count)")
-        XCTAssertGreaterThan(bars.count, n, "tap mode")
+        let n = bars.count
+        mic.tap()                                        // 不点第二下：到点自己发
+        XCTAssertTrue(bars.element(boundBy: n).waitForExistence(timeout: 40), "sends by itself")
+        sleep(3)
+        shot("i-tap-auto")
+        print("P485 tap bars \(n) -> \(bars.count) last=\(bars.element(boundBy: bars.count - 1).label)")
     }
 
     func testOldButler() {

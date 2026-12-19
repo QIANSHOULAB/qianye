@@ -55,8 +55,11 @@ final class VoiceRecorder {
         guard phase == .idle else { return }
         phase = .preparing
         guard await AVAudioApplication.requestRecordPermission() else { phase = .denied; return }
-        let auth = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
-            SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
+        let auth: SFSpeechRecognizerAuthorizationStatus
+        if ProcessInfo.processInfo.environment["YIYE_PROBE485"] == "tap" { auth = .denied } else {
+            auth = await withCheckedContinuation { (c: CheckedContinuation<SFSpeechRecognizerAuthorizationStatus, Never>) in
+                SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
+            }
         }
 
         // 认字的模块（不行就只录音）

@@ -1,6 +1,6 @@
 #!/bin/bash
 # 快速通道：只在临时分支上用，不进 main。跑几条界面测试、拍几个画面，缩小以后按 base64 打进日志（PIC 名字 第几段 内容），本机用 pics.py 拼回来
-TESTS="-only-testing:YiyeUITests/Probe485Tests"          # 要跑哪几条，空格隔开
+TESTS="-only-testing:YiyeUITests/Probe485Tests/testTapMode"          # 要跑哪几条，空格隔开
 SCREENS=""        # 要拍哪几个 -YiyeScreen，浅深各一张
 SIM="$1"
 APP="$PWD/build/Build/Products/Debug-iphonesimulator/Yiye.app"
