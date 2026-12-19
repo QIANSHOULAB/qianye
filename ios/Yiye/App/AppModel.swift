@@ -305,6 +305,7 @@ final class AppModel {
         try? context.save()
         mirror.purge(id)
         shelf.drop(id)
+        ReplyDesk.shared.drop(id)                           // 487：它底下的回话和录音一起走
     }
 
     /// 废纸篓里超过 3 天的真删；扔了但没写时间的（老数据）补成现在。开 app、回到前台时跑
@@ -322,6 +323,7 @@ final class AppModel {
         for id in gone {
             mirror.purge(id)
             shelf.drop(id)
+            ReplyDesk.shared.drop(id)                       // 487
         }
     }
 

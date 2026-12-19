@@ -789,6 +789,23 @@ final class ButlerService {
         }
     }
 
+    /// 487：回话栏的一条；语音条连录音一起寄。寄出去了 true
+    func sendReply(_ m: ReplyMsg) async -> Bool {
+        guard let mail, app?.demo == nil else { return false }
+        let req = ButlerRequest.reply(id: UUID().uuidString, msg: m, at: ISOTime.string(Date()), app: ButlerService.appVersion)
+        var files: [String: Data] = [:]
+        if let v = m.voice {
+            guard let path = req.audio, let data = VoiceBar.data(v.file) else { return false }
+            files[path] = data
+        }
+        do {
+            _ = try await mail.send(files.isEmpty ? .request(req) : .request(req, files: files), timeout: files.isEmpty ? 20 : 45)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     /// 463：认知化粪池的一封（书架、一问、撤回）。只走信箱；电脑不在，信箱 20 秒后转给掌机（掌机替电脑收着或回 desk-only）
     func sendPool(_ p: PoolAsk) async -> LookSent {
         if mail == nil { connectMail() }

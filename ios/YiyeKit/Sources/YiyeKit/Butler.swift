@@ -74,6 +74,8 @@ public struct ButlerRequest: Codable, Equatable, Sendable {
     public var title: String?
     public var rid: String?
     public var edited: Bool?
+    /// 487（v3.46）：true = 回话栏发的一条（不带 = 461 在正文里接着写的整截）
+    public var msg: Bool?
 
     /// ask：fix = 理顺（结果回 已理顺/）；speak = 配音（0.4.0 起，结果走 送来/，带 note）；word = 会了 / 不会（088，见 WordMark.swift）
     public init(id: String, note: String, kind: ButlerKind, text: String, images: [String]?, unsure: [String]?, ask: String = "fix", at: String, app: String) {

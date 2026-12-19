@@ -639,6 +639,11 @@ S = {
  "reply.got": ("大管家收到了 %@", "Butler got it %@"),
  "reply.done": ("%1$@ 大管家：%2$@", "%1$@ Butler: %2$@"),
  "reply.tag": ("已回", "Replied"),
+ "reply.cardHint": ("都不合适？说一句", "None of these? Say it"),
+ "reply.bar": ("回大管家…", "Reply to the butler…"),
+ "reply.youSaid": ("你回的：", "You said:"),
+ "reply.resent": ("%@ 发的，还没到，又寄了一回", "Sent %@, not there yet. Sent again."),
+ "reply.butlerGot": ("大管家 %@ 收到", "Butler got it %@"),
  # 463 认知化粪池（工具箱里那一格）：书架按类一层一层摆，问一句电脑翻原文答回来，好的存进思想排泄物
  "pool.title": ("认知化粪池", "Mind Sump"),
  "pool.subtitle": ("读过的书都沉在这儿。问一句，捞上来用。", "Everything you’ve read sinks here. Ask, and it gets dredged back up."),

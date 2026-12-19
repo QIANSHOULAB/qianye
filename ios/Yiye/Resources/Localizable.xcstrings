@@ -8433,6 +8433,57 @@
         }
       }
     },
+    "reply.bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply to the butler…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回大管家…"
+          }
+        }
+      }
+    },
+    "reply.butlerGot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Butler got it %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大管家 %@ 收到"
+          }
+        }
+      }
+    },
+    "reply.cardHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None of these? Say it"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都不合适？说一句"
+          }
+        }
+      }
+    },
     "reply.done": {
       "extractionState": "manual",
       "localizations": {
@@ -8484,6 +8535,23 @@
         }
       }
     },
+    "reply.resent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent %@, not there yet. Sent again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 发的，还没到，又寄了一回"
+          }
+        }
+      }
+    },
     "reply.tag": {
       "extractionState": "manual",
       "localizations": {
@@ -8514,6 +8582,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "往下写，就是回大管家。"
+          }
+        }
+      }
+    },
+    "reply.youSaid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You said:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你回的："
           }
         }
       }

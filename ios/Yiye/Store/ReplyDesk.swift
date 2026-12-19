@@ -1,11 +1,12 @@
 import Foundation
 import Observation
-import UIKit
+import SwiftUI
 import YiyeKit
 
 /// 461 汇报便签下面回话：哪条能回、他离开时寄、没收到回执接着寄、大管家回了什么。接口 v3.42。
-/// 规则在 YiyeKit Reply461.swift。
-/// 谁在用：写字页（开着的那条、底下那行小字）、汇报页、首页汇报那一行的数、TodoDesk / BoardDesk（换字前后）、ButlerService。
+/// 487：回话栏（打字点发送就寄、语音条），待办、汇报、答题卡都有，一条一封。接口 v3.46。
+/// 规则在 YiyeKit Reply461.swift、Reply487.swift。
+/// 谁在用：写字页、汇报页、回话栏和气泡（UI/ReplyViews.swift）、首页汇报那一行的数、TodoDesk / BoardDesk（换字前后）、CardDesk、ButlerService。
 @MainActor @Observable
 final class ReplyDesk {
     static let shared = ReplyDesk()
@@ -23,7 +24,10 @@ final class ReplyDesk {
     @ObservationIgnored weak var app: AppModel?
     @ObservationIgnored weak var service: ButlerService?
     private(set) var book = ReplyBook()
+    /// 回话栏里打了一半的字（便签 UUID / 卡号 → 字）
+    var drafts: [String: String] = [:]
     @ObservationIgnored private var loaded = false
+    @ObservationIgnored private var read = false
     @ObservationIgnored private var sending: Set<String> = []
     @ObservationIgnored private var sentAt: [String: Date] = [:]
     /// 开着的写字页：寄、换字之前先叫它把字落盘
@@ -37,7 +41,7 @@ final class ReplyDesk {
         guard !loaded else { return }
         loaded = true
         guard !demo else { return }
-        book = ReplyBook.load(UserDefaults.standard.data(forKey: Self.bookKey))
+        readBook()
         if !UserDefaults.standard.bool(forKey: Self.baseKey) {
             UserDefaults.standard.set(true, forKey: Self.baseKey)
             for n in notes where !n.trashed {
@@ -49,6 +53,13 @@ final class ReplyDesk {
         } else {
             for n in notes where !n.trashed { send(n) }
         }
+    }
+
+    /// 账只读一回（开机清废纸篓、收答题卡可能比 start 早）
+    private func readBook() {
+        guard !read, !demo else { return }
+        read = true
+        book = ReplyBook.load(UserDefaults.standard.data(forKey: Self.bookKey))
     }
 
     private func save() {
@@ -69,22 +80,86 @@ final class ReplyDesk {
 
     func replied(_ note: UUID) -> Bool { book.replied(note) }
 
-    /// 写字页底下、汇报页那一行底下的小字；不能回的给空
+    /// 这张卡底下回过话
+    func cardReplied(_ card: String) -> Bool {
+        readBook()
+        return !book.messages(card).isEmpty
+    }
+
+    static func clock(_ s: String?) -> String {
+        guard let d = s.flatMap({ ISOTime.date($0) }) else { return "" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "HH:mm"
+        return f.string(from: d)
+    }
+
+    /// 461 那条老路大管家办完回的那句（是回答，不是状态；到没到看小点）
     func line(_ n: Note, _ t: Lang) -> String? {
-        guard info(n) != nil else { return nil }
-        func clock(_ s: String?) -> String {
-            guard let d = s.flatMap({ ISOTime.date($0) }) else { return "" }
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.dateFormat = "HH:mm"
-            return f.string(from: d)
+        guard info(n) != nil, case .done(let text, let at) = book.status(n.id) else { return nil }
+        return t.f("reply.done", Self.clock(at), text).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// 461 那条老路寄过的：汇报页那一行的小点用
+    func old(_ note: UUID) -> ReplyBook.Entry? {
+        guard let e = book.items[note.uuidString], !e.rid.isEmpty else { return nil }
+        return e
+    }
+
+    // ---------------------------------------------------------------- 回话栏（487）
+    func draft(_ key: String) -> Binding<String> {
+        Binding(get: { self.drafts[key] ?? "" }, set: { self.drafts[key] = $0 })
+    }
+
+    /// 打字的发送键
+    func sendDraft(_ key: String, _ send: (String) -> Void) {
+        let text = (drafts[key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        drafts[key] = ""
+        send(text)
+    }
+
+    func say(_ n: Note, text: String = "", voice: VoiceClip485? = nil) {
+        guard let i = info(n) else { return }
+        post(ReplyMsg(rid: UUID().uuidString, key: n.id.uuidString, src: i.src, target: i.target, title: n.title,
+                      text: text, voice: voice, at: ISOTime.string(Date())))
+    }
+
+    func say(card e: CardEntry, text: String = "", voice: VoiceClip485? = nil) {
+        post(ReplyMsg(rid: UUID().uuidString, key: e.card, src: "card", target: e.card, title: e.title,
+                      text: text, voice: voice, at: ISOTime.string(Date())))
+    }
+
+    private func post(_ m: ReplyMsg) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        book.add(m)
+        save()
+        if demo { pretend(m) } else { flush() }
+    }
+
+    /// 演示模式：假的大管家过三秒说收到、再回一句
+    private func pretend(_ m: ReplyMsg) {
+        Task {
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            self.book.receipt(rid: m.rid, at: ISOTime.string(Date()))
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            let heard = m.voice.map { _ in VoiceHeard485(verbatim: "这个先放一放，明天再说", ears: "gemini") }
+            self.book.done(target: m.target, rid: m.rid, text: "记下了", at: ISOTime.string(Date()), heard: heard)
         }
-        switch book.status(n.id) {
-        case .unanswered: return t.t("reply.write")
-        case .pending: return t.t("reply.pending")
-        case .got(let at): return t.f("reply.got", clock(at)).trimmingCharacters(in: .whitespaces)
-        case .done(let text, let at): return t.f("reply.done", clock(at), text).trimmingCharacters(in: .whitespaces)
-        }
+    }
+
+    func drop(_ note: UUID) {
+        readBook()
+        let files = book.drop(key: note.uuidString)
+        guard !files.isEmpty || book.items[note.uuidString] != nil else { return }
+        VoiceBar.drop(files)
+        save()
+    }
+
+    /// 点了灰圈：马上再寄一回（同一个 rid）
+    func resend(_ rid: String) {
+        sentAt[rid] = nil
+        flush(force: true)
     }
 
     // ---------------------------------------------------------------- 写字页
@@ -129,21 +204,24 @@ final class ReplyDesk {
 
     // ---------------------------------------------------------------- 寄、收
     /// 没收到回执的寄出去（ButlerService 每 5 秒叫一次）
-    func flush() {
+    func flush(force: Bool = false) {
         guard loaded, !demo, let service else { return }
-        let waiting = book.pending.filter { e in
-            !sending.contains(e.rid) && (sentAt[e.rid].map { Date().timeIntervalSince($0) >= Self.again } ?? true)
+        func due(_ rid: String) -> Bool {
+            !sending.contains(rid) && (sentAt[rid].map { Date().timeIntervalSince($0) >= Self.again } ?? true)
         }
+        var waiting: [(rid: String, send: @MainActor () async -> Bool)] = []
+        for e in book.pending where due(e.rid) { waiting.append((e.rid, { await service.sendReply(e) })) }
+        for m in book.pendingMsgs where due(m.rid) { waiting.append((m.rid, { await service.sendReply(m) })) }
         guard !waiting.isEmpty else { return }
-        let picked = Set(service.autoPick(waiting.map { "reply|\($0.rid)" }, inflight: sending.count))   // 寄不出去就退避
-        for e in waiting where picked.contains("reply|\(e.rid)") {
-            sending.insert(e.rid)
+        let picked = Set(service.autoPick(waiting.map { "reply|\($0.rid)" }, inflight: sending.count, force: force))   // 寄不出去就退避
+        for job in waiting where picked.contains("reply|\(job.rid)") {
+            sending.insert(job.rid)
             let hold = UIApplication.shared.beginBackgroundTask(withName: "reply461")      // 刚切走：让它寄完
             Task {
-                let ok = await service.sendReply(e)
-                service.autoDone("reply|\(e.rid)", ok: ok)
-                self.sending.remove(e.rid)
-                if ok { self.sentAt[e.rid] = Date() }
+                let ok = await job.send()
+                service.autoDone("reply|\(job.rid)", ok: ok)
+                self.sending.remove(job.rid)
+                if ok { self.sentAt[job.rid] = Date() }
                 if hold != .invalid { UIApplication.shared.endBackgroundTask(hold) }
             }
         }
@@ -159,7 +237,8 @@ final class ReplyDesk {
     /// 办完了（kind=reply-done）
     func done(_ d: ButlerDelivery) {
         guard let target = d.note, let rid = d.rid else { return }
-        book.done(target: target, rid: rid, text: d.text, at: d.at)
+        book.done(target: target, rid: rid, text: d.text, at: d.at, heard: d.heard)
         save()
+        if d.src == "card", d.closed == true { CardDesk.shared.closed(target, key: d.key, at: d.at) }     // 487
     }
 }

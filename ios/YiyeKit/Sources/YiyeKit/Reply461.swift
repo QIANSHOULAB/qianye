@@ -79,6 +79,8 @@ public struct ReplyBook: Codable, Equatable, Sendable {
     }
 
     public var items: [String: Entry] = [:]
+    /// 487：回话栏发的（见 Reply487.swift）
+    public var msgs: [ReplyMsg]?
 
     public init() {}
 
@@ -115,6 +117,10 @@ public struct ReplyBook: Codable, Equatable, Sendable {
 
     /// 回执到了
     public mutating func receipt(rid: String, at: String) {
+        for i in (msgs ?? []).indices where msgs![i].rid == rid && !msgs![i].delivered {
+            msgs![i].delivered = true
+            msgs![i].gotAt = at
+        }
         for (k, e) in items where e.rid == rid && !e.delivered {
             items[k]?.delivered = true
             items[k]?.gotAt = at
@@ -122,7 +128,17 @@ public struct ReplyBook: Codable, Equatable, Sendable {
     }
 
     /// 办完那封：按 note（大管家那边的 id）加 rid 对上那一回；同一个 rid 再来原地换字。对不上（他又寄了新的）不动
-    public mutating func done(target: String, rid: String, text: String, at: String?) {
+    public mutating func done(target: String, rid: String, text: String, at: String?, heard: VoiceHeard485? = nil) {
+        for i in (msgs ?? []).indices where msgs![i].rid == rid && msgs![i].target == target && !rid.isEmpty {
+            msgs![i].delivered = true
+            msgs![i].gotAt = msgs![i].gotAt ?? at
+            msgs![i].done = text
+            msgs![i].doneAt = at
+            if let h = heard {
+                msgs![i].voice?.heard = h.verbatim
+                msgs![i].voice?.ears = h.ears
+            }
+        }
         for (k, e) in items where e.rid == rid && e.target == target && !rid.isEmpty {
             items[k]?.delivered = true
             items[k]?.done = text
@@ -130,7 +146,9 @@ public struct ReplyBook: Codable, Equatable, Sendable {
         }
     }
 
-    public func replied(_ note: UUID) -> Bool { !(items[note.uuidString]?.rid.isEmpty ?? true) }
+    public func replied(_ note: UUID) -> Bool {
+        !(items[note.uuidString]?.rid.isEmpty ?? true) || !messages(note.uuidString).isEmpty
+    }
 
     public func status(_ note: UUID) -> Status {
         guard let e = items[note.uuidString], !e.rid.isEmpty else { return .unanswered }

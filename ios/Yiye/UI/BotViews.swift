@@ -619,41 +619,9 @@ private struct BotInputBar: View {
     }
 
     private var inputBar: some View {
-        let s = ShutongModel.shared
-        let canSend = !text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return HStack(alignment: .bottom, spacing: 8) {
-            // 485：按住说、松手发语音条；点一下说完停 3 秒自己发，也是语音条（跟小书童一个零件）
-            TalkMic(clip: { c in BotsModel.shared.sayVoice(window, c) })
-            TextField(TalkMic.placeholder(t, idle: t.t("bots.placeholder")),
-                      text: text, axis: .vertical)
-                .font(.system(size: 17))
-                .lineLimit(1...5)
-                .focused(typing)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(Ink.paper)) }
-                .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color(Ink.paperEdge), lineWidth: 0.75) }
-                .accessibilityIdentifier("bots.input")
-            Button { m.say(window) } label: {
-                Image(systemName: "arrow.up.circle.fill")
-                    .font(.system(size: 30))
-                    .foregroundStyle(Color(canSend ? Ink.accent : Ink.text3))
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .disabled(!canSend)
-            .accessibilityLabel(t.t("shutong.send"))
-            .accessibilityIdentifier("bots.send")
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background {
-            ZStack(alignment: .top) {
-                LinearGradient(colors: [Color(Ink.barTop), Color(Ink.barBottom)], startPoint: .top, endPoint: .bottom)
-                Rectangle().fill(Color(Ink.barLine)).frame(height: 0.5)
-            }
-            .ignoresSafeArea(edges: .bottom)
-        }
+        TalkBar(text: text, idle: t.t("bots.placeholder"), typing: typing, inputID: "bots.input", sendID: "bots.send",
+                send: { m.say(window) }, clip: { c in BotsModel.shared.sayVoice(window, c) })
+            .modifier(TalkBarBack())
     }
 }
 

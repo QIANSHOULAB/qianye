@@ -500,11 +500,16 @@ remote.stale	Last time
 remote.title	Remote
 remote.typeDesk	Type on desktop
 remote.typeHandheld	Type on handheld
+reply.bar	Reply to the butler…
+reply.butlerGot	Butler got it %@
+reply.cardHint	None of these? Say it
 reply.done	%1$@ Butler: %2$@
 reply.got	Butler got it %@
 reply.pending	Not sent yet
+reply.resent	Sent %@, not there yet. Sent again.
 reply.tag	Replied
 reply.write	Write below to reply to the butler.
+reply.youSaid	You said:
 report.answered	Answered %lld
 report.card.look	Open
 report.card.notice	Your call +1
