@@ -610,7 +610,7 @@ S = {
  "book.part.none": ("第 %lld 段 · 没做", "Part %lld · not made"),
 
  "book.sum.wait": ("这段好了，听完点「接着来」", "Part’s in Listen. Tap Next when you’ve heard it."),
- "book.ch.wait": ("送了 %1$lld / 共 %2$lld 段 · 听完点「接着来」", "Sent %1$lld of %2$lld · tap Next when you’re ready"),
+ "book.ch.wait": ("送了 %1$lld / 共 %2$lld 段", "Sent %1$lld of %2$lld"),
  "book.spent": ("这本已花约 %@ 美元", "About $%@ spent on this book"),
  "book.by.both": ("%1$@ 写 · %2$@ 查", "Written by %1$@ · checked by %2$@"),
  "book.next.said": ("接着做下一段。", "On to the next part."),

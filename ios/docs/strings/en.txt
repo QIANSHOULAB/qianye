@@ -58,7 +58,7 @@ book.ch.paused	Paused
 book.ch.queued	Queued · %lld parts
 book.ch.queued.1	Queued · 1 part
 book.ch.stuck	Stuck. Trying again soon.
-book.ch.wait	Sent %1$lld of %2$lld · tap Next when you’re ready
+book.ch.wait	Sent %1$lld of %2$lld
 book.ch.working	Written %1$lld · voiced %2$lld · sent %3$lld of %4$lld
 book.choose	Choose a book
 book.drop	Remove this book

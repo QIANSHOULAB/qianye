@@ -58,7 +58,7 @@ book.ch.paused	停着
 book.ch.queued	排着队 · 共 %lld 段
 book.ch.queued.1	排着队 · 共 1 段
 book.ch.stuck	卡住了，过会儿自己再试
-book.ch.wait	送了 %1$lld / 共 %2$lld 段 · 听完点「接着来」
+book.ch.wait	送了 %1$lld / 共 %2$lld 段
 book.ch.working	写了 %1$lld · 配了 %2$lld · 送了 %3$lld / 共 %4$lld 段
 book.choose	选一本书
 book.drop	不要这本了

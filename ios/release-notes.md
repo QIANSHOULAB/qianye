@@ -1,3 +1,4 @@
+0.7.102：「简写资料」的状态不写字了，一段一个小点：浅绿做好了，蓝点一明一暗是在做，蓝圈排着，灰圈没做，紫方块卡住了；点一下小点才出字。 Books: each part is now a small dot (mint done, pulsing blue working, blue ring queued, grey ring untouched, purple square stuck). Tap the dots for words.
 0.7.101：汇报页每一条底下都能回话了，答题卡也能：打字点一下就发，按住话筒说就发语音条（发原声，不转字）。气泡后面的小点说到没到：灰圈还没到，浅绿是大管家收到了。 Reply under anything in Reports, decision cards too: type and send, or hold to talk. A small dot shows it arrived: grey ring means not yet, mint green means your butler has it.
 0.7.100：小书童、合伙人、群都能发语音条了，像微信：按住说、松手发，往上滑取消；点一下说完停三秒自己发。发的是你的原声，不先转成字，它自己听；长按语音条看它听成了什么。 Voice messages everywhere: hold to talk, slide up to drop, or tap and pause. Your actual voice goes to your butler, not a transcript; long-press a bubble to see what it heard.
 0.7.99：打开 ONE 不会再自己蹦进小书童了。它有没看的话，只在小书桌右上角亮一个冷色小点；你点它、或者点它的提醒，才进去。 The scribe no longer jumps in front when you open ONE: a small dot waits on its button until you tap it or its notification.

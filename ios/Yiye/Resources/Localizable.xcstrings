@@ -925,13 +925,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sent %1$lld of %2$lld · tap Next when you’re ready"
+            "value": "Sent %1$lld of %2$lld"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "送了 %1$lld / 共 %2$lld 段 · 听完点「接着来」"
+            "value": "送了 %1$lld / 共 %2$lld 段"
           }
         }
       }

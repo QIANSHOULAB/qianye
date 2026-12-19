@@ -34,6 +34,8 @@ enum Ink {
     static let cool = UIColor.dyn(0x1F7FA3, 0x4FB6D8)
     /// 「成了」的浅绿（487，偏薄荷）：发出去大管家收到了。全 App 的「成了」都用它
     static let ok = UIColor.dyn(0x4FBF8B, 0x6FD3A0)
+    /// 「卡住了」的紫（489）：冷调、不刺眼
+    static let stuck = UIColor.dyn(0x7466B0, 0xA093D8)
     static var rule: UIColor { Theme.shared.skin.rule }
     static var barTop: UIColor { Theme.shared.skin.barTop }
     static var barBottom: UIColor { Theme.shared.skin.barBottom }

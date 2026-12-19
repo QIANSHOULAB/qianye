@@ -97,7 +97,7 @@ private struct BookRow: View {
             }
             Text(summary(p))
                 .font(.system(size: 14))
-                .foregroundStyle(Color(book.state == "stuck" ? Ink.danger : Ink.text2))
+                .foregroundStyle(Color(book.state == "stuck" ? Ink.stuck : Ink.text2))
             if book.spent > 0 {
                 Text(t.f("book.spent", BookCost.dollars(book.spent)))
                     .font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
@@ -149,7 +149,7 @@ private struct UploadRow: View {
                 Text(up.isQuiet(now: Date()) ? t.t("book.up.quiet") : t.t("book.up.waiting"))
                     .font(.system(size: 14)).foregroundStyle(Color(Ink.text2))
             case .failed:
-                Text(up.error ?? t.t("book.up.failed")).font(.system(size: 14)).foregroundStyle(Color(Ink.danger))
+                Text(up.error ?? t.t("book.up.failed")).font(.system(size: 14)).foregroundStyle(Color(Ink.text2))
                 HStack(spacing: 8) {
                     if !up.locked {
                         Button(t.t("book.up.retry")) { d.retry(up.id) }.buttonStyle(SmartButtonStyle())
@@ -174,6 +174,8 @@ private struct BookChapters: View {
     @State private var confirmDrop = false
     /// 444：展开了各段的章
     @State private var opened: Set<Int> = []
+    /// 489：点了小点、把那行字亮出来的章
+    @State private var told: Set<Int> = []
     private var t: Lang { app.lang }
 
     var body: some View {
@@ -213,9 +215,7 @@ private struct BookChapters: View {
                     ForEach(book.chapters) { ch in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(alignment: .top, spacing: 6) {
-                                Button { if ch.pickable { d.toggle(ch.n) } } label: { chapterRow(ch, on: d.chosen.contains(ch.n)) }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("book.chapter.\(ch.n)")
+                                chapterRow(ch, on: d.chosen.contains(ch.n))
                                 if ch.parts > 1 {
                                     Button { if opened.contains(ch.n) { opened.remove(ch.n) } else { opened.insert(ch.n) } } label: {
                                         Image(systemName: opened.contains(ch.n) ? "chevron.up" : "chevron.down")
@@ -275,27 +275,92 @@ private struct BookChapters: View {
         }
     }
 
+    /// 489：章名那一下是挑这一章；底下一段一个小点（点一下出字，再点收起）；卡住的原因一直露着
     private func chapterRow(_ ch: BookChapter, on: Bool) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: ch.isDone ? "checkmark.circle.fill" : on ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 20))
-                .foregroundStyle(Color(ch.isDone ? Ink.leafYoungEdge : on ? Ink.accent : Ink.text3))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(ch.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Color(Ink.text)).lineLimit(2)
-                Text(line(ch)).font(.system(size: 13)).foregroundStyle(Color(ch.state == "stuck" ? Ink.danger : Ink.text2))
-                if !ch.why.isEmpty {
-                    Text(ch.why).font(.system(size: 13)).foregroundStyle(Color(ch.state == "stuck" ? Ink.danger : Ink.text2))
+        let d = BookDesk.shared
+        let show = told.contains(ch.n) || opened.contains(ch.n)
+        let stuckWhy = ch.state == "stuck" && !ch.why.isEmpty
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { if ch.pickable { d.toggle(ch.n) } } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: ch.isDone ? "checkmark.circle.fill" : on ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 20))
+                        .foregroundStyle(Color(ch.isDone ? Ink.ok : on ? Ink.accent : Ink.text3))
+                        .frame(width: 22)
+                    Text(ch.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Color(Ink.text)).lineLimit(2)
                         .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, 2)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("book.chapter.\(ch.n)")
+            VStack(alignment: .leading, spacing: 3) {
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) {
+                        if told.contains(ch.n) { told.remove(ch.n) } else { told.insert(ch.n) }
+                    }
+                } label: {
+                    partDots(ch)
+                        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(line(ch))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("book.state.\(ch.n)")
+                if show {
+                    Text(line(ch)).font(.system(size: 13)).foregroundStyle(Color(Ink.text2))
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("book.line.\(ch.n)")
+                }
+                if !ch.why.isEmpty && (stuckWhy || show) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if stuckWhy { StateShape(kind: .stuck) }
+                        Text(ch.why).font(.system(size: 13)).foregroundStyle(Color(Ink.text2))
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            Spacer(minLength: 0)
+            .padding(.leading, 44)
+            .padding(.trailing, 12)
+            .padding(.bottom, 6)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 3).fill(Color(Ink.paper)).shadow(color: .black.opacity(0.10), radius: 1.2, y: 1))
-        .contentShape(Rectangle())
+    }
+
+    /// 第 k 段现在的样子。老大管家没给每段状态：前 sent 段算做好，其余算没做
+    private func partState(_ ch: BookChapter, _ k: Int) -> String {
+        ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] : (k <= ch.sent ? "done" : "none")
+    }
+
+    private func kind(_ st: String) -> StateKind {
+        switch st {
+        case "done": return .done
+        case "working": return .working
+        case "queued": return .queued
+        case "stuck": return .stuck
+        default: return .none
+        }
+    }
+
+    /// 一段一个点，从左到右第 1 段到第 N 段；一行摆不下就换成分段的细条
+    private func partDots(_ ch: BookChapter) -> some View {
+        let kinds = (1...max(1, ch.parts)).map { kind(partState(ch, $0)) }
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                ForEach(kinds.indices, id: \.self) { i in StateShape(kind: kinds[i]) }
+            }
+            HStack(spacing: 2) {
+                ForEach(kinds.indices, id: \.self) { i in StateShape(kind: kinds[i], bar: true) }
+            }
+        }
     }
 
     /// 444：这一章的各段：一段一个小格（做好了 / 在做 / 停着 / 没做），点哪段就做哪段，可以点几段；476：做好的点一下摘掉 ✓（要重做）
@@ -304,17 +369,25 @@ private struct BookChapters: View {
         return VStack(alignment: .leading, spacing: 4) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 46), spacing: 6)], alignment: .leading, spacing: 6) {
                 ForEach(1...max(1, ch.parts), id: \.self) { k in
-                    let st = ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] : (k <= ch.sent ? "done" : "none")
+                    let st = partState(ch, k)
+                    let state = kind(st)
                     let on = (st == "done" ? d.redoParts : d.chosenParts)[ch.n]?.contains(k) == true
                     Button { d.togglePart(ch, k) } label: {
                         HStack(spacing: 2) {
                             if st == "done" && !on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
                             Text("\(k)").font(.system(size: 14, weight: on ? .semibold : .regular))
                         }
-                        .foregroundStyle(Color(on ? Ink.paper : st == "done" ? Ink.leafYoungEdge : st == "stuck" ? Ink.danger : st == "none" ? Ink.text2 : Ink.accent))
+                        // 489：颜色跟上面的点对齐：做好浅绿带 ✓、在做冷色底、排着冷色描边、没做灰、卡住紫色描边
+                        .foregroundStyle(Color(on ? Ink.paper : state == .none ? Ink.text2 : state.color))
                         .frame(minWidth: 40, minHeight: 34)
                         .background(RoundedRectangle(cornerRadius: 3).fill(Color(on ? Ink.accent : Ink.paper))
                             .shadow(color: .black.opacity(0.10), radius: 1.2, y: 1))
+                        .overlay {
+                            if !on && state == .working { RoundedRectangle(cornerRadius: 3).fill(Color(Ink.cool).opacity(0.18)) }
+                            if !on && (state == .queued || state == .stuck) {
+                                RoundedRectangle(cornerRadius: 3).strokeBorder(Color(state.color), lineWidth: 1.2)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
