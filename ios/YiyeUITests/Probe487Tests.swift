@@ -59,46 +59,30 @@ final class Probe487Tests: XCTestCase {
     func testCards() {
         launch()
         XCTAssertTrue(one("card.input").waitForExistence(timeout: 15), "card input")
-        shot("a-report")
-        type("card.input", "card.send", "都不要，放到移动硬盘")
-        sleep(1)
-        print("P487 card after text dots=\(dots())")
-        shot("b-card-grey")
-        one("state.dot").tap()
-        usleep(500_000)
-        print("P487 grey line=\(one("state.line").exists ? one("state.line").label : "-")")
-        shot("c-grey-line")
-        sleep(6)
-        print("P487 card later dots=\(dots())")
-        shot("d-card-green")
-        app.swipeDown()
-        sleep(1)
-        let mics = all("talk.mic")
-        print("P487 mics=\(mics.count)")
-        hold(mics.firstMatch)
-        sleep(6)
-        shot("e-card-voice")
-        // 第二张卡：回一句以后大管家了结它
+        // 第二张卡：发完马上点灰圈
         let second = all("card.input").element(boundBy: 1)
         for _ in 0..<3 where !(second.exists && second.isHittable) { app.swipeUp() }
         second.tap()
         usleep(600_000)
         second.typeText("放到移动硬盘")
         all("card.send").element(boundBy: 1).tap()
+        one("state.dot").tap()
+        shot("c-grey-line")
         sleep(8)
         app.swipeDown()
+        sleep(2)
+        let fold = app.buttons.matching(NSPredicate(format: "label CONTAINS '答过'")).firstMatch
+        for _ in 0..<3 where !(fold.exists && fold.isHittable) { app.swipeUp() }
+        XCTAssertTrue(fold.waitForExistence(timeout: 5), "fold")
+        shot("f-before-fold")
+        fold.tap()
+        sleep(2)
+        shot("g-answered")
+        let said = app.staticTexts["你回的："]
+        if !said.waitForExistence(timeout: 3) { app.swipeUp() }
         sleep(1)
-        shot("f-cards-after")
-        for _ in 0..<2 { app.swipeUp() }
-        let answered = app.buttons.matching(NSPredicate(format: "label CONTAINS '答过'")).firstMatch
-        if answered.waitForExistence(timeout: 5) {
-            answered.tap()
-            sleep(1)
-            app.swipeUp()
-            shot("g-answered")
-        } else {
-            print("P487 no answered fold")
-        }
+        shot("h-answered-scrolled")
+        XCTAssertTrue(said.waitForExistence(timeout: 3), "answered card shows what he said")
     }
 
     private func back() {
