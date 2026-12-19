@@ -78,9 +78,18 @@ final class Probe487Tests: XCTestCase {
         hold(mics.firstMatch)
         sleep(6)
         shot("e-card-voice")
-        app.swipeUp()
+        // 第二张卡：回一句以后大管家了结它
+        let second = all("card.input").element(boundBy: 1)
+        for _ in 0..<3 where !(second.exists && second.isHittable) { app.swipeUp() }
+        second.tap()
+        usleep(600_000)
+        second.typeText("放到移动硬盘")
+        all("card.send").element(boundBy: 1).tap()
+        sleep(8)
+        app.swipeDown()
         sleep(1)
         shot("f-cards-after")
+        for _ in 0..<2 { app.swipeUp() }
         let answered = app.buttons.matching(NSPredicate(format: "label CONTAINS '答过'")).firstMatch
         if answered.waitForExistence(timeout: 5) {
             answered.tap()

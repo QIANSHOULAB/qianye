@@ -144,7 +144,7 @@ final class ReplyDesk {
             self.book.receipt(rid: m.rid, at: ISOTime.string(Date()))
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             let heard = m.voice.map { _ in VoiceHeard485(verbatim: "这个先放一放，明天再说", ears: "gemini") }
-            if m.target == "probe-c2" { CardDesk.shared.closed("probe-c2", key: nil, at: nil) }
+            if m.target == "probe-c1" { CardDesk.shared.closed("probe-c1", key: nil, at: nil) }
             self.book.done(target: m.target, rid: m.rid, text: "记下了", at: ISOTime.string(Date()), heard: heard)
         }
     }
