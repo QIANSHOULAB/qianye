@@ -23,7 +23,7 @@ struct StateShape: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        if kind == .working && !still {
+        if kind == .working && !still && ProcessInfo.processInfo.environment["YIYE_PROBE489"] == nil {
             // 只有这一个在动，别的不重画
             mark.phaseAnimator([false, true]) { dot, dim in dot.opacity(dim ? 0.3 : 1) } animation: { _ in .easeInOut(duration: 0.9) }
         } else {

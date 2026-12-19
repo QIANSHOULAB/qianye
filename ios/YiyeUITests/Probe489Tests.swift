@@ -13,6 +13,7 @@ final class Probe489Tests: XCTestCase {
     func testDots() {
         app.launchArguments = ["-YiyeDemo", "YES", "-YiyeScreen", "book-progress", "-YiyeLang", "zh-Hans",
                                "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launchEnvironment = ["YIYE_PROBE489": "1"]
         app.launch()
         let dots = one("book.state.3")
         XCTAssertTrue(dots.waitForExistence(timeout: 40), "dot row")
