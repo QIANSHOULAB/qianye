@@ -1,56 +1,46 @@
 #!/bin/bash
-# 信箱端到端（施工单 065 验收）：挑信箱 → 假掌机连上 → 手机这头（YiyeKit 的 LiveRelayTests，用的就是 app 里那套 MailClient + MailSocket）
-# 来回 ROUNDS 次（默认 10）→ 每段列时间。CI 的 ios-relay.yml 跑它；本机有 Xcode 也能跑：bash ios/tools/relay/e2e.sh
-# 线上 luruseng-relay 已经有 /dgj 就对着线上；还没有，就在这台机器上起一个 wrangler dev（luruseng-relay 打上同一目录的补丁）。
-set -euo pipefail
-HERE="$(cd "$(dirname "$0")" && pwd)"
-ROOT="$(cd "${HERE}/../../.." && pwd)"
-ROUNDS="${ROUNDS:-10}"
-LIVE="${LIVE_RELAY:-https://luruseng-relay.lunzigeju.workers.dev}"
-WORK="${RUNNER_TEMP:-/tmp}/yiye-relay-e2e"
-rm -rf "${WORK}" && mkdir -p "${WORK}"
-cleanup() {
-  [ -n "${FAKE:-}" ] && kill "${FAKE}" 2>/dev/null || true
-  if [ -f "${WORK}/dev.pid" ]; then pkill -f "wrangler dev --ip 127.0.0.1 --port 8787" 2>/dev/null || true; pkill -f workerd 2>/dev/null || true; fi
+# 快速通道：只在临时分支上用，不进 main。QUICK 文件第一行写跑哪样：kit = 只跑 YiyeKit 单测；app = 编 app、跑几条界面测试、把截图打进日志；both = 都跑。第二行是单测过滤，空 = 全跑
+set -u
+cd "$(git rev-parse --show-toplevel)"
+WHAT=$(head -1 ios/tools/relay/QUICK)
+ONLY=$(sed -n 2p ios/tools/relay/QUICK)
+echo "QUICK what=$WHAT only=$ONLY"
+
+kit() {
+  cd ios/YiyeKit
+  swift build --build-tests > /tmp/kit-build.log 2>&1
+  local r=$?
+  grep -E "error:|warning: .*(你新加的文件名)" /tmp/kit-build.log | sort -u | head -80
+  if [ $r -ne 0 ]; then echo "QUICK kit build FAILED"; tail -40 /tmp/kit-build.log; return 1; fi
+  if [ -n "$ONLY" ]; then swift test --skip-build --filter "$ONLY" > /tmp/kit-test.log 2>&1; else swift test --skip-build > /tmp/kit-test.log 2>&1; fi
+  r=$?
+  grep -E "error:|failed|Executed" /tmp/kit-test.log | head -80
+  echo "QUICK kit test exit $r"
+  cd ../..
+  return $r
 }
-trap cleanup EXIT
 
-code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${LIVE}/dgj/00000000000000000000000000000000/state" || true)
-if [ "${code}" = "200" ]; then
-  RELAY="${LIVE}"
-  WHERE="线上信箱 ${LIVE}"
-else
-  echo "线上还没有 /dgj（回 ${code}）：在这台机器上起一个 wrangler dev"
-  git clone -q https://github.com/QIANSHOULAB/luruseng-relay "${WORK}/relay"
-  cd "${WORK}/relay"
-  grep -q "dgj" src/index.js || git apply "${HERE}/luruseng-relay-dgj.patch"
-  npm ci --silent --no-audit --no-fund
-  WRANGLER_SEND_METRICS=false CI=1 npx wrangler dev --ip 127.0.0.1 --port 8787 > "${WORK}/dev.log" 2>&1 &
-  echo $! > "${WORK}/dev.pid"
-  for i in $(seq 1 180); do curl -s --max-time 2 http://127.0.0.1:8787/ping >/dev/null && break; sleep 0.5; done
-  curl -s http://127.0.0.1:8787/ping
-  RELAY="http://127.0.0.1:8787"
-  WHERE="本机 wrangler dev（luruseng-relay $(git rev-parse --short HEAD) + 065 补丁）"
-  cd "${ROOT}"
-fi
-echo "信箱：${WHERE}"
+app() {
+  brew install xcodegen > /dev/null 2>&1
+  (cd ios && xcodegen generate > /dev/null && bash tools/fix_regions.sh Yiye.xcodeproj/project.pbxproj)
+  python3 ios/tools/pick_sim.py > /tmp/sim.env
+  # shellcheck disable=SC1091
+  set -a; . /tmp/sim.env; set +a
+  local t0=$SECONDS
+  xcodebuild -project ios/Yiye.xcodeproj -scheme Yiye -configuration Debug -destination "id=$SIM_UDID" -derivedDataPath build \
+    CODE_SIGNING_ALLOWED=NO build-for-testing > /tmp/app-build.log 2>&1
+  local r=$?
+  grep -E "error:" /tmp/app-build.log | sort -u | head -80
+  grep -E "warning:" /tmp/app-build.log | grep -E "你新加的文件名" | sort -u | head -30
+  echo "QUICK app build exit $r, $((SECONDS - t0)) s"
+  [ $r -eq 0 ] || { tail -30 /tmp/app-build.log; return 1; }
+  ls build/Build/Products/Debug-iphonesimulator/Yiye.app | grep -iE "md$|fanyi" | head
+  bash ios/tools/relay/quick_shots.sh "$SIM_UDID" "$ONLY"
+}
 
-P=$(node "${HERE}/fake_butler.mjs" pair "${RELAY}")
-node "${HERE}/fake_butler.mjs" run "${P}" "${ROUNDS}" > "${WORK}/fake.log" 2>&1 &
-FAKE=$!
-sleep 2
-
-cd "${ROOT}/ios/YiyeKit"
-set +e
-YIYE_LIVE_PAIRING="${P}" YIYE_LIVE_ROUNDS="${ROUNDS}" YIYE_LIVE_REPORT="${WORK}/report.md" swift test --filter LiveRelayTests 2>&1 | tail -40
-rc=${PIPESTATUS[0]}
-set -e
-echo "---- 假掌机"
-cat "${WORK}/fake.log" || true
-echo "---- 每段时间（毫秒）：${WHERE}"
-cat "${WORK}/report.md" 2>/dev/null || echo "（没出表）"
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  { echo "## 信箱来回 ${ROUNDS} 次：${WHERE}"; echo; cat "${WORK}/report.md" 2>/dev/null || echo "（没出表）"; } >> "${GITHUB_STEP_SUMMARY}"
-fi
-[ -f "${WORK}/report.md" ] || rc=1
-exit ${rc}
+case "$WHAT" in
+  kit) kit; exit $? ;;
+  app) app; exit $? ;;
+  both) kit; k=$?; (app); a=$?; [ $k -eq 0 ] && [ $a -eq 0 ]; exit $? ;;
+esac
+echo "QUICK 没认出来：$WHAT"; exit 1

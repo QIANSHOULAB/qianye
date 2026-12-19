@@ -1210,7 +1210,7 @@ final class BotsModel {
             b.style = b.style ?? profiles[id]?.style ?? ""
             let list = bots.map { $0.id == id ? b : $0 }
             fakeReply(rid, stage: "bot", bot: BotReply(a.action, id: id, bot: b, memory: demoMemory[id] ?? [], bots: list, groups: groups,
-                                                       skills: id == BotID.shutong ? nil : demoSkills[id] ?? BotSkills()))
+                                                       skills: id == BotID.shutong ? nil : demoSkills[id] ?? BotSkills(), cases: ProcessInfo.processInfo.environment["YIYE_PROBE495"] == nil ? nil : [BotCase(date: "2026-12-19", text: "先吃饭，再算钱。", why: "不讲道理，先把人稳住", struck: false), BotCase(date: "2026-12-18", text: "撤回过的这条", why: "x", struck: true)]))
         case "delete":
             fakeReply(rid, stage: "bot", bot: BotReply("delete", id: id, bots: bots.filter { $0.id != id }, groups: groups))
         case "chat":
