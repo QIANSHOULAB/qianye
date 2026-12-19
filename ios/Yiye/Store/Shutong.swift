@@ -38,7 +38,7 @@ struct ShutongLine: Codable, Identifiable, Equatable {
 /// 存在手机里的：聊天记录（最近 200 条）、最近 40 批的快照、这周的清理建议
 private struct ShutongStore: Codable {
     var lines: [ShutongLine] = []
-    /// 158：大管家的话还没看的（下次打开一叶笺先弹出小书童窗）
+    /// 158：大管家的话还没看的（484：小书桌上点个冷色的点，不再自己弹出来）
     var unread: Bool? = nil
     var batches: [ShutongBatch] = []
     var slip: ShutongLine?
@@ -939,7 +939,7 @@ final class ShutongModel {
     }
 
     // ---------------------------------------------------------------- 158 大管家找 Song
-    /// 大管家的话来了：进聊天窗（标明是大管家，带时间）；在前台弹一行（点「看」开窗），在后台发本地通知；没看就记着，下次打开先弹窗
+    /// 大管家的话来了：进聊天窗（标明是大管家，带时间）；在前台弹一行（点「看」开窗），在后台发本地通知（点它进小书童）；没看就记着，小书桌上点个冷色的点
     func butlerSaid(_ d: ButlerDelivery) {
         load()
         guard !lines.contains(where: { $0.who == "butler" && $0.rid == d.id }) else { return }
@@ -957,7 +957,7 @@ final class ShutongModel {
                 app.show(app.lang.f("shutong.butlerSays", d.text), action: t("shutong.butlerOpen"), seconds: 8) { [weak self] in self?.open = true }
             }
         } else if local {
-            ButlerNotice.post(title: t("shutong.butler"), body: d.text, id: d.id)
+            ButlerNotice.post(title: t("shutong.butler"), body: d.text, id: d.id, link: ButlerNotice.scribe(d.id))
         }
     }
 
@@ -997,7 +997,7 @@ final class ShutongModel {
                 app.show(app.lang.f("shutong.guideSays", c.text), action: t("shutong.butlerOpen"), seconds: 8) { [weak self] in self?.open = true }
             }
         } else if app.demo == nil && d.bark != true {    // Demo 截图别被系统的通知授权框盖住（205 看到的）；204：Bark 响过的不弹
-            ButlerNotice.post(title: t("shutong.butler"), body: c.text, id: d.id)
+            ButlerNotice.post(title: t("shutong.butler"), body: c.text, id: d.id, link: ButlerNotice.scribe(d.id))
         }
     }
 
@@ -1021,7 +1021,7 @@ final class ShutongModel {
                 app.show(app.lang.f("shutong.askSays", c.text), action: t("shutong.butlerOpen"), seconds: 8) { [weak self] in self?.open = true }
             }
         } else if d.bark != true {
-            ButlerNotice.post(title: t("shutong.butler"), body: c.text, id: d.id)
+            ButlerNotice.post(title: t("shutong.butler"), body: c.text, id: d.id, link: ButlerNotice.scribe(d.id))
         }
     }
 
@@ -1086,13 +1086,6 @@ final class ShutongModel {
     private func storeGuideImage(_ id: String, _ data: Data) {
         guidePictures[id] = data
         if let u = guideFile(id) { try? data.write(to: u, options: .atomic) }
-    }
-
-    /// 打开一叶笺时：有没看的大管家的话，先弹出小书童窗
-    func showUnread() {
-        load()
-        guard unread, !open else { return }
-        open = true
     }
 
     /// 聊天窗开了：都算看过

@@ -1,10 +1,14 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct YiyeApp: App {
     @State private var app = AppModel.shared
     @Environment(\.scenePhase) private var phase
+
+    // 484：得在启动完之前接上，从通知冷启动才收得到
+    init() { UNUserNotificationCenter.current().delegate = NoticeTap.shared }
 
     var body: some Scene {
         WindowGroup {

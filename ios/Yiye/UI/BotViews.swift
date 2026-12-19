@@ -378,7 +378,8 @@ private struct BotListView: View {
     }
 
     private func row(_ id: String, name: String, line: String, tap: @escaping () -> Void) -> some View {
-        Button(action: tap) {
+        let unread = id == BotID.shutong && ShutongModel.shared.unread
+        return Button(action: tap) {
             HStack(spacing: 12) {
                 BotAvatar(id: id, name: name)
                 VStack(alignment: .leading, spacing: 2) {
@@ -388,6 +389,9 @@ private struct BotListView: View {
                     }
                 }
                 Spacer(minLength: 0)
+                if unread {                                                          // 484：小书童有没看的话
+                    Circle().fill(Color(Ink.cool)).frame(width: 8, height: 8)
+                }
             }
             .frame(minHeight: 56)
             .contentShape(Rectangle())
@@ -395,6 +399,7 @@ private struct BotListView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("bots.row.\(id)")
+        .accessibilityValue(unread ? "unread" : "")
     }
 }
 

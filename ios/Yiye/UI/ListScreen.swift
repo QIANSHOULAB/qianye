@@ -48,6 +48,7 @@ struct ListScreen: View {
 
     var body: some View {
         let _ = (pick.selecting, pick.selected)        // 458：批量选一变整页重画（跟以前 @State 一样），List 的格子才跟着刷新
+        let scribeNew = ShutongModel.shared.unread     // 484：得在页面 body 里读，SmartBar 格子里读不刷新
         VStack(spacing: 0) {
             if pick.selecting {
                 DeleteSelectBar(pick: pick) { shown.map(\.id) }
@@ -57,9 +58,21 @@ struct ListScreen: View {
                     withAnimation(.easeOut(duration: 0.2)) { showTools.toggle() }
                 }
                 // 136 书童：一点，从下面升起半屏聊天窗；250：建过别的机器人、群，点开先是名单（只有小书童一个就直接进它）
-                Button { BotsModel.shared.openFromBar() } label: { Image(systemName: "studentdesk") }
+                // 484：有没看的话：右上角一个冷色小点，不弹出来挡他
+                Button { BotsModel.shared.openFromBar() } label: {
+                    Image(systemName: "studentdesk")
+                        .overlay(alignment: .topTrailing) {
+                            if scribeNew {
+                                Circle().fill(Color(Ink.cool))
+                                    .frame(width: 8, height: 8)
+                                    .overlay(Circle().strokeBorder(Color(Ink.btnTop), lineWidth: 1.5))
+                                    .offset(x: 6, y: -5)
+                            }
+                        }
+                }
                     .buttonStyle(SmartButtonStyle(compact: Narrow.on))
                     .accessibilityLabel(t.t("shutong.name"))
+                    .accessibilityValue(scribeNew ? "unread" : "")
                 // 157 听力（Song 11-25「把听力放出来，经常用」）：一点直接进；有没听过的新稿子，右上角一个小点
                 let fresh = unheard.contains { $0.listenPath != nil }
                 Button { app.listening = ListenOpen() } label: {

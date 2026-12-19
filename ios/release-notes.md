@@ -1,3 +1,4 @@
+0.7.99：打开 ONE 不会再自己蹦进小书童了。它有没看的话，只在小书桌右上角亮一个冷色小点；你点它、或者点它的提醒，才进去。 The scribe no longer jumps in front when you open ONE: a small dot waits on its button until you tap it or its notification.
 0.7.98：「简写资料」重写的段现在真的进听力了（以前手机当成收过的，悄悄扔了），旧稿自动换下来；书里多一个「去听」，一下跳到听力里这本书。 Books: rewritten parts now actually arrive (the phone used to drop them as already seen), and a new Listen button jumps straight to the book.
 0.7.97：「简写资料」做好的段，点一下 ✓ 就摘掉，底下「开写」只重做摘了 ✓ 的那几段，别的段一根毛都不动；点错了再点一下，✓ 就回来。 Books: tap a finished part to untick it, hit Start, and only that part is redone.
 0.7.96：简写资料哪一章卡住了，章名底下直接写着卡在哪、为什么。 A stuck chapter in your book now says where and why.
