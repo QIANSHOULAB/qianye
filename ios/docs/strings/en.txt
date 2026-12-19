@@ -123,6 +123,8 @@ book.up.waiting	The butler is splitting chapters…
 book.with.effort	%1$@ (%2$@)
 bots.back	Back
 bots.builtin	The scribe’s persona lives with the butler. Read-only.
+bots.case.why	Why: %@
+bots.cases	Liked lines
 bots.chief	Lead
 bots.clear	Clear chat
 bots.cleared	Cleared.
@@ -154,6 +156,7 @@ bots.groupName	Group name
 bots.groupTitle	New group
 bots.groups	Groups
 bots.jobs	Scheduled
+bots.like	Like
 bots.loading	Fetching the roster…
 bots.members	Members (2 to 6)
 bots.memory	What it remembers

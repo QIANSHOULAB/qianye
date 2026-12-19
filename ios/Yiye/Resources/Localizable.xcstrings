@@ -2024,6 +2024,40 @@
         }
       }
     },
+    "bots.case.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好在：%@"
+          }
+        }
+      }
+    },
+    "bots.cases": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liked lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "案例"
+          }
+        }
+      }
+    },
     "bots.chief": {
       "extractionState": "manual",
       "localizations": {
@@ -2547,6 +2581,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "定时活"
+          }
+        }
+      }
+    },
+    "bots.like": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赞"
           }
         }
       }

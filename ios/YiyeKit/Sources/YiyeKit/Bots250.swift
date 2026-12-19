@@ -108,6 +108,9 @@ public struct BotAsk: Codable, Equatable, Sendable {
     public var style: String?
     /// 336（v3.36）skill-edit：这一条改成什么（text 是原来那条）
     public var skill: String?
+    /// 495（v3.48）praise：群里赞的带群 id；true = 撤回
+    public var group: String?
+    public var undo: Bool?
 
     public init(_ action: String, id: String? = nil, name: String? = nil, desc: String? = nil, persona: String? = nil, gear: String? = nil,
                 text: String? = nil, history: [BotTalk]? = nil, members: [String]? = nil, chief: String? = nil, to: String? = nil,
@@ -117,7 +120,7 @@ public struct BotAsk: Codable, Equatable, Sendable {
         self.msg = msg; self.react = react; self.job = job; self.style = style; self.skill = skill
     }
 
-    private enum CodingKeys: String, CodingKey { case action = "do", id, name, desc, persona, gear, text, history, members, chief, to, msg, react, job, style, skill }
+    private enum CodingKeys: String, CodingKey { case action = "do", id, name, desc, persona, gear, text, history, members, chief, to, msg, react, job, style, skill, group, undo }
 }
 
 /// 回信里 `bot` 那一块（stage = bot）
@@ -140,15 +143,19 @@ public struct BotReply: Codable, Equatable, Sendable {
     public var relay: BotRelay?
     /// 336（v3.36）：它的本事本（memory / new / edit / skill-delete / skill-edit 的回信带）
     public var skills: BotSkills?
+    /// 495（v3.48）：这条现在被赞着的（非空 = 👍 亮着）；这个合伙人的案例本，新的在前
+    public var praised: [BotPraise]?
+    public var cases: [BotCase]?
 
     public init(_ action: String, id: String? = nil, say: String? = nil, quota: Bool? = nil, bot: BotCard? = nil, memory: [BotMemo]? = nil,
                 bots: [BotCard]? = nil, groups: [BotGroup]? = nil, msg: String? = nil, images: [String]? = nil, react: String? = nil,
-                jobs: [BotJob]? = nil, relay: BotRelay? = nil, skills: BotSkills? = nil) {
+                jobs: [BotJob]? = nil, relay: BotRelay? = nil, skills: BotSkills? = nil, praised: [BotPraise]? = nil, cases: [BotCase]? = nil) {
         self.action = action; self.id = id; self.say = say; self.quota = quota; self.bot = bot; self.memory = memory; self.bots = bots; self.groups = groups
         self.msg = msg; self.images = images; self.react = react; self.jobs = jobs; self.relay = relay; self.skills = skills
+        self.praised = praised; self.cases = cases
     }
 
-    private enum CodingKeys: String, CodingKey { case action = "do", id, say, quota, bot, memory, bots, groups, msg, images, react, jobs, relay, skills }
+    private enum CodingKeys: String, CodingKey { case action = "do", id, say, quota, bot, memory, bots, groups, msg, images, react, jobs, relay, skills, praised, cases }
 }
 
 /// 群里的一句发言；bot 是空串 = 系统的一行小字
@@ -160,9 +167,11 @@ public struct GroupSay: Codable, Equatable, Sendable {
     public var need: [String]?
     /// 333（v3.35）：开会里的一句：谁是队长、这句是看法 / 分活 / 交差 / 汇总 / 小条（见 Meet333.swift）
     public var meet: GroupMeet?
+    /// 495（v3.48）：合伙人说的每一句带号，点赞认它
+    public var msg: String?
 
-    public init(bot: String, text: String, acts: [ShutongAct]? = nil, need: [String]? = nil, meet: GroupMeet? = nil) {
-        self.bot = bot; self.text = text; self.acts = acts; self.need = need; self.meet = meet
+    public init(bot: String, text: String, acts: [ShutongAct]? = nil, need: [String]? = nil, meet: GroupMeet? = nil, msg: String? = nil) {
+        self.bot = bot; self.text = text; self.acts = acts; self.need = need; self.meet = meet; self.msg = msg
     }
 }
 
@@ -201,6 +210,25 @@ extension ButlerRequest {
     }
 }
 
+/// 495：赞着的一句和好在哪
+public struct BotPraise: Codable, Equatable, Sendable {
+    public var text: String?
+    public var why: String?
+    public init(text: String? = nil, why: String? = nil) { self.text = text; self.why = why }
+}
+
+/// 495：案例本里的一条（合伙人资料页列出来）
+public struct BotCase: Codable, Equatable, Sendable {
+    public var date: String?
+    public var text: String?
+    public var why: String?
+    /// 撤回了的
+    public var struck: Bool?
+    public init(date: String? = nil, text: String? = nil, why: String? = nil, struck: Bool? = nil) {
+        self.date = date; self.text = text; self.why = why; self.struck = struck
+    }
+}
+
 // ================================================================ 聊天记录
 public struct BotLine: Codable, Identifiable, Equatable, Sendable {
     public var id: UUID
@@ -228,6 +256,8 @@ public struct BotLine: Codable, Identifiable, Equatable, Sendable {
     public var meet: GroupMeet?
     /// 485：他发的语音条（text 是空的）
     public var voice: VoiceClip485?
+    /// 495：他赞过这一条
+    public var praised: Bool?
 
     public init(id: UUID = UUID(), who: String, text: String, at: Date = Date(), rid: String? = nil, seq: Int? = nil, state: String = "",
                 msg: String? = nil, images: [String]? = nil, canReact: Bool? = nil, reaction: String? = nil, run: String? = nil,

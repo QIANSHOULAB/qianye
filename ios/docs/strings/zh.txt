@@ -123,6 +123,8 @@ book.up.waiting	大管家在拆章节…
 book.with.effort	%1$@（%2$@）
 bots.back	返回
 bots.builtin	小书童的人设在大管家那里，只看不改
+bots.case.why	好在：%@
+bots.cases	案例
 bots.chief	总管
 bots.clear	清空聊天记录
 bots.cleared	清掉了
@@ -154,6 +156,7 @@ bots.groupName	群名
 bots.groupTitle	拉个群
 bots.groups	群
 bots.jobs	定时活
+bots.like	赞
 bots.loading	问大管家要名单…
 bots.members	成员（2 到 6 个）
 bots.memory	它记得的

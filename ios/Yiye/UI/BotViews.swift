@@ -748,15 +748,34 @@ private struct BotBubble: View, Equatable {
             words(line.text)
             let parts = Meet333.parts(line.meet)
             if !parts.isEmpty { MeetPartsView(parts: parts) }                                    // 333：分工
-            if line.canReact == true, line.msg != nil {
+            let down = line.canReact == true && line.msg != nil
+            if down || m.canPraise(line) {
                 HStack(spacing: 4) {
-                    thumbDown
+                    if m.canPraise(line) { thumbUp }                  // 495
+                    if down { thumbDown }
                     if m.justDropped.contains(row.id) { dropped }
                 }
                 .padding(.leading, -10)
                 .animation(.easeOut(duration: 0.4), value: m.justDropped.contains(row.id))
             }
         }
+    }
+
+    /// 495：赞过亮冷色，不写字
+    private var thumbUp: some View {
+        let on = line.praised == true
+        return Button { m.praise(window, row.id) } label: {
+            Image(systemName: on ? "hand.thumbsup.fill" : "hand.thumbsup")
+                .font(.system(size: 14))
+                .foregroundStyle(Color(on ? Ink.cool : Ink.text3))
+                .opacity(on ? 1 : 0.6)
+                .frame(width: 40, height: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t.t("bots.like"))
+        .accessibilityIdentifier("bots.up.\(line.msg ?? "")")
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
     private var thumbDown: some View {
@@ -1069,6 +1088,7 @@ private struct BotProfileView: View {
                 }
                 if !scribe { jobsSection }
                 if !scribe { skillsSection(profile) }
+                if !scribe { casesSection(profile) }
                 Section(t.t("bots.memory")) {
                     if let profile {
                         if profile.memory.isEmpty { Text(t.t("bots.noMemory")).foregroundStyle(Color(Ink.text3)) }
@@ -1151,6 +1171,27 @@ private struct BotProfileView: View {
             if !foot.isEmpty {
                 Text(foot.joined(separator: "\n")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
                     .accessibilityIdentifier("bots.skills.foot")
+            }
+        }
+    }
+
+    /// 495：案例：他赞过的话和好在哪。撤回了的不画；一条没有就整节不出
+    @ViewBuilder private func casesSection(_ profile: BotProfile?) -> some View {
+        let cases = (profile?.cases ?? []).filter { $0.struck != true && !($0.text ?? "").isEmpty }
+        if !cases.isEmpty {
+            Section(t.t("bots.cases")) {
+                ForEach(Array(cases.enumerated()), id: \.offset) { _, c in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(c.text ?? "").font(.system(size: 15)).foregroundStyle(Color(Ink.text))
+                        if let why = c.why, !why.isEmpty {
+                            Text(t.f("bots.case.why", why)).font(.system(size: 13)).foregroundStyle(Color(Ink.text2))
+                        }
+                        if let d = c.date, !d.isEmpty {
+                            Text(d).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }

@@ -28,6 +28,8 @@ struct BotProfile: Equatable {
     var memory: [BotMemo]
     /// 336 本事本（老大管家不带 = nil）
     var skills: BotSkills? = nil
+    /// 495 案例本（他赞过的话）
+    var cases: [BotCase]? = nil
 }
 
 /// 252：提醒点进来要看的那一句（信还在路上就等它到，一分钟）
@@ -116,7 +118,7 @@ final class BotsModel {
         var queued = false
         var late = false
         /// 252：👍👎、开关定时活：信放进信箱迟早办，不催、不超时撤回
-        var quiet: Bool { action == "react" || action.hasPrefix("job-") }
+        var quiet: Bool { action == "react" || action == "praise" || action.hasPrefix("job-") }
     }
 
     @ObservationIgnored private var waits: [String: Wait] = [:]
@@ -384,6 +386,32 @@ final class BotsModel {
              Wait(action: "react", window: window, msg: msg, react: new, old: old, item: item, ticket: ticket))
     }
 
+    // ---------------------------------------------------------------- 495 👍
+    /// 合伙人说的话都能赞（小书童不加）；没号的老消息寄整条原话
+    func canPraise(_ line: BotLine) -> Bool {
+        !line.who.isEmpty && line.who != "he" && line.who != BotID.shutong && (line.msg != nil || !line.text.isEmpty)
+    }
+
+    /// 点一下赞，再点撤回。先亮，没办成再放回去
+    func praise(_ window: String, _ row: UUID) {
+        guard let i = chats[window]?.firstIndex(where: { $0.id == row }), let line = chats[window]?[i].line, canPraise(line) else { return }
+        let on = line.praised != true
+        setPraised(window, row, on)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        let msg = line.msg ?? ""
+        var ask = BotAsk("praise", id: line.who, msg: msg)
+        ask.text = msg.isEmpty ? line.text : ""                  // 空 = 整条
+        if BotID.isGroup(window) { ask.group = window }
+        if !on { ask.undo = true }
+        sendQuiet(ask, Wait(action: "praise", window: window, line: row, old: on ? nil : "up"))
+    }
+
+    private func setPraised(_ window: String, _ row: UUID?, _ on: Bool) {
+        guard let i = chats[window]?.firstIndex(where: { $0.id == row }), (chats[window]?[i].line.praised == true) != on else { return }
+        chats[window]?[i].line.praised = on ? true : nil
+        save()
+    }
+
     private func showDropped(_ row: UUID, _ on: Bool) {
         let n = (droppedAt[row] ?? 0) + 1
         droppedAt[row] = n
@@ -458,6 +486,13 @@ final class BotsModel {
 
     private func opAnswer(_ r: ButlerResult, _ w: Wait) {
         let id = w.window
+        if w.action == "praise" {                                // 495
+            if !r.ok { app?.show(failure(r)) }
+            if let c = r.bot?.cases, let bid = r.bot?.id, profiles[bid] != nil { profiles[bid]?.cases = c }
+            guard !waits.values.contains(where: { $0.action == "praise" && $0.line == w.line }) else { return }   // 他又点过了
+            setPraised(id, w.line, r.ok ? !(r.bot?.praised ?? []).isEmpty : w.old == "up")
+            return
+        }
         guard r.ok else {
             switch w.action {
             case "react": undoReact(w); app?.show(failure(r))
@@ -573,6 +608,7 @@ final class BotsModel {
     private func opFailed(_ rid: String, _ why: String) {
         guard let w = waits.removeValue(forKey: rid) else { return }
         if w.action == "react" { undoReact(w); app?.show(why); return }
+        if w.action == "praise" { setPraised(w.window, w.line, w.old == "up"); app?.show(why); return }
         if w.action == "jobs" { jobsError[w.window] = why; return }
         if w.action.hasPrefix("job-") { app?.show(why); askJobs(w.window); return }
         busy.remove(w.window)
@@ -600,7 +636,7 @@ final class BotsModel {
         if let b = r.bot?.bots ?? r.group?.bots { bots = b }
         if let g = r.bot?.groups ?? r.group?.groups { groups = g }
         if let id = r.bot?.id, let b = r.bot?.bot {
-            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [], skills: r.bot?.skills)
+            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [], skills: r.bot?.skills, cases: r.bot?.cases)
         }
         newError[made.page] = nil
         switch made {
@@ -821,7 +857,7 @@ final class BotsModel {
         if let bots { self.bots = bots }
         if let groups { self.groups = groups }
         if let id = r.bot?.id, let b = r.bot?.bot {
-            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [], skills: r.bot?.skills)
+            profiles[id] = BotProfile(persona: b.persona ?? "", style: b.style ?? "", memory: r.bot?.memory ?? [], skills: r.bot?.skills, cases: r.bot?.cases)
         }
         switch w.action {
         case "delete":
@@ -887,7 +923,7 @@ final class BotsModel {
         if !says.isEmpty, let at = BotLog.slot(rid: r.id, seq: seq, in: rows.map(\.line)) {
             var add: [BotRow] = []
             for m in says {
-                if !m.text.isEmpty { add.append(BotRow(line: BotLine(who: m.bot, text: m.text, rid: r.id, seq: seq, meet: m.meet))) }   // 333
+                if !m.text.isEmpty { add.append(BotRow(line: BotLine(who: m.bot, text: m.text, rid: r.id, seq: seq, msg: m.msg, meet: m.meet))) }   // 333
                 guard m.bot == BotID.shutong else { continue }
                 if let n = m.need, !n.isEmpty, (w?.round ?? 2) < 2 { need = n }
                 for card in ShutongModel.shared.groupActs(m.acts ?? []) {
@@ -1211,6 +1247,8 @@ final class BotsModel {
                     }
                 }
             }
+        case "praise":
+            fakeReply(rid, stage: "bot", bot: BotReply("praise", id: id, praised: a.undo == true ? [] : [BotPraise(text: "", why: "")]))
         case "react":
             fakeReply(rid, stage: "bot", bot: BotReply("react", id: id, msg: a.msg, react: a.react))
         case "jobs", "job-on", "job-off", "job-delete":
