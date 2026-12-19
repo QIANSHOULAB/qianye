@@ -55,6 +55,8 @@ struct ReportScreen: View {
     private var notes: [Note]
     @State private var showAnswered = false
     @State private var showOlder = false
+    /// 487：进这一页的时候已经回过话的卡（沉底看这个）
+    @State private var sunkCards: Set<String> = []
 
     private var t: Lang { app.lang }
     private var desk: CardDesk { CardDesk.shared }
@@ -102,6 +104,7 @@ struct ReportScreen: View {
         }
         .background(DeskBackground().ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear { sunkCards = Set(desk.book.open.map(\.card).filter { ReplyDesk.shared.cardReplied($0) }) }
         .onDisappear { VoiceBar.shared.abandon() }
     }
 
@@ -121,8 +124,8 @@ struct ReportScreen: View {
         let done = desk.book.answered.filter(\.delivered)
         head(t.t("report.decide")).id("card")
         if open.isEmpty && pending.isEmpty { empty(t.t("report.decide.none")) }
-        // 487：回过话的沉到这一组没答的最下面
-        ForEach(open.filter { !ReplyDesk.shared.cardReplied($0.card) } + open.filter { ReplyDesk.shared.cardReplied($0.card) }) { e in
+        // 487：回过话的沉到这一组没答的最下面。下回进这一页才挪：刚发完就跳走，到没到就看不见了
+        ForEach(open.filter { !sunkCards.contains($0.card) } + open.filter { sunkCards.contains($0.card) }) { e in
             DecisionCard(entry: e).reportRow()
         }
         ForEach(pending) { e in AnsweredCard(entry: e).reportRow() }

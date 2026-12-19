@@ -92,6 +92,10 @@ final class Probe487Tests: XCTestCase {
         }
     }
 
+    private func back() {
+        app.buttons.matching(NSPredicate(format: "label == '便签'")).firstMatch.tap()
+    }
+
     private func thread(_ title: String, _ tag: String) {
         let r = row(title)
         for _ in 0..<4 where !(r.exists && r.isHittable) { app.swipeUp() }
@@ -113,7 +117,7 @@ final class Probe487Tests: XCTestCase {
         usleep(500_000)
         print("P487 \(tag) green line=\(one("state.line").exists ? one("state.line").label : "-")")
         shot("\(tag)4-heard")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS '返回'")).firstMatch.tap()
+        back()
         sleep(1)
     }
 
@@ -124,7 +128,7 @@ final class Probe487Tests: XCTestCase {
         thread("换机油", "h")
         thread("游戏日志", "i")
         shot("j-report-replied")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS '返回'")).firstMatch.tap()
+        back()
         let strip = app.buttons["list.report"]
         XCTAssertTrue(strip.waitForExistence(timeout: 10))
         print("P487 strip after=\(strip.label)")
@@ -150,7 +154,7 @@ final class Probe487Tests: XCTestCase {
         print("P487 body focused: reply bar=\(one("reply.input").exists)")
         shot("m-body-focused")
         body.typeText("\n正文里写一句")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS '返回'")).firstMatch.tap()
+        back()
         sleep(1)
         print("P487 old road dots=\(dots())")
         shot("n-old-road-row")
