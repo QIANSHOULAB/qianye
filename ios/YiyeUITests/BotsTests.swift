@@ -403,7 +403,7 @@ final class BotsTests: XCTestCase {
         check(any("bots.pic.zdemo1.0").waitForExistence(timeout: 12), "252-没进掌眼的窗", "")
         let down = any("bots.down.zdemo1")
         check(reach(down), "252-没有踩", "能评的话底下该有 👎")
-        check(!any("bots.up.zdemo1").exists, "258-还有赞", "👍 没有了")
+        check(any("bots.up.zdemo1").exists, "495-没有赞", "👎 旁边该有 👍")
         for _ in 0..<3 where !down.isHittable { app.swipeUp() }
         down.tap()
         check(selected(down, true), "252-踩不动", "点 👎 该变实")
