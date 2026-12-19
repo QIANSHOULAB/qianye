@@ -32,7 +32,7 @@ final class TapTalk {
     func tap(send: @escaping (String) -> Void) {
         switch phase {
         case .idle: begin(send)
-        case .listening: Task { await end() }
+        case .listening: if rec?.phase != .preparing { Task { await end() } }     // 485：话筒还没开起来，这一下不算，别把话扔了
         case .finishing: break
         }
     }
