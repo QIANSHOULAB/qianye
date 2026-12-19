@@ -538,6 +538,17 @@ final class BookDesk {
     // ---------------------------------------------------------------- 截图 / UI 测试
     func demoSeed(_ screen: String) {
         status = BookDemo.status
+        if !status.books.isEmpty {
+            var ch = status.books[0].chapters
+            ch[2].partStates = ["done", "working", "queued"]; ch[2].state = "working"
+            ch[3].partStates = ["queued", "queued"]
+            ch[4].picked = true; ch[4].state = "stuck"; ch[4].partStates = ["done", "stuck"]; ch[4].why = "配音额度用完了，过会儿再试"
+            var long = ch[5]
+            long.n = 7; long.title = "XII. In the Darkness"; long.parts = 30; long.picked = true; long.state = "working"
+            long.partStates = (1...30).map { $0 <= 12 ? "done" : $0 == 13 ? "working" : $0 == 20 ? "stuck" : $0 <= 22 ? "queued" : "none" }
+            ch.insert(long, at: 0)
+            status.books[0].chapters = ch
+        }
         byHost = ["demo": status.books]
         uploads = screen == "book-upload" ? [BookDemo.upload] : []
         if screen == "book-chapters" || screen == "book-progress" { shown = status.books.first?.bid }
