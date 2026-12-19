@@ -68,6 +68,8 @@ final class BotsModel {
     var busy: Set<String> = []
     /// 名单没拉到时的一句
     var listError: String?
+    /// 485：Demo 里哪几封是语音条
+    @ObservationIgnored private var demoVoice: Set<String> = []
     /// 252：机器人的定时活（资料页打开时拉），拉不到时的一句
     var jobs: [String: [BotJob]] = [:]
     var jobsError: [String: String] = [:]
@@ -176,6 +178,7 @@ final class BotsModel {
     }
 
     private func dropPictures(_ rows: [BotRow]) {
+        VoiceBar.drop(rows.compactMap { $0.line.voice?.file })          // 485
         BotPictures.remove(rows.flatMap { $0.line.images ?? [] })
     }
 
@@ -660,8 +663,43 @@ final class BotsModel {
         ask(window, line: line.id, round: 1, to: nil, full: nil)            // 287：ask 里记上请求号再存，这儿不先存一遍
     }
 
+    /// 485：发一条语音条
+    func sayVoice(_ window: String, _ clip: VoiceClip485) {
+        AutoRead.shared.stop()
+        HangCrumbs.shared.did("发了语音条")
+        load()
+        let line = BotLine(who: "he", text: "", state: "waiting", voice: clip)
+        chats[window, default: []].append(BotRow(line: line))
+        ask(window, line: line.id, round: 1, to: nil, full: nil)
+    }
+
+    var hasDeaf: Bool { chats.values.contains { $0.contains { $0.line.who == "he" && $0.line.state == "deaf" } } }
+
+    func resendDeaf() {
+        for (w, rows) in chats {
+            for r in rows where r.line.who == "he" && r.line.state == "deaf" { retry(w, r.id) }
+        }
+    }
+
+    /// 485：语音条那一行收下「听成了什么」
+    private func hearBack(_ window: String, _ line: UUID?, _ r: ButlerResult) {
+        guard let line, let h = r.heardVoice, let i = chats[window]?.firstIndex(where: { $0.id == line }), chats[window]?[i].line.voice != nil else { return }
+        chats[window]?[i].line.voice?.heard = h.verbatim
+        chats[window]?[i].line.voice?.ears = h.ears
+        Task { VoiceBar.shared.resendDeaf(now: true) }
+    }
+
+    /// 485：这一句是语音条、回信说明大管家还不认它：记着补寄
+    private func markDeaf(_ window: String, _ line: UUID?, _ r: ButlerResult) -> Bool {
+        guard let line, let i = chats[window]?.firstIndex(where: { $0.id == line }), let v = chats[window]?[i].line.voice,
+              v.heard == nil, Voice485.deaf(r, okMeansOld: false) else { return false }
+        chats[window]?[i].line.state = "deaf"
+        save()
+        return true
+    }
+
     func retry(_ window: String, _ line: UUID) {
-        guard let i = chats[window]?.firstIndex(where: { $0.id == line }), chats[window]?[i].line.state == "failed" else { return }
+        guard let i = chats[window]?.firstIndex(where: { $0.id == line }), ["failed", "deaf"].contains(chats[window]?[i].line.state ?? "") else { return }
         chats[window]?[i].line.state = "waiting"
         save()
         ask(window, line: line, round: 1, to: nil, full: nil)
@@ -674,7 +712,7 @@ final class BotsModel {
         let history = BotLog.history(rows.filter { $0.card == nil }.map(\.line), before: line, group: group)
         let rid = UUID().uuidString
         let at = ISOTime.string(Date())
-        let req: ButlerRequest
+        var req: ButlerRequest
         if group {
             // 群里有小书童、或者这句叫了它：带上便签目录，它才能收拾
             let scribe = self.group(window)?.members.contains(BotID.shutong) == true || BotMention.atScribe(text) || to == BotID.shutong
@@ -685,12 +723,27 @@ final class BotsModel {
             req = ButlerRequest.bot(id: rid, ask: BotAsk("chat", id: window, gear: gears[window], text: text, history: history), at: at,
                                     app: ButlerService.appVersion)
         }
+        var files: [String: Data] = [:]
+        if let clip = rows[i].line.voice {                                   // 485
+            let path = Voice485.path(group ? "group" : "bot", id: rid)
+            req = req.voiced(audio: path, secs: clip.secs)
+            if app.demo == nil {
+                guard let d = VoiceBar.data(clip.file) else {
+                    setState(window, line, "failed")
+                    app.show(t("voice.gone"))
+                    save()
+                    return
+                }
+                files[path] = d
+            }
+        }
         if round == 1 { chats[window]?[i].line.rid = rid }
         waits[rid] = Wait(action: group ? "say" : "chat", window: window, line: line, round: round)
         save()
         if app.demo != nil { fake(req); return }
+        let letter = req
         Task {
-            switch await app.butler.sendBots(req) {
+            switch await app.butler.sendBots(letter, files: files) {
             case .sent(let pc):
                 if !pc { self.note(window, self.t("shutong.queued"), after: line) }
             case .noPair:
@@ -793,6 +846,8 @@ final class BotsModel {
 
     private func chatAnswer(_ r: ButlerResult, _ w: Wait, files: [String: Data]) {
         let say = (r.bot?.say ?? r.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if markDeaf(w.window, w.line, r) { return }                          // 485
+        hearBack(w.window, w.line, r)
         guard r.ok, !say.isEmpty else {
             setState(w.window, w.line, "failed")
             note(w.window, failure(r))
@@ -809,7 +864,7 @@ final class BotsModel {
         if let rel = r.bot?.relay {                                   // 331：它转给了谁、那边说了什么，接在后面
             let more = Relay331.origin(rel, rid: r.id).map { BotRow(line: $0) }
             rows.insert(contentsOf: more, at: min(at + 1, rows.count))
-            let his = w.line.flatMap { l in rows.first { $0.id == l }?.line.text } ?? ""
+            let his = w.line.flatMap { l in rows.first { $0.id == l }.map { $0.line.voice?.words ?? $0.line.text } } ?? ""
             keepCopy(rel.doer, Relay331.copy(rel, his: his, rid: r.id))
         }
         chats[w.window] = rows
@@ -822,6 +877,9 @@ final class BotsModel {
         // 窗是哪个：在等的请求认得；不认得（app 被杀过、晚到的信）看这封说是哪个群
         let w = waits[r.id]
         guard let window = w?.window ?? g.id, group(window) != nil || chats[window] != nil else { return }
+        let his = w?.line ?? chats[window]?.first { $0.line.who == "he" && $0.line.rid == r.id }?.id      // 485
+        if markDeaf(window, his, r) { waits.removeValue(forKey: r.id); return }
+        hearBack(window, his, r)
         let seq = g.seq ?? 1
         var rows = chats[window] ?? []
         let says = (g.messages ?? []).filter { !$0.text.isEmpty || !($0.acts ?? []).isEmpty || !($0.need ?? []).isEmpty }
@@ -1069,11 +1127,13 @@ final class BotsModel {
         var r = ButlerResult(id: rid, note: "", ok: ok, text: bot?.say, changes: nil, error: error, host: "电脑", stage: stage)
         r.bot = bot
         r.group = group
+        if demoVoice.contains(rid) { r.heardVoice = VoiceHeard485(verbatim: zh ? "这批刀下周能到吗" : "Will the tools arrive next week?", ears: "gemini") }
         answer(r)
     }
 
     private func fake(_ req: ButlerRequest) {
         let z = zh
+        if req.audio != nil { demoVoice.insert(req.id) }
         if bots.isEmpty { bots = [BotCard(id: BotID.shutong, name: BotsModel.scribeName, desc: "", builtin: true)] }
         Task {
             try? await Task.sleep(nanoseconds: 500_000_000)

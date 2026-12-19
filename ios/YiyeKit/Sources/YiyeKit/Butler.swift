@@ -25,6 +25,8 @@ public struct ButlerRequest: Codable, Equatable, Sendable {
     public var timing: [String: Double]?
     /// ask=look（陪玩，108 起）：这一句的录音在信里哪个路径（files 的键，16 kHz 单声道 WAV）。有录音时 text 是空的，大管家自己认字
     public var audio: String?
+    /// 485 语音条：几秒（kind=voice、text 空、录音在 audio 那个路径）
+    public var secs: Double?
     /// ask=deep（深聊，107）：话题号。30 分钟内接着问的是同一个话题，大管家记得前面聊了什么
     public var topic: String?
     /// kind=keep（111，思想排泄物抄到电脑）：夹子名、创建时间、改的时间（ISO）。text 是全文
@@ -98,6 +100,8 @@ public struct ButlerResult: Codable, Equatable, Sendable {
     public var host: String?
     /// 陪玩（108）：大管家从录音里认出来的字（没听清是空串）。手机只在工具箱里显示一行，不存
     public var heard: String?
+    /// 485：语音条的回信里 heard 是一个对象（跟 108 的字符串同一个名字）
+    public var heardVoice: VoiceHeard485? = nil
     /// 深聊（107）：这封回信是哪一步——ack（收到了，在想）、answer（想好了：text 完整版、audio 口语版、title 一句话摘要）、
     /// end（说了「大管家，结束」）、topic（换了话题）、failed（没想出来，念 text）
     public var stage: String?
@@ -166,6 +170,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         timing = try? c.decodeIfPresent([String: Double].self, forKey: .timing)
         host = try? c.decodeIfPresent(String.self, forKey: .host)
         heard = try? c.decodeIfPresent(String.self, forKey: .heard)
+        heardVoice = try? c.decodeIfPresent(VoiceHeard485.self, forKey: .heard)
         stage = try? c.decodeIfPresent(String.self, forKey: .stage)
         title = try? c.decodeIfPresent(String.self, forKey: .title)
         re = try? c.decodeIfPresent(String.self, forKey: .re)

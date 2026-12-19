@@ -12870,19 +12870,53 @@
         }
       }
     },
+    "voice.bar": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice message"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语音条"
+          }
+        }
+      }
+    },
     "voice.cancel": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Discard"
+            "value": "Release to drop it"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "不要了"
+            "value": "松手就不发了"
+          }
+        }
+      }
+    },
+    "voice.deaf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your butler can’t hear voice yet. It’ll resend after the update"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大管家还不会听语音条，装好以后补寄"
           }
         }
       }
@@ -12938,6 +12972,23 @@
         }
       }
     },
+    "voice.gone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That recording is gone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录音找不到了"
+          }
+        }
+      }
+    },
     "voice.intent": {
       "extractionState": "manual",
       "localizations": {
@@ -12989,6 +13040,23 @@
         }
       }
     },
+    "voice.local": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribed on the PC"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机听写"
+          }
+        }
+      }
+    },
     "voice.model": {
       "extractionState": "manual",
       "localizations": {
@@ -13002,6 +13070,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "第一次用，正在搬语音模型，搬完就好…"
+          }
+        }
+      }
+    },
+    "voice.noHeard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing heard back yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没听到它听成了什么"
           }
         }
       }
@@ -13142,6 +13227,40 @@
         }
       }
     },
+    "voice.release": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release to send, slide up to drop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松手发送，上滑取消"
+          }
+        }
+      }
+    },
+    "voice.resend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在寄"
+          }
+        }
+      }
+    },
     "voice.saving": {
       "extractionState": "manual",
       "localizations": {
@@ -13172,6 +13291,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "录一段"
+          }
+        }
+      }
+    },
+    "voice.tooShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too short. Hold and say a bit more"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太短了，按住多说两句"
           }
         }
       }

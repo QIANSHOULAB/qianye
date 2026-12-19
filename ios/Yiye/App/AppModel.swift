@@ -139,7 +139,7 @@ final class AppModel {
     func scenePhase(_ p: ScenePhase) {
         switch p {
         case .active:
-            if demo == nil { purgeTrashed(); cleanHeard(); ShutongModel.shared.load() }   // 484：没看的话只在小书桌上点个点（158 原来在这儿整页弹出来）
+            if demo == nil { purgeTrashed(); cleanHeard(); ShutongModel.shared.load(); VoiceBar.shared.resendDeaf() }   // 484：没看的话只在小书桌上点个点（158 原来在这儿整页弹出来）
             butler.start()
             if demo == nil { StallWatch.shared.start() }    // 170：界面卡没卡
         case .background:
