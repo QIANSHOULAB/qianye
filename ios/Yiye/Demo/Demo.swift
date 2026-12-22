@@ -345,6 +345,7 @@ enum Demo {
         case let s where s.hasPrefix("book-"): BookDesk.shared.demoSeed(s); BookDesk.shared.open = true     // 427：简写资料（书架、传书、挑章、进度）
         case "book": BookDesk.shared.demoSeed("book"); BookDesk.shared.open = true
         case let s where s.hasPrefix("pool"): PoolDesk.shared.demoSeed(s, zh: zh)                 // 463：认知化粪池（书架、一串、刚问）
+        case let s where s.hasPrefix("ququ"): QuquDesk.shared.demoSeed(s)                          // 503：斗蛐蛐
         case "listen-loop":
             // 144：🔁 开着、亮两天（今天和前天）
             let today = ListenLoop.key(now)

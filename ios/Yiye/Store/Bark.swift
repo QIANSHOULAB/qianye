@@ -179,6 +179,7 @@ extension AppModel {
             PoolDesk.shared.open = false
             covered = true
         }
+        if QuquDesk.shared.open { QuquDesk.shared.open = false; covered = true }     // 503：斗蛐蛐也是整页，先收
         listening = nil                                        // 声音照放
         let bots = BotsModel.shared
         // 357：小书童、机器人、群都在同一张整页里（合伙人那摞页），换去哪一页直接换路径，不用收了再开；只有去待办才要收这张

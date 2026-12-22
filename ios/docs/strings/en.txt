@@ -466,6 +466,72 @@ pool.tool.watch	Look at
 pool.tool.when	When to pull it out
 pool.trail	Read %lld chapters
 pool.trashed	Thread trashed
+ququ.again	Send again
+ququ.all	All %lld
+ququ.back	Back
+ququ.bySong	your own call
+ququ.card.off	Turn off
+ququ.card.on	Turn on
+ququ.card.push	Which way it pushes
+ququ.card.trashed	Trashed “%@”
+ququ.card.used	Used %lld times
+ququ.card.when	When it applies
+ququ.card.where	Where it was used
+ququ.card.wrong	What would prove it wrong
+ququ.cards	Your cards
+ququ.cards.empty	No cards yet. Say something you believe and it becomes one.
+ququ.due.days	%lldd
+ququ.due.today	Today
+ququ.duel.a	Follow the money
+ququ.duel.b	Take their word
+ququ.empty.asking	Hauling the jars over from your PC…
+ququ.empty.noPair	No butler paired yet, and the crickets are its job.
+ququ.empty.off	The crickets live on your PC. Open this once while it’s on and they’ll follow you anywhere.
+ququ.empty.old	Your butler hasn’t built the pit yet. Talk anyway — it’s all being saved.
+ququ.even	Even with the market
+ququ.judged	Settled
+ququ.less	Less
+ququ.line.failed	That didn’t work. Tap the purple square to retry.
+ququ.line.noPair	Not paired yet. Sends once you pair.
+ququ.line.off	PC is off. Sends when it’s on.
+ququ.line.old	Butler isn’t updated yet. Holding on to this.
+ququ.live	In the ring
+ququ.next	New ones %@
+ququ.no	No
+ququ.p.best	Best call
+ququ.p.draft	Playbook written from memory. Waiting on the actual book.
+ququ.p.eye	vs. no glasses
+ququ.p.house	vs. the market
+ququ.p.n	%lld settled
+ququ.p.played	Its calls
+ququ.p.played.you	Your calls
+ququ.p.weak	Blind spot
+ququ.p.worst	Worst call
+ququ.past	The book’s old bets
+ququ.past.dir	right direction
+ququ.past.time	right on time
+ququ.past.void	can’t tell
+ququ.path	Which way the market’s drifting
+ququ.price	Market %lld
+ququ.q.done	Settled %@
+ququ.q.due	Settles %@
+ququ.q.gone	This one’s gone
+ququ.q.pair	Its other half
+ququ.q.said	What you said
+ququ.say.card	What should change here?
+ququ.say.home	Say something you believe
+ququ.say.q	Your take on this one
+ququ.send	Send
+ququ.state	Status
+ququ.table	Who’s at the table
+ququ.table.by	One cricket’s guess, not the news
+ququ.table.hurts	Where it hurts
+ququ.table.says	What they say
+ququ.table.wants	What they want
+ququ.table.will	Probably will
+ququ.title	Cricket Pit
+ququ.void	Void
+ququ.yes	Yes
 relay.back	Sent back to %@
 relay.done	%@ is done
 relay.from	From %@

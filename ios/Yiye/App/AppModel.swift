@@ -130,6 +130,7 @@ final class AppModel {
         }
         ReplyDesk.shared.start(self, notes: demo == nil ? allNotes() : [])     // 461 汇报便签下面回话
         PoolDesk.shared.start(self)                                            // 463 认知化粪池：书架、问过的
+        QuquDesk.shared.start(self)                                            // 503 斗蛐蛐：最后一份牌面、说过的
         AudioPlayback.shared.loop = settings.listenLoop
         AudioPlayback.shared.onHeard = { [weak self] id in self?.heard(id) }
         butler.start()

@@ -13,6 +13,9 @@ struct TalkMic: View {
     var hold: ((String) -> Void)?
     /// 点一下说完了：认出的字放进输入框并发出去
     var send: (String) -> Void = { _ in }
+    /// 在听的时候话筒什么颜色（503 斗蛐蛐那一页不用红）
+    var live: UIColor = Ink.danger
+    var idle: UIColor = Ink.text2
     @Environment(AppModel.self) private var app
     @State private var down = false
     @State private var held = false
@@ -28,7 +31,7 @@ struct TalkMic: View {
         let on = mine && (s.recording || bar.recording || tap.listening)
         Image(systemName: mine && bar.cancelling ? "trash.fill" : on ? "mic.fill" : (mine && (s.hearing || tap.busy) ? "ellipsis" : "mic"))
             .font(.system(size: 19, weight: .medium))
-            .foregroundStyle(Color(on ? Ink.danger : Ink.text2))
+            .foregroundStyle(Color(on ? live : idle))
             .frame(width: 44, height: 44)
             .background { Circle().fill(Color(Ink.btnPressed).opacity(on ? 1 : 0)) }
             .contentShape(Circle())

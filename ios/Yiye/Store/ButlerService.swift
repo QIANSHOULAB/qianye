@@ -78,6 +78,7 @@ final class ButlerService {
         CardDesk.shared.service = self                      // 448：答题卡的回执、答案靠信箱寄
         ReplyDesk.shared.service = self                     // 461：汇报便签下面的回话靠信箱寄
         PoolDesk.shared.service = self                      // 463：认知化粪池的问、书架靠信箱寄
+        QuquDesk.shared.service = self                      // 503：斗蛐蛐的牌面、说一句靠信箱寄
         backup.service = self
         backup.resume()
         guard timer == nil else { return }
@@ -94,6 +95,7 @@ final class ButlerService {
                 CardDesk.shared.flush()                     // 448：点了还没送到的答案
                 ReplyDesk.shared.flush()                    // 461：没收到回执的回话
                 PoolDesk.shared.flush()                     // 463：没收到回执的一问
+                QuquDesk.shared.flush()                     // 503：没收到回执的一句、划掉的卡
             }
         }
         RunLoop.main.add(t, forMode: .common)
@@ -242,7 +244,8 @@ final class ButlerService {
             MailAction.decide(env, waiting: waiting, dubbing: dubbing, words: words.requestIDs, looks: looks, keeps: Set(keepWait.keys), articles: Set(articles.keys), doves: doves,
                               shutongs: shutongs.union(ShutongModel.shared.waitingIDs), talks: talks, votes: votes.requestIDs,
                               bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs,
-                              trans: TransDesk.shared.waitingIDs, books: BookDesk.shared.waitingIDs, pools: PoolDesk.shared.waitingIDs)
+                              trans: TransDesk.shared.waitingIDs, books: BookDesk.shared.waitingIDs, pools: PoolDesk.shared.waitingIDs,
+                              ququs: QuquDesk.shared.waitingIDs)
         }
         // 287：机器人、小书童、灵感库、送来的这些先认，用不着翻便签；认不出（便签的回信）才把全部便签翻一遍。
         // 以前每来一封都在主线程上把几百条便签整个取出来、一条条拆状态，机器人回一句也翻
@@ -336,6 +339,12 @@ final class ButlerService {
         case .poolLetter(let d):                            // 463：在翻、答完、没答成；回执 pool-ok
             PoolDesk.shared.letter(d)
             sendPoolOK(of: d.id)
+            return true
+        case .ququReply(let r):                             // 503：斗蛐蛐的牌面、回执
+            QuquDesk.shared.answer(r)
+            return true
+        case .ququLetter(let q):                            // 503：他说的那句办完了（回执 QuquDesk 里寄）
+            QuquDesk.shared.letter(q)
             return true
         case .fbConfig(let c):                              // 130：备用信箱的配置：存钥匙串，回「收到」
             backup.adopt(c.config, box: pairing?.box)
@@ -640,7 +649,7 @@ final class ButlerService {
         let was = deskOn
         if machines != pcs { machines = pcs }
         deskOn = pcs.contains("desk")
-        if deskOn && !was { keepFlush(); PoolDesk.shared.deskOnline() }     // 463：攒着的问也寄出去
+        if deskOn && !was { keepFlush(); PoolDesk.shared.deskOnline(); QuquDesk.shared.deskOnline() }     // 463、503：攒着的也寄出去
     }
 
     /// 该抄给电脑的寄出去。force：马上寄的（刚离开写字页）；all：退后台前，全部马上寄。
@@ -813,6 +822,17 @@ final class ButlerService {
         do {
             let sent = try await mail.send(.pool(p), timeout: 20)
             return .sent(sent.pc)
+        } catch {
+            return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)
+        }
+    }
+
+    /// 503：斗蛐蛐的一封（牌面、说一句、划卡、回执）。只走信箱
+    func sendQuqu(_ e: MailEnvelope) async -> LookSent {
+        if mail == nil { connectMail() }
+        guard let mail, app?.demo == nil else { return .noPair }
+        do {
+            return .sent(try await mail.send(e, timeout: 20).pc)
         } catch {
             return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)
         }

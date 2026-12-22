@@ -1,3 +1,4 @@
+0.7.104：工具箱多了一格「斗蛐蛐」：几本书的想法拿虚拟筹码跟预测市场对押，谁准一眼看见；点开一道题，看桌上坐着谁、嘴上说什么、真图什么。底下说一句你认为对的，它写成你的卡，跟着上场。 Cricket Pit: a few books bet play chips against the prediction market and you see who’s right. Open a question for who’s at the table, what they say, and what they want. Say what you believe and it joins the fight.
 0.7.103：合伙人说的话底下能点赞了：点一下就存进它的案例本，它干活前先翻；再点一下撤回。 Like any line a partner says: it goes into their casebook and they read it before working. Tap again to take it back.
 0.7.102：「简写资料」的状态不写字了，一段一个小点：浅绿做好了，蓝点一明一暗是在做，蓝圈排着，灰圈没做，紫方块卡住了；点一下小点才出字。 Books: each part is now a small dot (mint done, pulsing blue working, blue ring queued, grey ring untouched, purple square stuck). Tap the dots for words.
 0.7.101：汇报页每一条底下都能回话了，答题卡也能：打字点一下就发，按住话筒说就发语音条（发原声，不转字）。气泡后面的小点说到没到：灰圈还没到，浅绿是大管家收到了。 Reply under anything in Reports, decision cards too: type and send, or hold to talk. A small dot shows it arrived: grey ring means not yet, mint green means your butler has it.

@@ -314,6 +314,8 @@ struct ListScreen: View {
             BookDesk.shared.open = true              // 427：简写资料（RootView 里盖满）
         case .pool:
             PoolDesk.shared.show(thread: nil)        // 463：认知化粪池（RootView 里盖满）
+        case .ququ:
+            QuquDesk.shared.open = true              // 503：斗蛐蛐（RootView 里盖满）
         }
     }
 

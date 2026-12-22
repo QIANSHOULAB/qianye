@@ -141,6 +141,9 @@ public struct MailEnvelope: Equatable, Sendable {
     public var config: FbConfigLetter?
     /// 463：认知化粪池的请求（字段跟 ButlerRequest 撞名，单独一种，见 Pool463.swift）
     public var pool: PoolAsk?
+    /// 503：斗蛐蛐的请求、办完那封（跟别的信撞名，单独两种，见 Ququ503.swift）
+    public var ququ: QuquAsk?
+    public var ququLetter: QuquLetter?
     public var files: [String: Data]
 
     public init(kind: MailKind, id: String, at: String, request: ButlerRequest? = nil, result: ButlerResult? = nil,
@@ -157,6 +160,13 @@ public struct MailEnvelope: Equatable, Sendable {
     public static func pool(_ p: PoolAsk) -> MailEnvelope {
         var e = MailEnvelope(kind: .request, id: p.id, at: p.at)
         e.pool = p
+        return e
+    }
+
+    /// 503：斗蛐蛐的请求
+    public static func ququ(_ q: QuquAsk) -> MailEnvelope {
+        var e = MailEnvelope(kind: .request, id: q.id, at: q.at)
+        e.ququ = q
         return e
     }
 
@@ -199,6 +209,7 @@ public struct MailEnvelope: Equatable, Sendable {
         switch kind {
         case .request:
             if let p = pool { return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: p, files: f)) }
+            if let q = ququ { return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: q, files: f)) }     // 503
             guard let r = request else { throw MailError.badLetter("request 没有 data") }
             return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: r, files: f))
         case .result:
@@ -225,9 +236,17 @@ public struct MailEnvelope: Equatable, Sendable {
             env.config = FbConfigLetter(id: probe.data?.id ?? head.id, at: probe.data?.at ?? head.at ?? "", config: b)
             return env
         }
+        if head.kind == .delivery, let q = QuquLetter.probe(data) {                                     // 503
+            env.ququLetter = q
+            return env
+        }
         do {
             switch head.kind {
             case .request:
+                if let w = try? d.decode(Wire<QuquAsk>.self, from: data), w.data.ask == Ququ.ask {      // 503
+                    env.ququ = w.data; env.files = w.files ?? [:]
+                    return env
+                }
                 if let w = try? d.decode(Wire<PoolAsk>.self, from: data), w.data.ask == Pool.ask {      // 463
                     env.pool = w.data; env.files = w.files ?? [:]
                     return env
@@ -410,6 +429,10 @@ public enum MailAction: Equatable, Sendable {
     case poolReply(ButlerResult)
     /// 认知化粪池送来的进展、回答（463，kind = pool）：回执 pool-ok
     case poolLetter(ButlerDelivery)
+    /// 斗蛐蛐的回信（503，stage = ququ）：牌面、回执；老大管家不认识 ask=ququ 时按在等的请求认
+    case ququReply(ButlerResult)
+    /// 斗蛐蛐：他说的那句办完了（503，kind2 = ququ）：回执 ququ-ok
+    case ququLetter(QuquLetter)
     /// 送来的听力稿 / 配好的音
     case deliver(ButlerDelivery, audio: Data?)
     /// 送来的录音信里没带、本地也没有：先别 ack，下回再拿
@@ -423,7 +446,7 @@ public enum MailAction: Equatable, Sendable {
                               looks: Set<String> = [], keeps: Set<String> = [], articles: Set<String> = [], doves: Set<String> = [],
                               shutongs: Set<String> = [], talks: Set<String> = [], votes: Set<String> = [], bots: Set<String> = [],
                               libraries: Set<String> = [], trans: Set<String> = [], books: Set<String> = [],
-                              pools: Set<String> = [], localAudio: (String) -> Data? = { _ in nil }) -> MailAction {
+                              pools: Set<String> = [], ququs: Set<String> = [], localAudio: (String) -> Data? = { _ in nil }) -> MailAction {
         switch env.kind {
         case .result:
             guard let r = env.result else { return .drop("result 没有 data") }
@@ -439,6 +462,7 @@ public enum MailAction: Equatable, Sendable {
             if r.stage == "card" { return .cardReply(r) }
             if r.stage == "reply" { return .replyReceipt(r) }
             if r.stage == Pool.ask || pools.contains(r.id) || pools.contains(r.re ?? "") { return .poolReply(r) }   // 463
+            if r.stage == Ququ.ask || ququs.contains(r.id) || ququs.contains(r.re ?? "") { return .ququReply(r) }   // 503
             // 427：简写资料按 stage 认；大管家自己推的进度没有请求 id，也认 stage
             if r.stage == "book" || books.contains(r.id) { return .book(r) }
             // 388：翻译页按 stage 认；「收到」那封、老大管家不认识这个 ask 时按在等的请求认
@@ -464,6 +488,7 @@ public enum MailAction: Equatable, Sendable {
             return .drop("没人在等 \(r.id)")
         case .delivery:
             if let c = env.config { return .fbConfig(c) }
+            if let q = env.ququLetter { return .ququLetter(q) }                       // 503：斗蛐蛐
             guard let d = env.delivery else { return .drop("delivery 没有 data") }
             if d.kind == "secret" { return .secret(d) }
             if d.kind == "tell" { return .tell(d) }                 // 158：不是听力稿，别当听力收
