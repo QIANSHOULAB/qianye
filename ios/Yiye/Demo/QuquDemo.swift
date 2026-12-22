@@ -23,11 +23,15 @@ enum QuquDemo {
         QuquDuel(a: QuquSide(name: "看好处的", win: a), b: QuquSide(name: "信大词的", win: b), tie: tie)
     }
 
-    /// 刚上场：题在，谁都还没出手
+    /// 刚上场：题押下去了，一道没判，只赔了买卖差价（照 502 开场那天的样子编的，题目那么长也是照它）
     static func fresh() -> QuquBoard {
-        let players = cast.map { QuquPlayer(id: $0.id, name: $0.name, short: $0.short, kind: $0.kind, line: $0.line, weak: $0.weak.isEmpty ? nil : $0.weak) }
-        let qs = [QuquQuestion(id: "iran-mar", title: "美国解除对伊朗的封锁？", topic: "美伊", due: day(34), price: 64),
-                  QuquQuestion(id: "ua-jun", title: "俄乌停火？", topic: "俄乌", due: day(125), price: 31)]
+        let players = cast.map { QuquPlayer(id: $0.id, name: $0.name, short: $0.short, kind: $0.kind, line: $0.line, weak: $0.weak.isEmpty ? nil : $0.weak, chips: $0.id == "word" ? 997 : 996) }
+        let vs = ["dictator": 8, "megapolitics": 11, "elephant": 7, "mises": 7, "believer": 5, "song": 6, "word": 7, "naked": 8, "still": 10]
+        let bets = cast.map { bet($0.id, vs[$0.id] ?? 10, "两边都说过完年再谈，几天里谁也不想先低头。", 0, price: 12) }
+        let qs = [QuquQuestion(id: "iran-mar", title: "新加坡时间2月1号下午1点前，美国会不会正式宣布结束或暂停对伊朗的海上封锁？", how: "白宫、五角大楼或总统本人公开说停了才算，只放几条船过去不算。", topic: "美伊", due: day(9), price: 12,
+                               path: path([19, 22, 16, 14, 12, 12], from: -30),
+                               table: [QuquSeat(who: "两头传话的中间人、卡塔尔首相等", says: "双方都有诚意，日期还没定下来，等过完年", wants: "桌子别散，散了就没人来找他", hurts: "油轮绕路", will: "接着传话")], bets: bets),
+                  QuquQuestion(id: "ua-jun", title: "新加坡时间4月1号清晨前，俄罗斯和乌克兰会不会开始全面停火，并连续守住至少10天？", topic: "俄乌", due: day(125), price: 15, bets: bets)]
         return QuquBoard(rev: "d0", at: ISOTime.string(Date()), open: qs.count, duel: duel(0, 0), players: players, questions: qs, cards: cards(fresh: true))
     }
 

@@ -207,6 +207,32 @@ final class Ququ503Tests: XCTestCase {
         XCTAssertTrue(QuquSwarm.place([], lo: 0, hi: 1, pitch: 1, lanes: 1, slack: 0).isEmpty)
     }
 
+    /// 真牌面（502 开场那份）：刚押完，差价先赔掉几个，还算没开打
+    func testFreshSurvivesTheSpread() {
+        func make(_ settled: Int, _ all: [(String, String, Int, Int)]) -> QuquBoard {
+            QuquBoard(settled: settled, duel: QuquDuel(a: QuquSide(name: "", win: 0), b: QuquSide(name: "", win: 0)),
+                      players: all.map { QuquPlayer(id: $0.0, name: $0.0, short: "x", kind: $0.1, chips: $0.2, sure: $0.3) })
+        }
+        let b = make(0, [("word", "control", 997, 1000), ("dictator", "book", 996, 1000), ("song", "you", 996, 1000), ("mises", "book", 996, 1000)])
+        XCTAssertTrue(b.fresh)
+        XCTAssertEqual(b.lineup.map(\.id), ["dictator", "mises", "song", "word"])
+        XCTAssertFalse(make(0, [("a", "book", 1030, 1000)]).fresh, "盘口走开了：该排名次了")
+        XCTAssertFalse(make(1, [("a", "book", 1000, 1000)]).fresh)
+    }
+
+    func testTitleSplitsTheClockOff() {
+        let a = QuquTitle("新加坡时间1月1号下午1点前，俄罗斯和乌克兰的高级官员会不会直接或间接谈上一次？")
+        XCTAssertEqual(a.when, "新加坡时间1月1号下午1点前")
+        XCTAssertEqual(a.ask, "俄罗斯和乌克兰的高级官员会不会直接或间接谈上一次？")
+        let b = QuquTitle("美联储1月会议（新加坡时间1月28号凌晨出结果）会不会维持利率不变？")
+        XCTAssertEqual(b.when, "新加坡时间1月28号凌晨出结果")
+        XCTAssertEqual(b.ask, "美联储1月会议会不会维持利率不变？")
+        let c = QuquTitle("以色列和伊朗的停火，能不能一直守到新加坡时间1月1号凌晨4点半？")
+        XCTAssertNil(c.when)
+        XCTAssertEqual(c.ask, "以色列和伊朗的停火，能不能一直守到新加坡时间1月1号凌晨4点半？")
+        XCTAssertEqual(QuquTitle("").ask, "")
+    }
+
     func testDaysAndTrack() {
         XCTAssertNil(QuquDay.date("12-24"))
         let noon = QuquDay.date("2026-12-24")!

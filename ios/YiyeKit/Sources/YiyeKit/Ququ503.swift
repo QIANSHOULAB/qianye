@@ -346,8 +346,14 @@ public struct QuquBoard: Codable, Equatable, Sendable {
     public var live: [QuquQuestion] { questions.filter(\.isOpen) }
     public var judged: [QuquQuestion] { questions.filter { !$0.isOpen } }
 
-    /// 还没开打：一道没判、谁的筹码都没动过
-    public var fresh: Bool { settled == 0 && players.allSatisfy { $0.chips == base && $0.sure == base } }
+    /// 还没开打：一道没判，谁离起步的数都不到百分之一（一押下去就先赔掉买卖差价，九只齐刷刷 996，那不叫输赢）
+    public var fresh: Bool { settled == 0 && players.allSatisfy { $0.sure == base && abs($0.chips - base) * 100 < base } }
+
+    /// 上场的先后：书、你、对照（还没开打时差的那一两个筹码不算名次）
+    public var lineup: [QuquPlayer] {
+        let order: [QuquPlayer.Kind] = [.book, .you, .control]
+        return order.flatMap { k in players.filter { $0.role == k } }
+    }
 
     /// 每只一根条：离「打平」多远，-1…1，最远的那只顶满（但差得不到 60 个筹码时不顶满，省得芝麻看成西瓜）
     public func bars() -> [String: QuquBar] {
@@ -482,6 +488,31 @@ public enum QuquSwarm {
             }
         }
         return xs
+    }
+}
+
+// ================================================================ 题目
+/// 题目里那截「新加坡时间1月1号下午1点前，」是判卷用的，压在问的那句前头看不清问什么：拆出来另放。没有这截的原样
+public struct QuquTitle: Equatable, Sendable {
+    public var when: String?
+    public var ask: String
+
+    public init(_ title: String) {
+        ask = title
+        let mark = "新加坡时间"
+        if title.hasPrefix(mark), let i = title.firstIndex(where: { $0 == "，" || $0 == "," }) {
+            let rest = title[title.index(after: i)...].trimmingCharacters(in: .whitespaces)
+            if title[..<i].count <= 26 && rest.count >= 4 {
+                when = String(title[..<i])
+                ask = rest
+            }
+        } else if let a = title.range(of: "（" + mark), let b = title.range(of: "）", range: a.upperBound..<title.endIndex) {
+            let inside = title[title.index(after: a.lowerBound)..<b.lowerBound]
+            if inside.count <= 26 {
+                when = String(inside)
+                ask = String(title[..<a.lowerBound]) + String(title[b.upperBound...])
+            }
+        }
     }
 }
 

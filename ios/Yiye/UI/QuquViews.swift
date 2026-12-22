@@ -150,7 +150,7 @@ private struct QuquHome: View {
                     if let board {
                         // ② 名次（还没开打：九只先上场，各一句它信什么）
                         if board.fresh {
-                            QuquIntro(players: board.players)
+                            QuquIntro(players: board.lineup)
                         } else {
                             QuquRanks(board: board, bars: board.bars(), moves: moves)
                         }
@@ -405,7 +405,7 @@ struct QuquQuestionRow: View {
         Button { QuquDesk.shared.path.append(.question(q.id)) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(verbatim: q.title)
+                    Text(verbatim: QuquTitle(q.title).ask)
                         .font(.system(size: 16))
                         .foregroundStyle(q.isOpen ? QuquInk.text : QuquInk.text2)
                         .multilineTextAlignment(.leading)

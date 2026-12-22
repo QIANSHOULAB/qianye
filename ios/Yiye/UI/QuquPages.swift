@@ -62,11 +62,13 @@ struct QuquQuestionPage: View {
     }
 
     private func head(_ q: QuquQuestion, _ t: Lang) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(q.isOpen ? t.f("ququ.q.due", QuquText.day(q.due, t)) : t.f("ququ.q.done", QuquText.day(q.done ?? q.due, t)))
+        let title = QuquTitle(q.title)
+        let due = (t.isZh ? title.when : nil) ?? t.f("ququ.q.due", QuquText.day(q.due, t))
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(q.isOpen ? due : t.f("ququ.q.done", QuquText.day(q.done ?? q.due, t)))
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(QuquInk.text3)
-            Text(verbatim: q.title)
+            Text(verbatim: title.ask)
                 .font(.system(size: 25, weight: .bold))
                 .foregroundStyle(QuquInk.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -473,8 +475,8 @@ struct QuquPlayerPage: View {
                         head(p)
                         if !board.fresh { score(p, base: board.base, t).padding(.top, 26) }
                         if let w = p.weak { block(t.t("ququ.p.weak"), w).padding(.top, 28) }
-                        if let b = p.best { block(t.t("ququ.p.best"), b, QuquInk.win).padding(.top, 22) }
-                        if let w = p.worst { block(t.t("ququ.p.worst"), w, QuquInk.lose).padding(.top, 22) }
+                        if let b = p.best { block(t.t("ququ.p.best"), QuquTitle(b).ask, QuquInk.win).padding(.top, 22) }
+                        if let w = p.worst { block(t.t("ququ.p.worst"), QuquTitle(w).ask, QuquInk.lose).padding(.top, 22) }
                         if p.role == .you { cardsLink(t).padding(.top, 26) }
                         if let past = p.past { QuquPastView(past: past).padding(.top, 32) }
                         if !played.isEmpty {
@@ -784,7 +786,7 @@ struct QuquCardPage: View {
 
     private func foot(_ c: QuquCard, _ t: Lang) -> String {
         let n = t.f("ququ.card.used", c.used)
-        return c.from.isEmpty ? n : c.from + " · " + n
+        return c.from.isEmpty ? n : QuquText.day(c.from, t) + " · " + n
     }
 
     @ViewBuilder private func part(_ name: String, _ text: String) -> some View {
