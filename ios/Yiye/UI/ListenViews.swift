@@ -128,7 +128,10 @@ struct PlaylistScreen: View {
                     .presentationDetents([.medium, .large], selection: $textDetent)
             }
         }
-        .onAppear(perform: begin)
+        .onAppear {
+            begin()
+            app.askRenumber()                   // 510
+        }
         .onChange(of: tracks) { _, _ in app.refreshQueue() }      // 144：循环到一半来了新稿子，排进去（亮着的话）。508：排的是正在放的那本书 / 新闻，不是这一页
     }
 

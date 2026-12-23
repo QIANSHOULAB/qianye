@@ -121,6 +121,7 @@ final class AppModel {
             CameraCanary.checkOnLaunch(settings)
             mirror.restore()
             renumberBooks(BookDesk.shared.status.books)     // 510：上回收到新编号还没换完就被杀了的，这回补上
+            askRenumber()                                   // 510：还有老编号的书段：自己问大管家要新编号
             showMirrorPrompt = !settings.mirrorAsked && !mirror.isOn
             purgeTrashed()
             cleanHeard()
@@ -699,6 +700,13 @@ final class AppModel {
         settings.deliveredIDs = Array((settings.deliveredIDs + [d.id]).suffix(500))
         guard kept else { return }                          // 510：比手上那份还旧的晚到信：收下就扔，不吱声
         show(t.f("listen.arrived", tag.map { t.bookBar($0) } ?? (n.title.isEmpty ? t.t("note.untitled") : n.title)))
+    }
+
+    /// 510：手机里还有按老编号存着的书段：问大管家一声（信里带 cut 2），它就重切、回来换号表。不用他先打开「简写资料」
+    func askRenumber() {
+        guard demo == nil, Date().timeIntervalSince(BookDesk.shared.lastAsk ?? .distantPast) > 60,
+              allNotes().contains(where: { BookTag.decode($0.book).map { $0.version < 2 } ?? false }) else { return }
+        BookDesk.shared.refresh()
     }
 
     /// 510：大管家把书按真正的章重切了：手机里现有的段照表换编号。一次全换完再存；换过的记着 cut 2，
