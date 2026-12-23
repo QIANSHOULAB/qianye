@@ -55,7 +55,7 @@ private struct BookShelf: View {
                         .frame(maxWidth: .infinity, alignment: .center)
                     ForEach(d.pending) { up in UploadRow(up: up) }
                     ForEach(d.status.books) { b in
-                        Button { d.shown = b.bid; d.clearChoice() } label: { BookRow(book: b) }
+                        Button { d.shown = b.bid } label: { BookRow(book: b) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("book.row")
                     }
@@ -73,8 +73,9 @@ private struct BookShelf: View {
             }
             .refreshable { d.refresh() }
         }
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: false) { r in
-            if case .success(let urls) = r, let u = urls.first { d.add(u) }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
+            // 507：一次可以选几本，一本一行各走各的（倒着加，书架上排的顺序就是他选的顺序）
+            if case .success(let urls) = r { for u in urls.reversed() { d.add(u) } }
         }
     }
 }
@@ -183,7 +184,7 @@ private struct BookChapters: View {
         let sum = d.chosenSum(book)
         VStack(spacing: 0) {
             SmartBar(centerInset: 104) {
-                Button { d.shown = nil; d.clearChoice() } label: { Image(systemName: "chevron.left") }
+                Button { d.shown = nil } label: { Image(systemName: "chevron.left") }
                     .buttonStyle(SmartButtonStyle())
                     .accessibilityLabel(t.t("bots.back"))
                     .accessibilityIdentifier("book.back")

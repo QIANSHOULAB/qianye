@@ -21,12 +21,15 @@ final class BookDesk {
     private(set) var uploads: [BookUpload] = []
     /// 正看着哪一本的章节表
     var shown: String?
-    /// 章节表里勾的章
-    var chosen: Set<Int> = []
+    /// 507：勾的章、段、要重做的段按书各存一份（bid → BookPicks，存在手机上），进出别的书不清
+    private(set) var picks: [String: BookPicks] = [:]
+    private var shownPicks: BookPicks { picks[shown ?? ""] ?? BookPicks() }
+    /// 章节表里勾的章（正看着的这一本）
+    var chosen: Set<Int> { shownPicks.chosen }
     /// 444：章里挑了做哪几段（章号 → 段号）；没挑某几段的章不在里面
-    var chosenParts: [Int: Set<Int>] = [:]
+    var chosenParts: [Int: Set<Int>] { shownPicks.parts }
     /// 476：摘了 ✓ 的做好的段（章号 → 段号）：走底下「开写」，只重做这几段
-    var redoParts: [Int: Set<Int>] = [:]
+    var redoParts: [Int: Set<Int>] { shownPicks.redo }
     var refreshing = false
     var lastAsk: Date?
     /// 437：他上次点的模型家族（存在手机上，选了就一直用，直到他再换）；名单里没有了就回大管家说的默认
@@ -80,9 +83,10 @@ final class BookDesk {
     /// 电脑不在线时信箱会把信转给掌机（20 秒后）。两台各记各的书，回信带 host；手机把各台说的并在一起摆，哪台说了算哪台那几本
     @ObservationIgnored private var byHost: [String: [BookInfo]] = [:]
 
-    private let statusKey = "book427.status", uploadsKey = "book427.uploads", hostsKey = "book427.hosts"
+    private let statusKey = "book427.status", uploadsKey = "book427.uploads", hostsKey = "book427.hosts", picksKey = "book507.picks"
 
     private init() {
+        if let d = UserDefaults.standard.data(forKey: picksKey), let p = try? JSONDecoder().decode([String: BookPicks].self, from: d) { picks = p }
         if let d = UserDefaults.standard.data(forKey: statusKey), let s = try? JSONDecoder().decode(BookStatus.self, from: d) { status = s }
         if let d = UserDefaults.standard.data(forKey: uploadsKey), let u = try? JSONDecoder().decode([BookUpload].self, from: d) { uploads = u }
         if let d = UserDefaults.standard.data(forKey: hostsKey), let h = try? JSONDecoder().decode([String: [BookInfo]].self, from: d) { byHost = h }
@@ -242,44 +246,22 @@ final class BookDesk {
     }
 
     // ---------------------------------------------------------------- 挑章
-    func toggle(_ n: Int) {
-        if chosen.contains(n) { chosen.remove(n); chosenParts[n] = nil } else { chosen.insert(n) }
+    /// 改一本书的勾，改完就存；清空了的那本不占地方
+    private func editPicks(_ bid: String?, _ f: (inout BookPicks) -> Void) {
+        guard let bid else { return }
+        var p = picks[bid] ?? BookPicks()
+        f(&p)
+        picks[bid] = p.isEmpty ? nil : p
+        if let d = try? JSONEncoder().encode(picks) { UserDefaults.standard.set(d, forKey: picksKey) }
     }
 
-    /// 444：点一章里的某一段：这一章跟着勾上。476：做好的段另记一份（摘 ✓ = 要重做），不勾章、不寄信
-    func togglePart(_ ch: BookChapter, _ k: Int) {
-        guard k >= 1, k <= ch.parts else { return }
-        if partDone(ch, k) {
-            var set = redoParts[ch.n] ?? []
-            if set.contains(k) { set.remove(k) } else { set.insert(k) }
-            redoParts[ch.n] = set.isEmpty ? nil : set
-            return
-        }
-        var set = chosenParts[ch.n] ?? []
-        if set.contains(k) { set.remove(k) } else { set.insert(k) }
-        chosenParts[ch.n] = set.isEmpty ? nil : set
-        if !set.isEmpty { chosen.insert(ch.n) }
-    }
+    func toggle(_ n: Int) { editPicks(shown) { $0.toggle(n) } }
 
-    func clearChoice() {
-        chosen = []
-        chosenParts = [:]
-        redoParts = [:]
-    }
-
-    private func partDone(_ ch: BookChapter, _ k: Int) -> Bool {
-        ch.partStates.indices.contains(k - 1) ? ch.partStates[k - 1] == "done" : k <= ch.sent
-    }
+    /// 444：点一章里的某一段。476：做好的段摘 ✓ = 要重做，不勾章、不寄信
+    func togglePart(_ ch: BookChapter, _ k: Int) { editPicks(shown) { $0.togglePart(ch, k) } }
 
     /// 476：这本书里摘了 ✓、现在还是「做好了」的段（章号 → 段号）
-    func redoPicks(_ book: BookInfo) -> [Int: Set<Int>] {
-        var out: [Int: Set<Int>] = [:]
-        for ch in book.chapters {
-            let set = (redoParts[ch.n] ?? []).filter { partDone(ch, $0) }
-            if !set.isEmpty { out[ch.n] = set }
-        }
-        return out
-    }
+    func redoPicks(_ book: BookInfo) -> [Int: Set<Int>] { picks[book.bid]?.redoPicks(book.chapters) ?? [:] }
 
     func chosenSum(_ book: BookInfo) -> BookCost.Sum {
         chosenSum(book, model: model, review: review)
@@ -292,9 +274,10 @@ final class BookDesk {
 
     /// 441：挑毛病那一排每一格底下写的：写稿的按现在选的、挑毛病的换成这个。443：两头各按现在选的档位算
     func chosenSum(_ book: BookInfo, model: String, review: String) -> BookCost.Sum {
-        let sum = BookCost.sum(book.chapters.filter { chosen.contains($0.n) }, model: model, review: review, prices: status.models,
-                               effort: effort, reviewEffort: reviewEffort, partPicks: chosenParts)
-        return BookCost.adding(redo: redoPicks(book), to: sum, chapters: book.chapters, chosen: chosen, model: model, review: review,
+        let mine = picks[book.bid] ?? BookPicks()
+        let sum = BookCost.sum(book.chapters.filter { mine.chosen.contains($0.n) }, model: model, review: review, prices: status.models,
+                               effort: effort, reviewEffort: reviewEffort, partPicks: mine.parts)
+        return BookCost.adding(redo: redoPicks(book), to: sum, chapters: book.chapters, chosen: mine.chosen, model: model, review: review,
                                prices: status.models, effort: effort, reviewEffort: reviewEffort)
     }
 
@@ -304,11 +287,7 @@ final class BookDesk {
     }
 
     /// 全选还没写完的
-    func selectAll(_ book: BookInfo) {
-        let todo = book.chapters.filter { $0.pickable }.map(\.n)
-        chosen = chosen.count == todo.count ? [] : Set(todo)
-        chosenParts = [:]
-    }
+    func selectAll(_ book: BookInfo) { editPicks(book.bid) { $0.selectAll(book) } }
 
     /// 476：「开写」：挑上的没做的段寄 pick，摘了 ✓ 的段一段一封 redo。
     /// pick 要先到：大管家收 pick 会把这一章「只做哪几段」整个换掉，后到的 redo 才往里添，反过来重做那段就丢了
@@ -317,18 +296,17 @@ final class BookDesk {
         let new = pickLetter(book)
         var letters = new.map { [$0] } ?? []
         for (n, set) in redos.sorted(by: { $0.key < $1.key }) { letters += redoLetters(book, chapter: n, parts: set.sorted()) }
-        redoParts = [:]
+        editPicks(book.bid) { $0 = BookPicks() }          // 507：只清这一本的
         guard !letters.isEmpty else { return }
         post(letters)
         say(t(new == nil ? "book.redo.said" : "book.picked"))
     }
 
     private func pickLetter(_ book: BookInfo) -> BookAsk? {
-        let list = chosen.sorted()
+        let mine = self.picks[book.bid] ?? BookPicks()
+        let list = mine.chosen.sorted()
         guard !list.isEmpty else { return nil }
-        let picks = chosenParts.filter { list.contains($0.key) }
-        chosen = []
-        chosenParts = [:]
+        let picks = mine.parts.filter { list.contains($0.key) }
         let m = model, rv = review, ef = effort, ref = reviewEffort
         // 先在手机上画出「排上了」，回信再校正（441：每一段开工用他当时选的模型，所以这回选的马上算数）
         editBook(book.bid) { b in
@@ -405,6 +383,7 @@ final class BookDesk {
         status.books.removeAll { $0.bid == book.bid }
         for k in byHost.keys { byHost[k]?.removeAll { $0.bid == book.bid } }
         shown = nil
+        editPicks(book.bid) { $0 = BookPicks() }
         if let u = uploads.first(where: { $0.bid == book.bid }) { discard(u.id) }
         persistStatus()
         post(BookAsk(op: "drop", bid: book.bid))
@@ -464,7 +443,7 @@ final class BookDesk {
             retry(up.id)
             return
         }
-        if let st = b.status { merge(st, host: r.host) }
+        if let st = b.status { merge(st, host: r.host, op: b.op) }
         if b.op == "pick", !r.ok, b.why == "model" { say(t("book.model.gone")) }
         if b.op == "pick", r.ok, !(b.kept ?? []).isEmpty { say(t("book.kept")) }
         if b.op == "open", let mine {
@@ -477,7 +456,7 @@ final class BookDesk {
                 edit(mine.id) { $0.locked = true; $0.error = self.t("book.locked") }
             }
         }
-        purge()
+        if b.status != nil && BookShelf507.isWhole(b.op) { purge() }          // 507：只有整架书的回信才能拿来清手机上的原文件
     }
 
     // ---------------------------------------------------------------- 放在手机上的
@@ -515,9 +494,10 @@ final class BookDesk {
         if let d = try? JSONEncoder().encode(byHost) { UserDefaults.standard.set(d, forKey: hostsKey) }
     }
 
-    /// 一台大管家说了它那几本书：换掉它上一回说的，别的台说的留着；摆出来是各台的并起来（同一本两台都有，排前面的台说了算）
-    private func merge(_ st: BookStatus, host: String?) {
-        byHost[host ?? ""] = st.books
+    /// 一台大管家说了它那几本书：换掉它上一回说的（507：开书的回信只更新它带的那几本），别的台说的留着；
+    /// 摆出来是各台的并起来（同一本两台都有，排前面的台说了算）
+    private func merge(_ st: BookStatus, host: String?, op: String) {
+        byHost[host ?? ""] = BookShelf507.books(after: st.books, had: byHost[host ?? ""] ?? [], op: op)
         var out: [BookInfo] = []
         var seen = Set<String>()
         for key in byHost.keys.sorted() {
@@ -527,8 +507,8 @@ final class BookDesk {
         // 443：档位名单和默认也一并留着
         status = BookStatus(books: out, at: st.at, models: st.models, defaultModel: st.defaultModel, defaultReview: st.defaultReview,
                             efforts: st.efforts, defaultEffort: st.defaultEffort, defaultReviewEffort: st.defaultReviewEffort)
-        // 476：已经不是「做好了」的段，从摘掉的里拿出来
-        if let book = status.books.first(where: { $0.bid == shown }) { redoParts = redoPicks(book) }
+        // 476/507：做好了的章从勾里拿掉，已经不是「做好了」的段从摘掉的里拿出来
+        for book in status.books where picks[book.bid] != nil { editPicks(book.bid) { $0.settle(book) } }
         persistStatus()
     }
 
@@ -541,7 +521,8 @@ final class BookDesk {
         byHost = ["demo": status.books]
         uploads = screen == "book-upload" ? [BookDemo.upload] : []
         if screen == "book-chapters" || screen == "book-progress" { shown = status.books.first?.bid }
-        if screen == "book-chapters" { chosen = [5, 6] }
+        picks = [:]
+        if screen == "book-chapters" { editPicks(shown) { $0.chosen = [5, 6] } }
         persistStatus()
     }
 }

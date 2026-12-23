@@ -1,3 +1,4 @@
+0.7.105：书架不再喜新厌旧了。传第二本，第一本纹丝不动，几本一起开工、轮流出稿；一次能挑好几本；每本勾的章各记各的。书只有你亲手点「扔」才走人。 Books no longer elbow each other off the shelf: pick several at once, they take turns, and each keeps its own ticks.
 0.7.104：工具箱多了一格「斗蛐蛐」：几本书的想法拿虚拟筹码跟预测市场对押，谁准一眼看见；点开一道题，看桌上坐着谁、嘴上说什么、真图什么。底下说一句你认为对的，它写成你的卡，跟着上场。 Cricket Pit: a few books bet play chips against the prediction market and you see who’s right. Open a question for who’s at the table, what they say, and what they want. Say what you believe and it joins the fight.
 0.7.103：合伙人说的话底下能点赞了：点一下就存进它的案例本，它干活前先翻；再点一下撤回。 Like any line a partner says: it goes into their casebook and they read it before working. Tap again to take it back.
 0.7.102：「简写资料」的状态不写字了，一段一个小点：浅绿做好了，蓝点一明一暗是在做，蓝圈排着，灰圈没做，紫方块卡住了；点一下小点才出字。 Books: each part is now a small dot (mint done, pulsing blue working, blue ring queued, grey ring untouched, purple square stuck). Tap the dots for words.
