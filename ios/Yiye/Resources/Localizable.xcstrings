@@ -6886,40 +6886,6 @@
         }
       }
     },
-    "pool.book.put": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drop it in %@ on your PC. EPUB works best."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "往电脑上 %@ 一丢就行，EPUB 最省事。"
-          }
-        }
-      }
-    },
-    "pool.book.putSomewhere": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drop it in the books folder on your PC. EPUB works best."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "丢进电脑上放书的文件夹就行，EPUB 最省事。"
-          }
-        }
-      }
-    },
     "pool.counts": {
       "extractionState": "manual",
       "localizations": {
@@ -7341,6 +7307,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "这一问没答成"
+          }
+        }
+      }
+    },
+    "pool.put": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add books"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "传书"
+          }
+        }
+      }
+    },
+    "pool.put.here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send from phone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从手机传这本"
+          }
+        }
+      }
+    },
+    "pool.put.lost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The phone’s copy is gone. Pick it again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手机上这份没了，再选一次"
+          }
+        }
+      }
+    },
+    "pool.put.tooBig": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too big. 200 MB per book, tops."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太大了，一本最多 200 MB"
+          }
+        }
+      }
+    },
+    "pool.put.trashed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload dropped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不传了"
           }
         }
       }

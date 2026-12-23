@@ -409,8 +409,6 @@ pool.book.mapped	On the PC · mapped, %lld chapters
 pool.book.mapping	On the PC · mapping
 pool.book.none	Not added
 pool.book.ok	On the PC
-pool.book.put	Drop it in %@ on your PC. EPUB works best.
-pool.book.putSomewhere	Drop it in the books folder on your PC. EPUB works best.
 pool.counts	%1$lld books · %2$lld on the PC · %3$lld tools
 pool.fights	Tool fights
 pool.grade.loose	Loose · 50
@@ -436,6 +434,11 @@ pool.miss	Wanted %@ — not on the PC
 pool.more	More
 pool.notice.done	Done reading.
 pool.notice.failed	That one didn’t make it
+pool.put	Add books
+pool.put.here	Send from phone
+pool.put.lost	The phone’s copy is gone. Pick it again.
+pool.put.tooBig	Too big. 200 MB per book, tops.
+pool.put.trashed	Upload dropped
 pool.rate	Rate
 pool.retry	Ask again
 pool.save	Save to 思想排泄物

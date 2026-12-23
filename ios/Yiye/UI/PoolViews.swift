@@ -6,6 +6,7 @@ import YiyeKit
 // 摆法是「地层」：一类一层，越往下越深；每层一排书脊（原文在 = 实心，还没放 = 虚线，读不了 = 暗的带叹号；顶上小点 = 章节地图画好了），
 // 下面是这一层的思考工具（点开看四样），最底下一层是「工具互殴」。整页固定暗色冷调，不跟整体配色走。
 // 状态在 Store/PoolDesk.swift，规则在 YiyeKit Pool463.swift。删一串用 DeletableList 的右划（所以书架那页是 List）。
+// 513 传书的入口、进度在 UI/PoolPutViews.swift。
 // 467 的小字、星、「记下了」、统计、右上角「…」在 UI/PoolTaste.swift，这里只接线。
 
 /// 这一页的几处开关
@@ -91,6 +92,7 @@ private struct PoolHome: View {
         let cat = d.cat, book = d.book
         let paired = d.paired, deskOn = d.deskOn
         let ask = d.shelfAsk
+        let puts = PoolPutDesk.shared.shown                                     // 513：传着的、排着的、刚传完的
         let more: String? = threads.count > PoolLook.recent ? (all ? t.t("pool.less") : t.f("pool.all", threads.count)) : nil
         VStack(spacing: 0) {
             PoolTopBar(title: nil) { d.open = false }
@@ -98,6 +100,15 @@ private struct PoolHome: View {
             List {
                 PoolHeader(shelf: shelf, ask: ask, paired: paired, deskOn: deskOn)
                     .plainRow(top: 4, bottom: 18)
+                if !puts.isEmpty {
+                    ForEach(puts) { p in
+                        PoolPutRow(item: p, paired: paired)
+                            .deletableRow(nil, insets: EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 16), title: t.t("trash.swipe"),
+                                          trash: { PoolPutDesk.shared.trash(p.id) })
+                            .accessibilityIdentifier("pool.put.row")
+                    }
+                    Color.clear.frame(height: 14).plainRow(top: 0, bottom: 0)
+                }
                 if !threads.isEmpty {
                     PoolSectionLabel(text: t.t("pool.asked"), trailing: more) {
                         withAnimation(.easeOut(duration: 0.2)) { all.toggle() }
@@ -115,7 +126,7 @@ private struct PoolHome: View {
                     PoolSectionLabel(text: t.t("pool.strata"), trailing: nil, tap: nil).plainRow(top: 0, bottom: 8)
                     ForEach(Array(shelf.cats.enumerated()), id: \.element.id) { i, c in
                         PoolLayer(cat: c, index: i, count: shelf.cats.count, shelf: shelf, standing: cat == c.id, book: book,
-                                  folder: shelf.folder, tool: { tool = PoolToolPick(id: $0) })
+                                  puts: puts, tool: { tool = PoolToolPick(id: $0) })
                             .plainRow(top: 0, bottom: 0)
                     }
                     if !shelf.fights.isEmpty {
@@ -134,6 +145,7 @@ private struct PoolHome: View {
             PoolAskBar(shelf: shelf, cat: cat, book: book, placeholder: t.t("pool.ask.new"), typing: $typing)
         }
         .background(PoolInk.bg.ignoresSafeArea())
+        .modifier(PoolPutPicker())
         .sheet(item: $tool) { p in
             if let shelf { PoolToolSheet(shelf: shelf, toolID: p.id) }
         }
@@ -208,10 +220,14 @@ private struct PoolHeader: View {
     var body: some View {
         let t = app.lang
         VStack(alignment: .leading, spacing: 6) {
-            Text(t.t("pool.title"))
-                .font(.system(size: 34, weight: .bold))
-                .foregroundStyle(PoolInk.text)
-                .accessibilityIdentifier("pool.heading")
+            HStack(alignment: .center) {
+                Text(t.t("pool.title"))
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(PoolInk.text)
+                    .accessibilityIdentifier("pool.heading")
+                Spacer(minLength: 8)
+                PoolPutButton(book: nil)
+            }
             Text(t.t("pool.subtitle"))
                 .font(.system(size: 15))
                 .foregroundStyle(PoolInk.text2)
@@ -316,7 +332,8 @@ private struct PoolLayer: View {
     let shelf: PoolShelf
     let standing: Bool
     let book: String?
-    let folder: String
+    /// 513：在传的那几本
+    let puts: [PoolPutItem]
     let tool: (String) -> Void
     @Environment(AppModel.self) private var app
 
@@ -355,7 +372,7 @@ private struct PoolLayer: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .bottom, spacing: 6) {
                         ForEach(Array(cat.books.enumerated()), id: \.element.id) { k, b in
-                            PoolSpine(book: b, hue: hue, seed: k, picked: b.id == book)
+                            PoolSpine(book: b, hue: hue, seed: k, picked: b.id == book, rise: puts.last { $0.book == b.id && !$0.landed && $0.phase != .bad }?.progress)
                                 .onTapGesture { PoolDesk.shared.stand(book: b.id == book ? nil : b.id) }
                         }
                     }
@@ -366,9 +383,12 @@ private struct PoolLayer: View {
                 Rectangle().fill(hue.opacity(0.25)).frame(height: 1).padding(.horizontal, 20).padding(.top, -12)   // 书脊踩着的那块板
             }
             if let picked {
-                PoolBookLine(book: picked, folder: folder, hue: hue)
+                PoolBookLine(book: picked, hue: hue)
                     .padding(.horizontal, 20)
                     .transition(.opacity)
+                if picked.shelf != .ok, !puts.contains(where: { $0.book == picked.id && $0.phase != .bad }) {
+                    PoolPutButton(book: picked.id).padding(.horizontal, 20)
+                }
             }
             if !cat.tools.isEmpty {
                 PoolFlow(spacing: 8) {
@@ -401,6 +421,8 @@ private struct PoolSpine: View {
     let hue: Color
     let seed: Int
     let picked: Bool
+    /// 513：正从手机传这一本，传到哪了：书脊从底下往上填
+    var rise: Double?
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -408,6 +430,14 @@ private struct PoolSpine: View {
         let w: CGFloat = 34
         ZStack {
             shape
+            if let rise {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Rectangle().fill(hue.opacity(0.45)).frame(height: h * max(0.06, rise))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .animation(.easeOut(duration: 0.4), value: rise)
+            }
             VStack(spacing: 0) {
                 mapDot.frame(height: 14)
                 spineTitle(h - 30)
@@ -484,10 +514,9 @@ private struct PoolSpine: View {
     }
 }
 
-/// 点了一本书：书名、原文在不在、地图画了没；还没放的说一句往哪放
+/// 点了一本书：书名、原文在不在、地图画了没（还没放的，下面一个「从手机传这本」）
 private struct PoolBookLine: View {
     let book: PoolBook
-    let folder: String
     let hue: Color
     @Environment(AppModel.self) private var app
 
@@ -502,13 +531,7 @@ private struct PoolBookLine: View {
                     .font(.system(size: 13))
                     .foregroundStyle(book.shelf == .ok ? hue : PoolInk.text2)
             }
-            if book.shelf == .none {
-                Text(folder.isEmpty ? t.t("pool.book.putSomewhere") : t.f("pool.book.put", folder))
-                    .font(.system(size: 13))
-                    .foregroundStyle(PoolInk.text2)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if book.shelf == .bad, !book.why.isEmpty {
+            if book.shelf == .bad, !book.why.isEmpty {
                 Text(verbatim: book.why)
                     .font(.system(size: 13))
                     .foregroundStyle(PoolInk.text2)

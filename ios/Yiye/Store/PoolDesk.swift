@@ -7,6 +7,7 @@ import YiyeKit
 
 /// 463 认知化粪池的总管：书架存在手机上（没网照样看）、问出去的一串串、寄信补寄、收回执和回答、存进思想排泄物、Bark 点进来翻到那一串。
 /// 规则（信怎么写、一问怎么走、底下那行小字说什么）在 YiyeKit Pool463.swift，有单测；界面在 UI/PoolViews.swift。接口 v3.43。
+/// 513 传书在 Store/PoolPutDesk.swift（这里只接线：启动、补寄、回信、关页）。
 /// 467 的小字、改类别、星在 Store/PoolTasteDesk.swift（这里只接线：回执、补寄、书架带的统计）。
 @MainActor @Observable
 final class PoolDesk {
@@ -63,6 +64,7 @@ final class PoolDesk {
         if let d = try? Data(contentsOf: dir.appendingPathComponent("shelf.json")), let s = try? JSONDecoder().decode(PoolShelf.self, from: d) {
             shelf = s
         }
+        PoolPutDesk.shared.start()                          // 513
     }
 
     func saveLog() {
@@ -88,6 +90,7 @@ final class PoolDesk {
 
     func closed() {
         path = []
+        PoolPutDesk.shared.closed()                         // 513：传完的那几行收掉
     }
 
     /// 进这一页问一次书架；电脑不在线不问，用存着的
@@ -106,8 +109,15 @@ final class PoolDesk {
         }
     }
 
+    /// 513：刚有一本落进电脑，马上再问一次书架
+    func shelfChanged() {
+        shelfAsk = .idle
+        askShelf()
+    }
+
     /// 信箱说电脑刚上线：攒着的寄出去；页面开着、书架这回还没问到，再问一次
     func deskOnline() {
+        PoolPutDesk.shared.deskOnline()
         flush()
         if open && shelfAsk != .fresh { askShelf() }
     }
@@ -138,6 +148,7 @@ final class PoolDesk {
     func flush() {
         guard loaded, !demo, let service else { return }
         flushTaste()                                        // 467：改类别、星
+        PoolPutDesk.shared.flush()                          // 513：传书的下一片
         let due = log.due(now: Date(), deskOn: deskOn).filter { !sending.contains($0.rid) }
         guard !due.isEmpty else { return }
         let picked = Set(service.autoPick(due.map { "pool|\($0.rid)" }, inflight: sending.count))   // 寄不出去就退避
@@ -169,6 +180,10 @@ final class PoolDesk {
     func answer(_ r: ButlerResult) {
         let key = reqs[r.id] ?? reqs[r.re ?? ""]
         let deskOnly = r.why == "desk-only"
+        if r.pool?.op == "put" || key?.hasPrefix(PoolPut.key) == true {      // 513：传书的回执
+            PoolPutDesk.shared.answer(r.pool, ok: r.ok, key: key, deskOnly: deskOnly)
+            return
+        }
         if let p = r.pool {
             switch p.op {
             case "shelf":
@@ -327,6 +342,7 @@ final class PoolDesk {
         if screen == "pool-push" { path = ["t1"]; log = PoolDemo.pushed(log, zh: zh) }
         if screen == "pool-unsure" { path = ["t1"]; log = PoolDemo.unsure(log) }
         if screen == "pool-thread" || screen == "pool-push" || screen == "pool" { stats = PoolStats(judged: 32, fixed: 3, pushed: 2, pushedKept: 1) }
+        if screen.hasPrefix("pool-put") { PoolPutDesk.shared.demoSeed(screen, zh: zh); log = PoolLog(); book = "anatomy"; cat = "power" }
         open = true
     }
 }

@@ -141,6 +141,8 @@ public struct MailEnvelope: Equatable, Sendable {
     public var config: FbConfigLetter?
     /// 463：认知化粪池的请求（字段跟 ButlerRequest 撞名，单独一种，见 Pool463.swift）
     public var pool: PoolAsk?
+    /// 513：认知化粪池传书（PoolPut513.swift）
+    public var poolPut: PoolPutAsk?
     /// 503：斗蛐蛐的请求、办完那封（跟别的信撞名，单独两种，见 Ququ503.swift）
     public var ququ: QuquAsk?
     public var ququLetter: QuquLetter?
@@ -160,6 +162,13 @@ public struct MailEnvelope: Equatable, Sendable {
     public static func pool(_ p: PoolAsk) -> MailEnvelope {
         var e = MailEnvelope(kind: .request, id: p.id, at: p.at)
         e.pool = p
+        return e
+    }
+
+    /// 513：传书的一片、PDF 的字、撤回
+    public static func poolPut(_ p: PoolPutAsk, files: [String: Data] = [:]) -> MailEnvelope {
+        var e = MailEnvelope(kind: .request, id: p.id, at: p.at, files: files)
+        e.poolPut = p
         return e
     }
 
@@ -209,6 +218,7 @@ public struct MailEnvelope: Equatable, Sendable {
         switch kind {
         case .request:
             if let p = pool { return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: p, files: f)) }
+            if let p = poolPut { return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: p, files: f)) }     // 513
             if let q = ququ { return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: q, files: f)) }     // 503
             guard let r = request else { throw MailError.badLetter("request 没有 data") }
             return try e.encode(Wire(v: v, kind: kind, id: id, at: at, data: r, files: f))
@@ -245,6 +255,10 @@ public struct MailEnvelope: Equatable, Sendable {
             case .request:
                 if let w = try? d.decode(Wire<QuquAsk>.self, from: data), w.data.ask == Ququ.ask {      // 503
                     env.ququ = w.data; env.files = w.files ?? [:]
+                    return env
+                }
+                if let w = try? d.decode(Wire<PoolPutAsk>.self, from: data), w.data.ask == Pool.ask, w.data.op == "put" {      // 513
+                    env.poolPut = w.data; env.files = w.files ?? [:]
                     return env
                 }
                 if let w = try? d.decode(Wire<PoolAsk>.self, from: data), w.data.ask == Pool.ask {      // 463

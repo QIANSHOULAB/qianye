@@ -19,6 +19,12 @@ enum BookPDF {
     /// 读一本。progress 报第几页、共几页；返回要寄的 JSON
     @MainActor
     static func read(_ url: URL, progress: (Int, Int) -> Void) async throws -> Data {
+        try await book(url, ocr: true, progress: progress).json
+    }
+
+    /// 读一本，连每页的字一起给。ocr = false：没有字的页就空着，不认（513 认知化粪池传书）
+    @MainActor
+    static func book(_ url: URL, ocr: Bool, progress: (Int, Int) -> Void = { _, _ in }) async throws -> (json: Data, pages: [String]) {
         guard let doc = PDFDocument(url: url) else { throw Fail(words: "这个 PDF 打不开") }
         if doc.isLocked { throw Fail(words: BookLockedWords.text, locked: true) }
         let n = doc.pageCount
@@ -29,7 +35,7 @@ enum BookPDF {
             progress(i, n)
             let page = doc.page(at: i)
             var text = page?.string ?? ""
-            if text.trimmingCharacters(in: .whitespacesAndNewlines).count < scanBelow, let page, let img = image(page) {
+            if ocr, text.trimmingCharacters(in: .whitespacesAndNewlines).count < scanBelow, let page, let img = image(page) {
                 if let r = try? await VisionOCR.recognize(img) {
                     let got = r.transcript
                     if got.count > text.count { text = got; scanned += 1 }
@@ -46,7 +52,7 @@ enum BookPDF {
         var outline: [[String: Any]] = []
         if let root = doc.outlineRoot { walk(root, doc: doc, level: 1, into: &outline) }
         out["outline"] = outline
-        return try JSONSerialization.data(withJSONObject: out)
+        return (try JSONSerialization.data(withJSONObject: out), pages)
     }
 
     /// 书签：一层一层往下数，标题 + 第几页（从 0 数）+ 第几层

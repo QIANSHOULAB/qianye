@@ -409,8 +409,6 @@ pool.book.mapped	原文在 · 地图画好了，%lld 章
 pool.book.mapping	原文在 · 地图画着
 pool.book.none	还没放
 pool.book.ok	原文在
-pool.book.put	往电脑上 %@ 一丢就行，EPUB 最省事。
-pool.book.putSomewhere	丢进电脑上放书的文件夹就行，EPUB 最省事。
 pool.counts	%1$lld 本书 · 原文到位 %2$lld 本 · %3$lld 把工具
 pool.fights	工具互殴
 pool.grade.loose	松 · 50
@@ -436,6 +434,11 @@ pool.miss	想翻 %@，电脑上没有原文
 pool.more	更多
 pool.notice.done	翻完了
 pool.notice.failed	这一问没答成
+pool.put	传书
+pool.put.here	从手机传这本
+pool.put.lost	手机上这份没了，再选一次
+pool.put.tooBig	太大了，一本最多 200 MB
+pool.put.trashed	不传了
 pool.rate	打分
 pool.retry	再问一次
 pool.save	存进思想排泄物

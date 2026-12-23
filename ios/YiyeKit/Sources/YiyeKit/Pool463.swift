@@ -286,6 +286,10 @@ public struct PoolReply: Codable, Equatable, Sendable {
     public var ahead: Int?
     /// 467：do = shelf 带这个月的归类统计
     public var stats: PoolStats?
+    /// 513：do = put 的回执（第几片、是不是 PDF 字那封、不收的原因）
+    public var part: Int?
+    public var text: Bool?
+    public var why: String?
 
     public init(op: String, rev: String? = nil, same: Bool? = nil, folder: String? = nil, cats: [PoolCat]? = nil, fights: [PoolFight]? = nil,
                 rid: String? = nil, thread: String? = nil, state: String? = nil, ahead: Int? = nil) {
@@ -294,7 +298,7 @@ public struct PoolReply: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case rev, same, folder, cats, fights, rid, thread, state, ahead, stats
+        case rev, same, folder, cats, fights, rid, thread, state, ahead, stats, part, text, why
         case op = "do"
     }
 
@@ -311,6 +315,9 @@ public struct PoolReply: Codable, Equatable, Sendable {
         state = (try? c.decodeIfPresent(String.self, forKey: .state)) ?? nil
         ahead = (try? c.decodeIfPresent(Int.self, forKey: .ahead)) ?? nil
         stats = (try? c.decodeIfPresent(PoolStats.self, forKey: .stats)) ?? nil
+        part = (try? c.decodeIfPresent(Int.self, forKey: .part)) ?? nil
+        text = (try? c.decodeIfPresent(Bool.self, forKey: .text)) ?? nil
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? nil
     }
 
     /// 整份新书架（same = true、没给 cats 的：nil，手机接着用存着的）

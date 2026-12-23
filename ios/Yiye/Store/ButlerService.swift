@@ -827,6 +827,17 @@ final class ButlerService {
         }
     }
 
+    /// 513：认知化粪池传书的一封（一片、PDF 的字、撤回）。只走信箱
+    func sendPut(_ p: PoolPutAsk, files: [String: Data] = [:]) async -> LookSent {
+        if mail == nil { connectMail() }
+        guard let mail, app?.demo == nil else { return .noPair }
+        do {
+            return .sent(try await mail.send(.poolPut(p, files: files), timeout: files.isEmpty ? 20 : 90).pc)
+        } catch {
+            return .failed((error as? MailError)?.errorDescription ?? error.localizedDescription)
+        }
+    }
+
     /// 503：斗蛐蛐的一封（牌面、说一句、划卡、回执）。只走信箱
     func sendQuqu(_ e: MailEnvelope) async -> LookSent {
         if mail == nil { connectMail() }
