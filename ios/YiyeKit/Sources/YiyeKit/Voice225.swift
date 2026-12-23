@@ -48,6 +48,8 @@ public struct ListenVoice: Codable, Equatable, Sendable {
     }
 
     public var usable: Bool { !engine.isEmpty && !name.isEmpty }
+    /// 510：电脑上的本机嗓子配的（Gemini 没次数了顶上的那个）
+    public var isLocal: Bool { engine.lowercased() == "kokoro" }
     /// 同一个嗓子：大小写不算（大管家那头也这么认）
     public var key: String { VoiceRatings.key(engine, name) }
     public var shown: String { label.isEmpty ? name : label }

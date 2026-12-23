@@ -29,6 +29,8 @@ struct BookScreen: View {
 private struct BookShelf: View {
     @Environment(AppModel.self) private var app
     @State private var picking = false
+    /// 510：点了顶上那行 API 花费
+    @State private var moneyTold = false
 
     private var t: Lang { app.lang }
 
@@ -46,6 +48,7 @@ private struct BookShelf: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    if let m = d.status.api, m.isThisMonth(now: Date()) { money(m) }
                     Button { picking = true } label: { Text(t.t("book.choose")).frame(maxWidth: .infinity) }
                         .buttonStyle(SmartButtonStyle(prominent: true, minWidth: 160))
                         .accessibilityIdentifier("book.choose")
@@ -77,6 +80,33 @@ private struct BookShelf: View {
             // 507：一次可以选几本，一本一行各走各的（倒着加，书架上排的顺序就是他选的顺序）
             if case .success(let urls) = r { for u in urls.reversed() { d.add(u) } }
         }
+    }
+}
+
+extension BookShelf {
+    /// 510：这个月 API 约花了多少：一行小灰字，过八成换成亮一点的冷色（不用红）；点一下出准数去哪看
+    fileprivate func money(_ m: BookMoney) -> some View {
+        VStack(spacing: 4) {
+            Button { withAnimation(.easeOut(duration: 0.15)) { moneyTold.toggle() } } label: {
+                Text(t.f("book.money", m.usedText, m.capText))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color(m.near ? Ink.cool : Ink.text3))
+                    .frame(maxWidth: .infinity, minHeight: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("book.money")
+            if moneyTold {
+                Text(t.t("book.money.tip")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
+                    .accessibilityIdentifier("book.money.tip")
+                if let url = URL(string: BookMoney.console) {
+                    Link(BookMoney.console, destination: url)
+                        .font(.system(size: 12)).foregroundStyle(Color(Ink.cool))
+                        .accessibilityIdentifier("book.money.link")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -213,8 +243,10 @@ private struct BookChapters: View {
                         }
                         .padding(.bottom, 2)
                     }
-                    ForEach(book.chapters) { ch in
+                    let groups = BookRenumber.groupStarts(book.chapters.map(\.group))
+                    ForEach(Array(book.chapters.enumerated()), id: \.element.id) { i, ch in
                         VStack(alignment: .leading, spacing: 4) {
+                            if groups[i] { PartHeader(text: ch.group).padding(.top, i == 0 ? 0 : 8) }
                             HStack(alignment: .top, spacing: 6) {
                                 chapterRow(ch, on: d.chosen.contains(ch.n))
                                 if ch.parts > 1 {
@@ -288,7 +320,7 @@ private struct BookChapters: View {
                         .font(.system(size: 20))
                         .foregroundStyle(Color(ch.isDone ? Ink.ok : on ? Ink.accent : Ink.text3))
                         .frame(width: 22)
-                    Text(ch.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Color(Ink.text)).lineLimit(2)
+                    Text(book.cut >= 2 ? t.chapterHeading(no: ch.no, n: ch.n, title: ch.title, cut: 2) : ch.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Color(Ink.text)).lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }

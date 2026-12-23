@@ -120,6 +120,7 @@ final class AppModel {
         } else {
             CameraCanary.checkOnLaunch(settings)
             mirror.restore()
+            renumberBooks(BookDesk.shared.status.books)     // 510：上回收到新编号还没换完就被杀了的，这回补上
             showMirrorPrompt = !settings.mirrorAsked && !mirror.isOn
             purgeTrashed()
             cleanHeard()
@@ -677,7 +678,9 @@ final class AppModel {
         n.inListen = true
         if let at = d.at.flatMap({ ISOTime.date($0) }) { n.createdAt = at; n.modifiedAt = at }
         n.folder = folderNamed(d.folder ?? "英语")
-        n.book = d.book?.encoded() ?? ""
+        // 510：按老编号寄的、晚到的段（这本书已经换过编号了）：到手就照表换，别跟新编号的混着排
+        let tag = d.book.map { BookRenumber.renumbered($0, books: BookDesk.shared.status.books) ?? $0 }
+        n.book = tag?.encoded() ?? ""
         context.insert(n)
         linkSimplified(request: d.request, note: id)
         shelf.delivered(id, audio: nil, voice: nil, trans: d.trans)
@@ -692,30 +695,62 @@ final class AppModel {
         }
         try? context.save()
         mirror.saveSoon(n, attachments: attachments)
-        takeSpot(n)
+        let kept = takeSpot(n)
         settings.deliveredIDs = Array((settings.deliveredIDs + [d.id]).suffix(500))
-        show(t.f("listen.arrived", d.book.map { t.bookBar($0) } ?? (n.title.isEmpty ? t.t("note.untitled") : n.title)))
+        guard kept else { return }                          // 510：比手上那份还旧的晚到信：收下就扔，不吱声
+        show(t.f("listen.arrived", tag.map { t.bookBar($0) } ?? (n.title.isEmpty ? t.t("note.untitled") : n.title)))
+    }
+
+    /// 510：大管家把书按真正的章重切了：手机里现有的段照表换编号。一次全换完再存；换过的记着 cut 2，
+    /// 再来一封同样的 status、换到一半被杀了重来，结果都一样。录音、星、听到哪、听没听过都在那条笔记上，不动
+    func renumberBooks(_ books: [BookInfo]) {
+        guard books.contains(where: { $0.cut >= 2 && !$0.moves.isEmpty }) else { return }
+        var moved: [Note] = []
+        for n in allNotes() where !n.book.isEmpty {
+            guard let tag = BookTag.decode(n.book), let new = BookRenumber.renumbered(tag, books: books) else { continue }
+            n.book = new.encoded()
+            moved.append(n)
+        }
+        guard !moved.isEmpty else { return }
+        try? context.save()
+        // 换号之前新编号的同一段已经到了（那时不许顶）：现在顶掉旧的那份
+        for n in moved where !n.trashed { takeSpot(n) }
+        refreshQueue()
     }
 
     /// 477：同一本书同一段的旧稿换下来（进废纸篓，3 天能放回）：重写、补寄的都是新编号。
     /// 508：「上次停在这段」跟着换成新的；正在放的就是旧的那段，让它放完；正在放这本书，队当场排好
-    private func takeSpot(_ n: Note) {
-        guard let tag = BookTag.decode(n.book) else { return }
+    /// 510：同一个位置上已经有更新的稿（换号以后撞上、老编号的信晚到）：让位的是 n。返回 n 是不是留下了
+    @discardableResult
+    private func takeSpot(_ n: Note) -> Bool {
+        guard let tag = BookTag.decode(n.book) else { return true }
+        var kept = true
         if n.listenPath != nil {
-            let old = allNotes().filter { o in
+            let same = allNotes().filter { o in
                 !o.trashed && o.id != n.id && (BookTag.decode(o.book).map { ListenBooks.sameSpot($0, tag) } ?? false)
             }
-            if !old.isEmpty {
-                for o in old where n.heardAt == nil {
-                    if let b = BookTag.decode(o.book) { n.heardAt = ListenBooks.heard(new: tag, old: b, oldHeard: o.heardAt) }
-                }
-                let names = Set(old.map(\.id.uuidString))
-                settings.listenBooks = ListenBooks.moved(settings.listenBooks, from: names, to: n.id.uuidString)
-                settings.listenLast = ListenBooks.moved(settings.listenLast, from: names, to: n.id.uuidString)
-                deleteMany(old, quiet: true)
+            let newer = same.first { o in BookTag.decode(o.book).map { ListenBooks.newer($0, at: o.createdAt, than: tag, at: n.createdAt) } ?? false }
+            if let newer, newer.listenPath != nil {
+                give(spotOf: [n], to: newer)
+                kept = false
+            } else if !same.isEmpty {
+                give(spotOf: same, to: n)
             }
         }
         refreshQueue()
+        return kept
+    }
+
+    /// 让位的几份进废纸篓：听没听过（同一份稿才算）、「上次停在这段」跟着换给留下的那份
+    private func give(spotOf old: [Note], to n: Note) {
+        guard let tag = BookTag.decode(n.book) else { return }
+        for o in old where n.heardAt == nil {
+            if let b = BookTag.decode(o.book) { n.heardAt = ListenBooks.heard(new: tag, old: b, oldHeard: o.heardAt) }
+        }
+        let names = Set(old.map(\.id.uuidString))
+        settings.listenBooks = ListenBooks.moved(settings.listenBooks, from: names, to: n.id.uuidString)
+        settings.listenLast = ListenBooks.moved(settings.listenLast, from: names, to: n.id.uuidString)
+        deleteMany(old, quiet: true)
     }
 
     // ---------------------------------------------------------------- 深聊（107）

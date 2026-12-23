@@ -61,6 +61,7 @@ book.ch.stuck	卡住了，过会儿自己再试
 book.ch.wait	送了 %1$lld / 共 %2$lld 段
 book.ch.working	写了 %1$lld · 配了 %2$lld · 送了 %3$lld / 共 %4$lld 段
 book.chapter	第 %lld 章
+book.chapter.no	第 %@ 章
 book.choose	选一本书
 book.drop	不要这本了
 book.drop.ask	这本书和没写完的章都不要了？已经送进听力的留着。
@@ -78,6 +79,8 @@ book.model.cost	约 %@ 美元
 book.model.gone	这个模型现在用不了，换一个。
 book.model.part	一段约 %@ 美元
 book.model.title	谁来写（每一段开工都按这里选的）
+book.money	这个月 API 约 %1$@ / %2$@
+book.money.tip	大管家自己记的，准数看 Console
 book.next.said	接着做下一段。
 book.noPair	还没连上大管家
 book.part.done	第 %lld 段 · 做好了
@@ -100,6 +103,7 @@ book.review.title	谁来挑毛病（每段写完换它查一遍）
 book.skipped	没算进去：%@
 book.spent	这本已花约 %@ 美元
 book.spot	第 %1$lld 章 · 第 %2$lld 段
+book.spot.no	第 %1$@ 章 · 第 %2$lld 段
 book.spot.part	第 %lld 段
 book.stop	停一停
 book.sum.done	写完了，%lld 段都在听力里
@@ -325,6 +329,8 @@ listen.empty.book	还没有书。工具箱里「简写资料」丢一本进来�
 listen.empty.news	新闻还没来。大管家每天送一份。
 listen.follow	跟着放
 listen.fresh	有新稿子没听
+listen.local	本机
+listen.localVoice	本机配音
 listen.loopAll	整串循环
 listen.loopDay	循环%@
 listen.loopEvery	全部

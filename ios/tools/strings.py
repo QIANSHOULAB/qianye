@@ -797,6 +797,13 @@ S = {
  "book.spot": ("第 %1$lld 章 · 第 %2$lld 段", "Ch %1$lld · Part %2$lld"),
  "book.spot.part": ("第 %lld 段", "Part %lld"),
  "book.chapter": ("第 %lld 章", "Chapter %lld"),
+ # 510：书上自己的章号（字符串）；本机配的段；书架顶上那行 API 花费
+ "book.chapter.no": ("第 %@ 章", "Chapter %@"),
+ "book.spot.no": ("第 %1$@ 章 · 第 %2$lld 段", "Ch %1$@ · Part %2$lld"),
+ "listen.local": ("本机", "local"),
+ "listen.localVoice": ("本机配音", "Voiced on your PC"),
+ "book.money": ("这个月 API 约 %1$@ / %2$@", "API this month: about %1$@ of %2$@"),
+ "book.money.tip": ("大管家自己记的，准数看 Console", "The butler’s own tally. Exact figures are in Console."),
  "listen.shelf": ("书架", "Shelf"),
  # 388 翻译（工具箱里那一格）
  "tools.trans": ("翻译", "Translate"),

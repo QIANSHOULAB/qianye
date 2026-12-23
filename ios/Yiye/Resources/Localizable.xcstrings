@@ -970,6 +970,23 @@
         }
       }
     },
+    "book.chapter.no": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %@ 章"
+          }
+        }
+      }
+    },
     "book.choose": {
       "extractionState": "manual",
       "localizations": {
@@ -1255,6 +1272,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁来写（每一段开工都按这里选的）"
+          }
+        }
+      }
+    },
+    "book.money": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API this month: about %1$@ of %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个月 API 约 %1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "book.money.tip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The butler’s own tally. Exact figures are in Console."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大管家自己记的，准数看 Console"
           }
         }
       }
@@ -1629,6 +1680,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %1$lld 章 · 第 %2$lld 段"
+          }
+        }
+      }
+    },
+    "book.spot.no": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ch %1$@ · Part %2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$@ 章 · 第 %2$lld 段"
           }
         }
       }
@@ -5454,6 +5522,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "有新稿子没听"
+          }
+        }
+      }
+    },
+    "listen.local": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "local"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机"
+          }
+        }
+      }
+    },
+    "listen.localVoice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voiced on your PC"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机配音"
           }
         }
       }

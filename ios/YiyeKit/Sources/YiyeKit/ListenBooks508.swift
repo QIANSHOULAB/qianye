@@ -38,6 +38,13 @@ public struct ListenChapter<ID: Hashable>: Equatable {
     public var number: Int
     public var title: String
     public var parts: [BookPart<ID>]
+
+    /// 510：小标题照编号最新的那一段写（章号、哪一部、用的哪套编号）
+    private var newest: BookTag? { parts.map(\.tag).max { $0.version < $1.version } }
+    public var cut: Int { newest?.version ?? 1 }
+    public var no: String { newest?.no ?? "" }
+    public var group: String { newest?.group ?? "" }
+    public var heading: String { (cut >= 2 ? newest?.chapterTitle : title) ?? title }
 }
 
 /// 一本书
@@ -95,8 +102,13 @@ public enum ListenBooks {
         return books.filter { places[$0] != nil }.max { places[$0]!.at < places[$1]!.at }
     }
 
-    /// 同一本书的同一段（重写、补寄的都是新编号）
-    public static func sameSpot(_ a: BookTag, _ b: BookTag) -> Bool { a.id == b.id && a.chapter == b.chapter && a.part == b.part }
+    /// 同一本书的同一段（重写、补寄的都是新编号）。510：两边用的同一套章节编号才算，编号没换完之前不拿「同一章同一段」扔旧稿
+    public static func sameSpot(_ a: BookTag, _ b: BookTag) -> Bool { a.id == b.id && a.version == b.version && a.chapter == b.chapter && a.part == b.part }
+
+    /// 同一个位置上两份稿，a 是不是比 b 新（b 该让位）：重写的回数多的新；一样多看哪封寄得晚
+    public static func newer(_ a: BookTag, at aAt: Date, than b: BookTag, at bAt: Date) -> Bool {
+        (a.redo ?? 0) != (b.redo ?? 0) ? (a.redo ?? 0) > (b.redo ?? 0) : aAt > bAt
+    }
 
     /// 新的一段顶掉旧的：补寄的是同一份稿（重写到第几回一样），听过没听过跟着旧的走；重写的当没听过
     public static func heard(new: BookTag, old: BookTag, oldHeard: Date?) -> Date? {

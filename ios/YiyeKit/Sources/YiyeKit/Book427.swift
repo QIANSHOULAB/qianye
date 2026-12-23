@@ -53,18 +53,21 @@ public struct BookAsk: Codable, Equatable, Sendable {
     public var parts: [String: [Int]]?
     /// 477：status 时带上：大管家说送了、这台手机从没收到过的那几封信的编号（它补寄一次）
     public var missing: [String]?
+    /// 510：我认得重新切章（大管家没见过这个标记就不动手机上现有的书）
+    public var cut: Int?
 
     public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil, models: [String: String]? = nil,
                 model: String? = nil, review: String? = nil, rest: Bool? = nil, chapter: Int? = nil, part: Int? = nil,
                 effort: String? = nil, reviewEffort: String? = nil, parts: [String: [Int]]? = nil, missing: [String]? = nil) {
         self.missing = missing
+        self.cut = 2
         self.op = op; self.name = name; self.bid = bid; self.chapters = chapters; self.models = models
         self.model = model; self.review = review; self.rest = rest; self.chapter = chapter; self.part = part
         self.effort = effort; self.reviewEffort = reviewEffort; self.parts = parts
     }
 
     private enum CodingKeys: String, CodingKey {
-        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort, parts, missing
+        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort, parts, missing, cut
         case reviewEffort = "review_effort"
     }
 }
@@ -115,6 +118,9 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
     public var why: String
     /// 477：每一段送进听力的那封信的编号（没送的是空串）；老大管家没给 = 空
     public var ids: [String]
+    /// 512：书上自己的章号（"1"、"12"；引言、尾声没有）和它属于哪一部（没有是空）。老切法的书两样都空
+    public var no: String
+    public var group: String
 
     public var id: Int { n }
 
@@ -123,8 +129,9 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
                 review: String = "", reviewUsdBy: [String: Double] = [:], spent: Double = 0,
                 effort: String = "", reviewEffort: String = "",
                 usdByEffort: [String: [String: Double]] = [:], reviewUsdByEffort: [String: [String: Double]] = [:],
-                partStates: [String] = [], only: [Int] = [], why: String = "", ids: [String] = []) {
+                partStates: [String] = [], only: [Int] = [], why: String = "", ids: [String] = [], no: String = "", group: String = "") {
         self.ids = ids
+        self.no = no; self.group = group
         self.n = n; self.title = title; self.words = words; self.parts = parts; self.picked = picked
         self.written = written; self.voiced = voiced; self.sent = sent; self.state = state; self.usd = usd
         self.model = model; self.usdBy = usdBy; self.review = review; self.reviewUsdBy = reviewUsdBy; self.spent = spent
@@ -140,7 +147,7 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         case usdByEffort = "usd_by_effort"
         case reviewUsdByEffort = "review_usd_by_effort"
         case partStates = "part_states"
-        case only, why, ids
+        case only, why, ids, no, group
     }
 
     /// 缺字段当没有：回信少一个字段，整本书的目录不能作废
@@ -169,6 +176,8 @@ public struct BookChapter: Codable, Equatable, Sendable, Identifiable {
         only = (try? c.decodeIfPresent([Int].self, forKey: .only)) ?? []
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
         ids = (try? c.decodeIfPresent([String].self, forKey: .ids)) ?? []
+        no = (try? c.decodeIfPresent(String.self, forKey: .no)) ?? (try? c.decodeIfPresent(Int.self, forKey: .no)).map { String($0) } ?? ""
+        group = (try? c.decodeIfPresent(String.self, forKey: .group)) ?? ""
     }
 
     /// 一章走到哪了（界面照它说话）
@@ -225,18 +234,22 @@ public struct BookInfo: Codable, Equatable, Sendable, Identifiable {
     public var partWords: Int
     public var partUsdByEffort: [String: [String: Double]]
     public var partReviewUsdByEffort: [String: [String: Double]]
+    /// 512：1 = 老切法，2 = 按书上真正的章切的；重切过的带「老编号 → 新编号」（只列已经送过手机的段）
+    public var cut: Int
+    public var moves: [BookMove]
 
     public var id: String { bid }
 
     public init(bid: String, title: String, state: String = "idle", note: String = "", chapters: [BookChapter] = [], skipped: [String] = [],
                 spent: Double = 0, partWords: Int = 0, partUsdByEffort: [String: [String: Double]] = [:],
-                partReviewUsdByEffort: [String: [String: Double]] = [:]) {
+                partReviewUsdByEffort: [String: [String: Double]] = [:], cut: Int = 1, moves: [BookMove] = []) {
+        self.cut = cut; self.moves = moves
         self.bid = bid; self.title = title; self.state = state; self.note = note; self.chapters = chapters; self.skipped = skipped
         self.spent = spent; self.partWords = partWords; self.partUsdByEffort = partUsdByEffort; self.partReviewUsdByEffort = partReviewUsdByEffort
     }
 
     private enum CodingKeys: String, CodingKey {
-        case bid, title, state, note, chapters, skipped, spent
+        case bid, title, state, note, chapters, skipped, spent, cut, moves
         case partWords = "part_words"
         case partUsdByEffort = "part_usd_by_effort"
         case partReviewUsdByEffort = "part_review_usd_by_effort"
@@ -254,6 +267,8 @@ public struct BookInfo: Codable, Equatable, Sendable, Identifiable {
         partUsdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .partUsdByEffort)) ?? [:]
         partReviewUsdByEffort = (try? c.decodeIfPresent([String: [String: Double]].self, forKey: .partReviewUsdByEffort)) ?? [:]
         chapters = c.contains(.chapters) ? Loose.list(c, .chapters) : []        // 坏的一章跳过，不连累整本
+        cut = (try? c.decodeIfPresent(Int.self, forKey: .cut)) ?? 1
+        moves = c.contains(.moves) ? Loose.list(c, .moves) : []
     }
 
     /// 挑了的章里：已经送完的段数 / 一共几段
@@ -335,15 +350,18 @@ public struct BookStatus: Codable, Equatable, Sendable {
     public var efforts: [BookEffort]
     public var defaultEffort: String
     public var defaultReviewEffort: String
+    /// 511：这个月 API 花了约多少（大管家自己记的）；没说 = nil，书架上就不写那一行
+    public var api: BookMoney?
 
     public init(books: [BookInfo] = [], at: String? = nil, models: [BookModel] = [], defaultModel: String = "opus", defaultReview: String = "opus",
-                efforts: [BookEffort] = [], defaultEffort: String = "high", defaultReviewEffort: String = "high") {
+                efforts: [BookEffort] = [], defaultEffort: String = "high", defaultReviewEffort: String = "high", api: BookMoney? = nil) {
+        self.api = api
         self.books = books; self.at = at; self.models = models; self.defaultModel = defaultModel; self.defaultReview = defaultReview
         self.efforts = efforts; self.defaultEffort = defaultEffort; self.defaultReviewEffort = defaultReviewEffort
     }
 
     private enum CodingKeys: String, CodingKey {
-        case books, at, models, efforts
+        case books, at, models, efforts, api
         case defaultModel = "default_model"
         case defaultReview = "default_review"
         case defaultEffort = "default_effort"
@@ -353,6 +371,7 @@ public struct BookStatus: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         at = try? c.decodeIfPresent(String.self, forKey: .at)
+        api = try? c.decodeIfPresent(BookMoney.self, forKey: .api)
         books = c.contains(.books) ? Loose.list(c, .books) : []
         models = c.contains(.models) ? Loose.list(c, .models) : []
         defaultModel = ((try? c.decodeIfPresent(String.self, forKey: .defaultModel)) ?? "opus").lowercased()
@@ -470,6 +489,12 @@ public struct BookTag: Codable, Equatable, Sendable {
     public var checked: String?
     /// 508：重写到第几回（大管家在信里带的）；头一稿没有
     public var redo: Int?
+    /// 512：这一段用的是哪套编号（2 = 按真正的章；没有 = 老的），和书上自己的章号、哪一部
+    public var cut: Int?
+    public var no: String?
+    public var group: String?
+
+    public var version: Int { cut ?? 1 }
 
     /// 稿子上那一小行：「Opus 5.5 写 · Fable 5.2 查」；只有写的人就是「Sonnet 5.5 写的」（文字由界面按语言拼，这里只给两个名字）
     public var writers: (by: String, checked: String)? {
@@ -478,13 +503,14 @@ public struct BookTag: Codable, Equatable, Sendable {
     }
 
     public init(id: String, title: String, chapter: Int, chapterTitle: String = "", part: Int, parts: Int, by: String? = nil, checked: String? = nil,
-                redo: Int? = nil) {
+                redo: Int? = nil, cut: Int? = nil, no: String? = nil, group: String? = nil) {
+        self.cut = cut; self.no = no; self.group = group
         self.id = id; self.title = title; self.chapter = chapter; self.chapterTitle = chapterTitle; self.part = part; self.parts = parts
         self.by = by; self.checked = checked; self.redo = redo
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, chapter, part, parts, by, checked, redo
+        case id, title, chapter, part, parts, by, checked, redo, cut, no, group
         case chapterTitle = "chapter_title"
     }
 
@@ -501,6 +527,11 @@ public struct BookTag: Codable, Equatable, Sendable {
         let k = (try? c.decodeIfPresent(String.self, forKey: .checked)) ?? ""
         checked = k.isEmpty ? nil : k
         redo = try? c.decodeIfPresent(Int.self, forKey: .redo)
+        cut = try? c.decodeIfPresent(Int.self, forKey: .cut)
+        let num = (try? c.decodeIfPresent(String.self, forKey: .no)) ?? (try? c.decodeIfPresent(Int.self, forKey: .no)).map { String($0) } ?? ""
+        no = num.isEmpty ? nil : num
+        let g = (try? c.decodeIfPresent(String.self, forKey: .group)) ?? ""
+        group = g.isEmpty ? nil : g
     }
 
     /// 听力里这本书当「一天」用的钥匙（循环亮不亮、放完接着放谁都按它）

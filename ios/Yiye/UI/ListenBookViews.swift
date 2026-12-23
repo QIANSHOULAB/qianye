@@ -135,7 +135,8 @@ struct BookPage: View {
 
     var body: some View {
         // List 的格子自己读 @Observable 不一定跟着刷新，都在这里读好
-        let _ = (pick.selecting, pick.selected)
+        let _ = (pick.selecting, pick.selected, app.shelf.version)
+        let groups = BookRenumber.groupStarts(book.chapters.map(\.group))
         let on = player.playlist ? player.track?.note : nil
         let playing = player.playing
         let here = app.resumePart(book)
@@ -145,7 +146,7 @@ struct BookPage: View {
         ScrollViewReader { proxy in
             List {
                 ForEach(Array(book.chapters.enumerated()), id: \.element.number) { i, ch in
-                    header(ch, first: i == 0)
+                    header(ch, first: i == 0, group: groups[i] ? ch.group : nil)
                     ForEach(ch.parts, id: \.id) { p in
                         if let n = byID[p.id] {
                             Group {
@@ -180,10 +181,13 @@ struct BookPage: View {
     private func name(_ p: BookPart<UUID>) -> String { t.f("book.spot.part", p.tag.part) }
 
     /// 章的小标题：第几章、章名，只写这一回。往右划整章扔
-    private func header(_ ch: ListenChapter<UUID>, first: Bool) -> some View {
-        let title = BookName.chapter(ch.title, book: book.title)
-        let number = ch.number > 0 ? t.f("book.chapter", ch.number) : ""
-        return DayHeader(text: [number, title].filter { !$0.isEmpty }.joined(separator: " · "), top: 0)
+    private func header(_ ch: ListenChapter<UUID>, first: Bool, group: String?) -> some View {
+        var title = BookName.chapter(ch.heading, book: book.title)
+        if title.isEmpty && ch.cut >= 2 && ch.no.isEmpty { title = ch.heading }
+        return VStack(alignment: .leading, spacing: 3) {
+            if let group { PartHeader(text: group) }                  // 510：哪一部，只在这一部的头一章上面写一回
+            DayHeader(text: t.chapterHeading(no: ch.no, n: ch.number, title: title, cut: ch.cut), top: 0)
+        }
             .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
@@ -244,6 +248,12 @@ struct BookPage: View {
                         Text(VoiceText.clock(total))
                             .font(.system(size: 13).monospacedDigit())
                             .foregroundStyle(Color(Ink.text3))
+                    }
+                    if app.shelf.voice(for: tr)?.isLocal == true {       // 510：本机嗓子配的；Gemini 配的什么都不写
+                        Text(t.t("listen.local"))
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color(Ink.text3))
+                            .accessibilityIdentifier("book.local.\(p.tag.chapter).\(p.tag.part)")
                     }
                 }
                 .contentShape(Rectangle())

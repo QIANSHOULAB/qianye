@@ -35,6 +35,22 @@ import YiyeKit
             return n
         }
         switch screen {
+        case "listen-book-cut":
+            // 510：按真正的章切过的一本：引言没章号，第 1、2 章在 Part I 底下；第 1 章两段是本机配的
+            func cut(_ ch: Int, _ chapter: String, _ part: Int, of parts: Int, no: String? = nil, group: String? = nil, local: Bool = false, minutes: Double) {
+                let n = add("demo-elephant", elephant, ch, chapter, part, of: parts, minutes: minutes, heard: ch == 1, seconds: Double(40 + part * 23))
+                var tag = BookTag.decode(n.book)!
+                tag.cut = 2; tag.no = no; tag.group = group
+                n.book = tag.encoded()
+                if local, let rel = n.audioPaths.first { app.shelf.delivered(n.id, audio: rel, voice: ListenVoice(engine: "kokoro", name: "bm_george", label: "George"), trans: nil) }
+            }
+            let one = "Part I Why We Hide Our Motives"
+            cut(1, "Introduction", 1, of: 2, minutes: 50)
+            cut(2, "Animal Behavior", 1, of: 3, no: "1", group: one, minutes: 40)
+            cut(2, "Animal Behavior", 2, of: 3, no: "1", group: one, local: true, minutes: 30)
+            cut(2, "Animal Behavior", 3, of: 3, no: "1", group: one, local: true, minutes: 20)
+            cut(3, "Competition", 1, of: 3, no: "2", group: one, minutes: 10)
+            opened = "demo-elephant"
         case "listen-book30", "listen-book-live":
             // 五章，每章缺一段（第 4 段）：看新来的插在哪
             let names = ["Praise", "Prologue", "I: LEVEL", "II: CONTENT", "III: SELF"]

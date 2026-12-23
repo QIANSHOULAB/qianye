@@ -505,11 +505,16 @@ final class BookDesk {
         }
         // 441：名单、默认模型一并留着（437 这里漏了：每回合并以后版本号和默认就丢回垫底的三个）
         // 443：档位名单和默认也一并留着
+        // 510：刚按真正的章重切的书，勾着的章号指的是老清单：清掉
+        let old = Set(status.books.filter { $0.cut < 2 }.map(\.bid))
         status = BookStatus(books: out, at: st.at, models: st.models, defaultModel: st.defaultModel, defaultReview: st.defaultReview,
-                            efforts: st.efforts, defaultEffort: st.defaultEffort, defaultReviewEffort: st.defaultReviewEffort)
+                            efforts: st.efforts, defaultEffort: st.defaultEffort, defaultReviewEffort: st.defaultReviewEffort,
+                            api: st.api ?? status.api)
+        for book in status.books where book.cut >= 2 && old.contains(book.bid) { editPicks(book.bid) { $0 = BookPicks() } }
         // 476/507：做好了的章从勾里拿掉，已经不是「做好了」的段从摘掉的里拿出来
         for book in status.books where picks[book.bid] != nil { editPicks(book.bid) { $0.settle(book) } }
         persistStatus()
+        app?.renumberBooks(status.books)          // 510：手机里现有的段换成新编号
     }
 
     /// 传书栏里摆的：还没开成的
@@ -517,10 +522,11 @@ final class BookDesk {
 
     // ---------------------------------------------------------------- 截图 / UI 测试
     func demoSeed(_ screen: String) {
-        status = BookDemo.status
+        status = screen == "book-cut" || screen == "book-cut-chapters" ? BookDemo.cutStatus : BookDemo.status
+        status.api = BookMoney(month: BookMoney.month(of: Date()), usd: screen == "book-cut" ? 20.76 : 84.3, cap: 100, since: "2026-12-18")
         byHost = ["demo": status.books]
         uploads = screen == "book-upload" ? [BookDemo.upload] : []
-        if screen == "book-chapters" || screen == "book-progress" { shown = status.books.first?.bid }
+        if screen == "book-chapters" || screen == "book-progress" || screen == "book-cut-chapters" { shown = status.books.first?.bid }
         picks = [:]
         if screen == "book-chapters" { editPicks(shown) { $0.chosen = [5, 6] } }
         persistStatus()
@@ -584,6 +590,25 @@ enum BookDemo {
         return BookStatus(books: [BookInfo(bid: "demo-timemachine", title: "The Time Machine", state: "working", note: "", chapters: ch,
                                            skipped: ["Contents", "License"], spent: ch.reduce(0) { $0 + $1.spent },
                                            partWords: pw, partUsdByEffort: pu, partReviewUsdByEffort: pr)],
+                          at: nil, models: models, defaultModel: "opus", defaultReview: "fable",
+                          efforts: efforts, defaultEffort: "high", defaultReviewEffort: "high")
+    }
+
+    /// 510：按真正的章切过的一本：引言没有章号，章挂在两部底下
+    static var cutStatus: BookStatus {
+        func ch(_ n: Int, _ title: String, no: String = "", group: String = "", parts: Int, sent: Int = 0, state: String = "none") -> BookChapter {
+            var c = chapter(n, title, words: parts * 1400, parts: parts, picked: sent > 0, written: sent, voiced: sent, sent: sent, state: state, model: sent > 0 ? "opus" : "")
+            c.no = no; c.group = group
+            return c
+        }
+        let one = "Part I Why We Hide Our Motives", two = "Part II Hidden Motives in Everyday Life"
+        let list = [ch(1, "Introduction", parts: 2, sent: 2, state: "done"),
+                    ch(2, "Animal Behavior", no: "1", group: one, parts: 3, sent: 1, state: "wait"),
+                    ch(3, "Competition", no: "2", group: one, parts: 3),
+                    ch(4, "Norms", no: "3", group: one, parts: 2),
+                    ch(5, "Body Language", no: "7", group: two, parts: 2)]
+        return BookStatus(books: [BookInfo(bid: "demo-elephant", title: "The Elephant in the Brain: Hidden Motives in Everyday Life", state: "wait",
+                                           chapters: list, spent: 1.2, cut: 2)],
                           at: nil, models: models, defaultModel: "opus", defaultReview: "fable",
                           efforts: efforts, defaultEffort: "high", defaultReviewEffort: "high")
     }

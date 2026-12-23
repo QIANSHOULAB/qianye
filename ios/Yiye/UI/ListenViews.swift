@@ -522,6 +522,18 @@ struct DayHeader: View {
     }
 }
 
+/// 510：书里「哪一部」那行更小的灰字
+struct PartHeader: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundStyle(Color(Ink.text3))
+            .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// 播放列表一行的纸片底
 struct PlaylistCard: ViewModifier {
     func body(content: Content) -> some View {
@@ -700,8 +712,11 @@ struct TextSheet: View {
                 .padding(.horizontal, 20)
                 .contentShape(Rectangle())
                 .onTapGesture { close() }
-            if !writtenBy.isEmpty {
-                Text(checkedBy.isEmpty ? t.f("book.by", writtenBy) : t.f("book.by.both", writtenBy, checkedBy))
+            let local = app.shelf.voice(for: track)?.isLocal == true         // 510
+            let signed = writtenBy.isEmpty ? "" : (checkedBy.isEmpty ? t.f("book.by", writtenBy) : t.f("book.by.both", writtenBy, checkedBy))
+            let by = [signed, local ? t.t("listen.localVoice") : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+            if !by.isEmpty {
+                Text(by)
                     .font(.system(size: 12))
                     .foregroundStyle(Color(Ink.text3))
                     .padding(.top, 2)
@@ -1042,7 +1057,18 @@ extension Track: Identifiable {
 extension Lang {
     /// 446：书的一段怎么叫。「第 3 章 · 第 2 段」
     func bookSpot(_ tag: BookTag) -> String {
-        tag.chapter > 0 ? f("book.spot", tag.chapter, tag.part) : f("book.spot.part", tag.part)
+        // 510：新编号用书上自己的章号；引言、尾声没有章号，写名字
+        if tag.version >= 2 {
+            if let no = tag.no { return f("book.spot.no", no, tag.part) }
+            return [tag.chapterTitle, f("book.spot.part", tag.part)].filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+        return tag.chapter > 0 ? f("book.spot", tag.chapter, tag.part) : f("book.spot.part", tag.part)
+    }
+
+    /// 510：章的小标题。新编号写「第 1 章　Animal Behavior」（没章号只写名字）；老编号照旧
+    func chapterHeading(no: String, n: Int, title: String, cut: Int) -> String {
+        if cut >= 2 { return [no.isEmpty ? "" : f("book.chapter.no", no), title].filter { !$0.isEmpty }.joined(separator: "\u{3000}") }
+        return [n > 0 ? f("book.chapter", n) : "", title].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// 播放条、原文页、锁屏：段在前、书名在后（放不下截书名）
