@@ -45,6 +45,7 @@ struct RemoteSheet: View {
         .background(Color(Ink.paper).ignoresSafeArea())
         .interactiveDismissDisabled(m.zoom.zoomed)               // 181：放大着往下拖是挪图，别把这一页拖关了
         .onDisappear { RemoteModel.shared.stop() }
+        .hangScreen("遥控")
     }
 
     // ---------------------------------------------------------------- 选哪台

@@ -50,7 +50,7 @@ struct QuquCover: ViewModifier {
     @Bindable private var desk = QuquDesk.shared
 
     func body(content: Content) -> some View {
-        content.background { Color.clear.fullScreenCover(isPresented: $desk.open) { QuquScreen() } }
+        content.background { Color.clear.fullScreenCover(isPresented: $desk.open) { QuquScreen().hangScreen("斗蛐蛐") } }
     }
 }
 

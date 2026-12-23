@@ -40,8 +40,8 @@ struct RootView: View {
                 .navigationDestination(for: Route.self) { r in
                     switch r {
                     case .editor(let id): EditorScreen(noteID: id)
-                    case .settings: SettingsScreen()
-                    case .report: ReportScreen()
+                    case .settings: SettingsScreen().hangScreen("设置")
+                    case .report: ReportScreen().hangScreen("汇报")
                     }
                 }
         }
@@ -132,6 +132,6 @@ struct BookCover: ViewModifier {
     @Bindable private var book = BookDesk.shared
 
     func body(content: Content) -> some View {
-        content.background { Color.clear.fullScreenCover(isPresented: $book.open, onDismiss: { book.dismissed() }) { BookScreen() } }
+        content.background { Color.clear.fullScreenCover(isPresented: $book.open, onDismiss: { book.dismissed() }) { BookScreen().hangScreen("简写资料") } }
     }
 }

@@ -89,6 +89,19 @@ final class MarkdownTests: XCTestCase {
         XCTAssertEqual(e3.selection.location, 7)
     }
 
+    /// 922：只切头几行，切出来的跟整篇切的一样
+    func testEachLineMatchesLineSpans() {
+        for s in ["", "\n", "a", "a\n", "\n\n# 标题\n正文", "a\r\nb\r\n", "一\n\n二👨‍👩‍👧\n三\n"] {
+            var got: [String] = []
+            Markdown5.eachLine(s) { got.append($0); return true }
+            XCTAssertEqual(got, lineSpans(s).map(\.text), s)
+        }
+        var n = 0
+        Markdown5.eachLine("a\nb\nc") { _ in n += 1; return n < 2 }
+        XCTAssertEqual(n, 2)
+        XCTAssertEqual(Markdown5.title("\n![](x.jpg)\n# 头一行\n别的"), "头一行")
+    }
+
     func testTitleSummary() {
         let t = "\n# 11月3日交接\n\nA线早班 **1280件**\n- 3号机换了刀\n![](附件/x.jpg)\n冷却液快没了"
         XCTAssertEqual(Markdown5.title(t), "11月3日交接")

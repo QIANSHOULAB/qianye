@@ -50,7 +50,7 @@ struct PoolCover: ViewModifier {
     @Bindable private var pool = PoolDesk.shared
 
     func body(content: Content) -> some View {
-        content.background { Color.clear.fullScreenCover(isPresented: $pool.open) { PoolScreen() } }
+        content.background { Color.clear.fullScreenCover(isPresented: $pool.open) { PoolScreen().hangScreen("认知化粪池") } }
     }
 }
 

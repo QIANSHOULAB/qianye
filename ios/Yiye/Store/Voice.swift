@@ -1,6 +1,7 @@
 import AVFoundation
 import MediaPlayer
 import Speech
+import UIKit
 import YiyeKit
 
 /// 录一段：话筒 → 一边写 .m4a，一边喂给手机本机的 SpeechAnalyzer 转字（iOS 26 新接口，不上传）。
@@ -302,14 +303,48 @@ struct Track: Equatable {
     var note: UUID
     var path: String
     var title: String
-    var marks: [ListenMark]
+    /// 922：每句的时间表用到了才解（列表上百篇，要用的只有正在放、打开原文的那一篇）
+    private let sheet: MarkSheet
+    var marks: [ListenMark] { sheet.marks }
     /// 144：哪天的（"yyyy-MM-dd"，笔记的 createdAt）；写字页那条用不着
     var day: String = ""
+
+    init(note: UUID, path: String, title: String, marks: [ListenMark], day: String = "") {
+        self.init(note: note, path: path, title: title, sheet: MarkSheet(marks), day: day)
+    }
+
+    init(note: UUID, path: String, title: String, sheet: MarkSheet, day: String = "") {
+        self.note = note; self.path = path; self.title = title; self.sheet = sheet; self.day = day
+    }
+}
+
+/// 922：一段录音的每句时间表：存着笔记里那串 JSON 原文，头一回要用才解，解过就留着。比两张一不一样，比原文就行，不用解开
+final class MarkSheet: Equatable {
+    let raw: String
+    let path: String
+    private var done: [ListenMark]?
+
+    init(raw: String, path: String) { self.raw = raw; self.path = path }
+    init(_ marks: [ListenMark]) { raw = ""; path = ""; done = marks }
+
+    var marks: [ListenMark] {
+        if let done { return done }
+        let m = Listen.decode(raw)[path] ?? []
+        done = m
+        return m
+    }
+
+    static func == (a: MarkSheet, b: MarkSheet) -> Bool {
+        if a === b { return true }
+        return a.raw.isEmpty && b.raw.isEmpty ? a.marks == b.marks : a.raw == b.raw && a.path == b.path
+    }
 }
 
 /// 放录音：同一时间只放一段。
 /// 写字页的播放条：放一遍就停。听力播放列表：每篇放几遍（1/2/3/5/一直），放够了自动下一篇；倍速；原文里能锁住一句反复听。
 /// 锁屏、耳机按键也能控制（反复听英语用）
+/// 922：开会话、开文件、起播、暂停、挪位置全排在 Ear.queue 那条后台队列上（跟耳朵开、放会话排一条队，不会撞），主线程只改样子：
+/// 点一下马上变成「在放」，声音开好了跟上来。开着的时候（opening）点停、点哪句都先记在 playing、position 上，开好了照着来
 @MainActor @Observable
 final class AudioPlayback {
     static let shared = AudioPlayback()
@@ -318,7 +353,7 @@ final class AudioPlayback {
     var playing = false
     var position: TimeInterval = 0 { didSet { refreshSentence() } }
     var duration: TimeInterval = 0
-    var rate: Float = 1 { didSet { player?.rate = rate; nowPlaying() } }
+    var rate: Float = 1 { didSet { let r = rate; onAudio { $0.rate = r }; nowPlaying() } }
 
     /// 播放列表（写字页那条只放一篇的，列表里就它一个）
     var queue: [Track] = [] { didSet { refreshSentence() } }
@@ -351,6 +386,14 @@ final class AudioPlayback {
     }
 
     @ObservationIgnored private var player: AVAudioPlayer?
+    /// 922：正在后台开这一篇（player 还是 nil）；gate：第几回开的，轮到时已经换了别的、停了就不开（不然会盖掉录音、同传刚开的会话）；inFlight：后台还有几件活没干完，没干完别去问它放到哪了
+    @ObservationIgnored private var opening = false
+    @ObservationIgnored private let gate = Gate()
+    /// 还没开好就点了停：不开了，这一篇先搁着，点接着放再开
+    @ObservationIgnored private var parked = false
+    /// 手里有没有一篇（在放、停着、正在开、搁着）
+    private var holding: Bool { player != nil || opening || parked }
+    @ObservationIgnored private var inFlight = 0
     @ObservationIgnored private var store: AttachmentStore?
     @ObservationIgnored private var tick: Task<Void, Never>?
     @ObservationIgnored private var durations: [String: TimeInterval] = [:]
@@ -362,6 +405,28 @@ final class AudioPlayback {
         for k in durations.keys where k.hasSuffix(name) { durations[k] = nil }
     }
 
+    /// 列表里一行多长：量过的直接回；没量过先回 0，后台量好了 measured 加一，列表跟着重画（922：以前一行一个，在主线程上开文件量）
+    private(set) var measured = 0
+    @ObservationIgnored private var measuring: Set<String> = []
+    private static let ruler = DispatchQueue(label: "lab.qianshou.yiye.ruler", qos: .userInitiated)
+
+    func length(_ rel: String, store: AttachmentStore) -> TimeInterval {
+        if let d = durations[rel] { return d }
+        guard measuring.insert(rel).inserted else { return 0 }
+        let url = store.url(rel)
+        AudioPlayback.ruler.async {
+            let d = (try? AVAudioPlayer(contentsOf: url))?.duration ?? 0
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self.measuring.remove(rel)
+                    if self.durations[rel] == nil { self.durations[rel] = d }
+                    if self.measuring.isEmpty { self.measured += 1 }        // 一屏十来行一起量，量完一起画
+                }
+            }
+        }
+        return 0
+    }
+
     func duration(_ rel: String, store: AttachmentStore) -> TimeInterval {
         if let d = durations[rel] { return d }
         let d = (try? AVAudioPlayer(contentsOf: store.url(rel)))?.duration ?? 0
@@ -371,7 +436,7 @@ final class AudioPlayback {
 
     /// 写字页播放条上的那个钮：没在放这段就从头放（放一遍），在放就暂停 / 接着放
     func toggle(_ rel: String, store: AttachmentStore, note: UUID? = nil, marks: [ListenMark] = [], title: String = "") {
-        if current == rel, player != nil { playing ? pause() : resume(); return }
+        if current == rel, holding { playing ? pause() : resume(); return }
         playlist = false
         queue = [Track(note: note ?? UUID(), path: rel, title: title, marks: marks)]
         index = 0
@@ -389,68 +454,131 @@ final class AudioPlayback {
 
     private func load(store: AttachmentStore, at time: TimeInterval, play: Bool) {
         tick?.cancel()
-        player?.stop()
         self.store = store
         guard let t = track else { stop(); return }
+        HangCrumbs.shared.did("点了播放")
+        let old = player
+        player = nil
+        opening = true
+        parked = false
+        let mine = gate.next(), gate = self.gate
+        current = t.path
+        duration = durations[t.path] ?? 0
+        position = max(0, time)
+        passes = 0
+        locked = nil
+        ended = false
+        playing = play
+        setUpRemote()
+        nowPlaying()
+        let url = store.url(t.path), hands = delegate
+        hands.onFinish = { [weak self] p in self?.finishedOnce(p) }
+        AudioPlayback.behind({
+            old?.stop()
+            return gate.holds(mine) ? AudioPlayback.open(url, hands) : nil
+        }, then: { [weak self] p in self?.opened(p, t, mine) })
+    }
+
+    /// 在后台队列上：开会话、开文件、备好
+    nonisolated private static func open(_ url: URL, _ hands: PlayerDelegate) -> AVAudioPlayer? {
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-            try AVAudioSession.sharedInstance().setActive(true)
-            let p = try AVAudioPlayer(contentsOf: store.url(t.path))
+            try AudioRoute.listen()
+            let p = try AVAudioPlayer(contentsOf: url)
             p.enableRate = true
-            p.rate = rate
-            p.delegate = delegate
-            delegate.onFinish = { [weak self] in self?.finishedOnce() }
+            p.delegate = hands
             p.prepareToPlay()
-            p.currentTime = max(0, min(time, p.duration))
-            player = p
-            current = t.path
-            duration = p.duration
-            durations[t.path] = p.duration
-            position = p.currentTime
-            passes = 0
-            locked = nil
-            ended = false
-            if play { p.play(); playing = true } else { playing = false }
-            setUpRemote()
-            nowPlaying()
-            startTick()
-            if playlist { onTrack?(t.note) }
-        } catch {
+            return p
+        } catch { return nil }
+    }
+
+    /// 开好了（回到主线程）：照这会儿的样子来——他可能已经点了停、点了别的句
+    private func opened(_ p: AVAudioPlayer?, _ t: Track, _ mine: Int) {
+        guard gate.holds(mine) else {                         // 又换了一篇、停了：这份不要了
+            if let p { AudioPlayback.behind({ p.stop() }, then: {}) }
+            return
+        }
+        opening = false
+        guard let p else {
             // 这篇放不了：列表里就跳下一篇
-            if playlist, index + 1 < queue.count { index += 1; load(store: store, at: 0, play: play) } else { stop() }
+            if playlist, index + 1 < queue.count, let store { index += 1; load(store: store, at: 0, play: playing) } else { stop() }
+            return
+        }
+        player = p
+        duration = p.duration
+        durations[t.path] = p.duration
+        let at = max(0, min(position, p.duration)), r = rate, go = playing
+        position = at
+        onAudio {
+            $0.rate = r
+            if at > 0 { $0.currentTime = at }
+            if go { $0.play() }
+        }
+        nowPlaying()
+        startTick()
+        if playlist { onTrack?(t.note) }
+    }
+
+    /// 922：慢活放到后台队列上做，做完回主线程。App 在后台（锁屏）时当场做完：没有界面可卡，
+    /// 一篇放完接下一篇中间也不能空着，空着系统会把 App 停掉
+    private static func behind<T>(_ job: @escaping () -> T, then: @escaping @MainActor (T) -> Void) {
+        if UIApplication.shared.applicationState == .background { then(Ear.queue.sync(execute: job)); return }
+        Ear.queue.async {
+            let r = job()
+            DispatchQueue.main.async { MainActor.assumeIsolated { then(r) } }
         }
     }
 
+    /// 对正在放的那一份动手（起、停、挪、倍速），按先后排队
+    private func onAudio(_ f: @escaping (AVAudioPlayer) -> Void) {
+        guard let p = player else { return }
+        inFlight += 1
+        AudioPlayback.behind({ f(p) }, then: { [weak self] in self?.inFlight -= 1 })
+    }
+
+    /// 挪到第几秒
+    private func move(to t: TimeInterval) {
+        position = max(0, t)
+        let at = position
+        onAudio { $0.currentTime = at }
+    }
+
     func pause() {
-        player?.pause()
+        if opening { _ = gate.next(); opening = false; parked = true }
+        onAudio { $0.pause() }
         playing = false
         nowPlaying()
     }
 
     func resume() {
-        guard let p = player else { return }
+        guard holding else { return }
         // 508：一本书放完最后一段停住了，后头又来了新的段：接新的，不把放完的那段再来一遍
         if ended, playlist, let day = track?.day, day.hasPrefix("book:"), index + 1 < queue.count { nextTrack(); if playing { return } }
+        if parked, let store {                              // 刚才没等开好就停了：从停的地方开
+            let i = locked
+            load(store: store, at: position, play: true)
+            locked = i
+            return
+        }
+        HangCrumbs.shared.did("点了播放")
         ended = false
-        p.play()
         playing = true
         nowPlaying()
+        guard !opening else { return }                      // 还在开：开好了自己放
+        onAudio { $0.play() }
         startTick()
     }
 
     func seek(_ rel: String, to fraction: Double, store: AttachmentStore) {
-        guard current == rel, let player else { return }
-        player.currentTime = max(0, min(1, fraction)) * player.duration
-        position = player.currentTime
+        guard current == rel, holding else { return }
+        move(to: max(0, min(1, fraction)) * duration)
         if locked != nil { locked = sentence }
         nowPlaying()
     }
 
     /// 跳到第 i 句；单句循环开着就锁到这句
     func jump(to i: Int) {
-        guard let player, marks.indices.contains(i) else { return }
-        player.currentTime = marks[i].t
-        position = player.currentTime
+        guard holding, marks.indices.contains(i) else { return }
+        move(to: marks[i].t)
         if locked != nil { locked = i }
         if !playing { resume() } else { nowPlaying() }
     }
@@ -508,7 +636,7 @@ final class AudioPlayback {
 
     func previousTrack() {
         guard let store else { return }
-        if position > 3 || index == 0 { player?.currentTime = 0; position = 0; passes = 0; if !playing { resume() }; nowPlaying(); return }
+        if position > 3 || index == 0 { move(to: 0); passes = 0; if !playing { resume() }; nowPlaying(); return }
         index -= 1
         load(store: store, at: 0, play: true)
     }
@@ -528,7 +656,10 @@ final class AudioPlayback {
 
     func stop() {
         tick?.cancel()
-        player?.stop()
+        _ = gate.next()
+        opening = false
+        parked = false
+        onAudio { $0.stop() }
         player = nil
         current = nil
         playing = false
@@ -539,14 +670,13 @@ final class AudioPlayback {
     }
 
     /// 放完一遍：列表模式按遍数重来或下一篇；写字页那条放完就停
-    private func finishedOnce() {
-        guard let store, let p = player else { return }
+    private func finishedOnce(_ who: AVAudioPlayer) {
+        guard let store, let p = player, p === who else { return }      // 刚换掉的那篇的尾巴不算
         passes += 1
         if passes == 1, let t = track { onHeard?(t.note) }
         if playlist, repeatTarget == 0 || passes < repeatTarget {
-            p.currentTime = 0
             position = 0
-            p.play()
+            onAudio { $0.currentTime = 0; $0.play() }
             nowPlaying()
             return
         }
@@ -556,8 +686,7 @@ final class AudioPlayback {
             return
         }
         playing = false
-        position = 0
-        p.currentTime = 0
+        move(to: 0)
         nowPlaying()
         if playlist, let t = track { ended = true; onEnded?(t.note) }
     }
@@ -567,13 +696,16 @@ final class AudioPlayback {
         tick = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 50_000_000)
-                guard let self, let p = self.player else { return }
+                guard let self else { return }
+                if self.inFlight > 0 { continue }                     // 922：后台正在动它，这会儿问放到哪了要等
+                guard let p = self.player else { return }
                 // 单句循环：到这句结尾就回到这句开头
                 if let i = self.locked, self.playing {
                     let span = Listen.span(i, in: self.marks, duration: p.duration)
                     if p.currentTime >= span.end - 0.03 || !p.isPlaying {
-                        p.currentTime = span.start
-                        if !p.isPlaying { p.play() }
+                        self.position = span.start
+                        self.onAudio { $0.currentTime = span.start; if !$0.isPlaying { $0.play() } }
+                        continue
                     }
                 }
                 self.position = p.currentTime
@@ -584,11 +716,11 @@ final class AudioPlayback {
 
     // ---------------------------------------------------------------- 锁屏、耳机
     private func nowPlaying() {
-        guard let player else { return }
+        guard holding else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: (track?.title).flatMap { $0.isEmpty ? nil : $0 } ?? "ONE",
-            MPMediaItemPropertyPlaybackDuration: player.duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? Double(rate) : 0.0,
         ]
     }
@@ -615,9 +747,8 @@ final class AudioPlayback {
         c.changePlaybackPositionCommand.addTarget { [weak self] e in
             guard let e = e as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
             MainActor.assumeIsolated {
-                guard let self, let p = self.player else { return }
-                p.currentTime = e.positionTime
-                self.position = p.currentTime
+                guard let self, self.holding else { return }
+                self.move(to: e.positionTime)
                 self.nowPlaying()
             }
             return .success
@@ -625,11 +756,19 @@ final class AudioPlayback {
     }
 }
 
+/// 922：第几回开的。主线程上发号，后台队列上轮到时问一声还作不作数
+private final class Gate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func next() -> Int { lock.lock(); defer { lock.unlock() }; n += 1; return n }
+    func holds(_ k: Int) -> Bool { lock.lock(); defer { lock.unlock() }; return n == k }
+}
+
 /// AVAudioPlayer 放完的回调（在别的线程来）转回主线程
 final class PlayerDelegate: NSObject, AVAudioPlayerDelegate, @unchecked Sendable {
-    var onFinish: (@MainActor () -> Void)?
+    var onFinish: (@MainActor (AVAudioPlayer) -> Void)?
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         let f = onFinish
-        Task { @MainActor in f?() }
+        Task { @MainActor in f?(player) }
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import os
+import SwiftUI
 import YiyeKit
 
 /// 170：说话的功能出错时那一行字写全（错误码放前面，截掉一半也看得到），完整的留在系统日志里（Console 里 lab.qianshou.yiye / ear）
@@ -51,6 +52,13 @@ final class HangCrumbs: @unchecked Sendable {
         lock.lock(); screen = s; lock.unlock()
     }
 
+    /// 922：盖满的页（听力、简写资料、斗蛐蛐……）关了：回到打开它以前那一页。以前这些页不报，全算成「便签列表」
+    func left(_ s: String, to before: String) {
+        lock.lock(); if screen == s { screen = before }; lock.unlock()
+    }
+
+    var now: String { lock.lock(); defer { lock.unlock() }; return screen }
+
     func did(_ s: String) {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock(); did = s; didAt = now; lock.unlock()
@@ -65,7 +73,9 @@ final class HangCrumbs: @unchecked Sendable {
 
 /// 287 看门狗（170 的界面卡顿换成它）：后台每 0.1 秒往主线程丢一下（上一下没跑到就不丢），主线程晚了超过 0.5 秒才跑到 = 卡了这么久，
 /// 跑到了就寄一封诊断（走 170 那条 yiye-diag）。还卡着的时候每 0.5 秒在本地写一笔 hang287.json「正卡着、卡了多久、在哪、刚点了什么」：
-/// 卡到被系统关掉也留得下，下回打开寄出去（killed=1）；卡完回来了就删掉。只在前台开着；刚回前台的 5 秒不算
+/// 卡到被系统关掉也留得下，下回打开寄出去（killed=1）；卡完回来了就删掉。只在前台开着；刚回前台的 5 秒不算。
+/// 922：过了 0.5 秒就读一回主线程的栈（MainStack），跟着那封诊断寄走：卡在哪个函数里，不用猜。
+/// 界面测试里（环境变量 YIYE_STALL922 = 一个文件）门槛降到 0.1 秒，不寄，一回一行写进那个文件
 final class StallWatch: @unchecked Sendable {
     static let shared = StallWatch()
     private let q = DispatchQueue(label: "lab.qianshou.yiye.stall", qos: .userInitiated)
@@ -76,12 +86,22 @@ final class StallWatch: @unchecked Sendable {
     private var since: Double = 0
     private var noted: Double = 0
     private var leftoverChecked = false
+    /// 这一回卡顿读到的栈（过线才读，一回只读一次）
+    private var caught: String?
+    /// 界面测试里多读几回：卡着的时候每 0.1 秒一回，看它一路卡在哪
+    private var trail: [String] = []
+    private var trailAt: Double = 0
+
+    static let testFile = ProcessInfo.processInfo.environment["YIYE_STALL922"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
+    private let limit = StallWatch.testFile == nil ? HangRule.limit : 0.1
+    private let every = StallWatch.testFile == nil ? HangRule.every : 0.02
 
     static var file: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("hang287.json")
     }
 
-    func start() {
+    @MainActor func start() {
+        MainStack.shared.arm()
         q.async {
             guard self.timer == nil else { return }
             self.lock.lock()
@@ -90,12 +110,12 @@ final class StallWatch: @unchecked Sendable {
             self.noted = 0
             self.lock.unlock()
             let t = DispatchSource.makeTimerSource(queue: self.q)
-            t.schedule(deadline: .now() + HangRule.every, repeating: HangRule.every)
+            t.schedule(deadline: .now() + self.every, repeating: self.every)
             t.setEventHandler { [weak self] in self?.ping() }
             t.resume()
             self.timer = t
         }
-        Task { @MainActor in self.sendLeftover() }
+        if StallWatch.testFile == nil { Task { @MainActor in self.sendLeftover() } }
     }
 
     func stop() {
@@ -123,15 +143,28 @@ final class StallWatch: @unchecked Sendable {
         lock.lock()
         if waiting {
             let p = posted, s = since, last = noted
-            let lag = HangRule.stuck(posted: p, now: now, since: s)
+            let lag = HangRule.stuck(posted: p, now: now, since: s, limit: limit)
             if lag != nil, now - last >= HangRule.noteEvery { noted = now }
+            let fresh = lag != nil && caught == nil
+            let more = StallWatch.testFile != nil && lag != nil && now - trailAt >= 0.1
+            if more { trailAt = now }
             lock.unlock()
+            if more {
+                let s = HangStack.brief(MainStack.shared.read())
+                lock.lock(); if waiting, posted == p, trail.count < 40 { trail.append(s) }; lock.unlock()
+            }
+            if fresh {
+                let at = HangStack.brief(MainStack.shared.read())
+                lock.lock(); if waiting, posted == p { caught = at }; lock.unlock()
+            }
             if let lag, now - last >= HangRule.noteEvery { note(seconds: lag, startedAt: p, ended: false) }
             return
         }
         waiting = true
         posted = now
         noted = 0
+        caught = nil
+        trail = []
         let since = self.since
         lock.unlock()
         DispatchQueue.main.async {
@@ -140,14 +173,14 @@ final class StallWatch: @unchecked Sendable {
             self.waiting = false
             let wrote = self.noted > 0
             self.noted = 0
+            let at = self.caught, trail = self.trail
             self.lock.unlock()
             if wrote, let f = StallWatch.file { try? FileManager.default.removeItem(at: f) }    // 回来了：不是被关掉的
-            guard let lag = HangRule.stuck(posted: now, now: ran, since: since) else { return }
+            guard let lag = HangRule.stuck(posted: now, now: ran, since: since, limit: self.limit) else { return }
             let c = HangCrumbs.shared.read(startedAt: now)
-            MainActor.assumeIsolated {
-                EarDiagSender.shared.stall(HangNote(seconds: lag, screen: c.screen, did: c.did, didAgo: c.ago, ended: true,
-                                                    app: ButlerService.appVersion))
-            }
+            let note = HangNote(seconds: lag, screen: c.screen, did: c.did, didAgo: c.ago, ended: true, app: StallWatch.version, at: at)
+            if let f = StallWatch.testFile { self.q.async { self.keep(note, trail, in: f) }; return }
+            MainActor.assumeIsolated { EarDiagSender.shared.stall(note) }
         }
     }
 
@@ -155,9 +188,36 @@ final class StallWatch: @unchecked Sendable {
     private func note(seconds: Double, startedAt: Double, ended: Bool) {
         guard let f = StallWatch.file else { return }
         let c = HangCrumbs.shared.read(startedAt: startedAt)
-        let n = HangNote(seconds: seconds, screen: c.screen, did: c.did, didAgo: c.ago, ended: ended, app: StallWatch.version)
+        lock.lock(); let at = caught; lock.unlock()
+        let n = HangNote(seconds: seconds, screen: c.screen, did: c.did, didAgo: c.ago, ended: ended, app: StallWatch.version, at: at)
         if let d = n.encoded() { try? d.write(to: f, options: .atomic) }
     }
 
+    /// 界面测试：一回一行，毫秒打头
+    private func keep(_ n: HangNote, _ trail: [String], in f: URL) {
+        let line = Data("\(Int(n.seconds * 1000)) \(n.line)\n\(trail.dropFirst().map { "  · \($0)\n" }.joined())".utf8)
+        if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: f) }
+    }
+
     private static let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
+}
+
+/// 922：盖满的页报一声自己是谁（卡顿诊断里写的界面名）。挂在那一页最外层：`.hangScreen("听力")`
+private struct HangScreen: ViewModifier {
+    let name: String
+    @State private var before = "便签列表"
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                let now = HangCrumbs.shared.now
+                if now != name { before = now }
+                HangCrumbs.shared.screen(name)
+            }
+            .onDisappear { HangCrumbs.shared.left(name, to: before) }
+    }
+}
+
+extension View {
+    func hangScreen(_ name: String) -> some View { modifier(HangScreen(name: name)) }
 }

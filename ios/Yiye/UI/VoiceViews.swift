@@ -43,6 +43,7 @@ struct RecorderScreen: View {
         }
         .background(PaperBackground().ignoresSafeArea())
         .task { await begin() }
+        .hangScreen("录一段")
     }
 
     private var transcript: some View {

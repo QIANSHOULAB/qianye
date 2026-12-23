@@ -57,18 +57,36 @@ public func iCloudPlaceholderRealName(_ name: String) -> String? {
 // ================================================================ 时间：一律写成带时区的 ISO 8601（2026-11-20T08:00:00+08:00）
 public enum ISOTime {
     public static func string(_ d: Date, tz: TimeZone = .current) -> String {
-        let f = ISO8601DateFormatter()
-        f.timeZone = tz
-        f.formatOptions = [.withInternetDateTime]
+        lock.lock()
+        defer { lock.unlock() }
+        let f = writers[tz.identifier] ?? {
+            let f = ISO8601DateFormatter()
+            f.timeZone = tz
+            f.formatOptions = [.withInternetDateTime]
+            writers[tz.identifier] = f
+            return f
+        }()
         var s = f.string(from: d)
         if s.hasSuffix("Z") { s = String(s.dropLast()) + "+00:00" }
         return s
     }
     public static func date(_ s: String) -> Date? {
+        lock.lock()
+        defer { lock.unlock() }
+        return plain.date(from: s) ?? fraction.date(from: s)
+    }
+
+    /// 922：造一个格式化器要上百倍于用一次，列表画一回要用几十次：造一回留着，用的时候排队
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var writers: [String: ISO8601DateFormatter] = [:]
+    nonisolated(unsafe) private static let plain: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime]
-        if let d = f.date(from: s) { return d }
+        return f
+    }()
+    nonisolated(unsafe) private static let fraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: s)
-    }
+        return f
+    }()
 }

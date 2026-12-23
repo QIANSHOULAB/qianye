@@ -78,6 +78,7 @@ struct DoveSheet: View {
         .background(PaperBackground().ignoresSafeArea())
         .presentationDetents([.medium])
         .onDisappear { DoveModel.shared.close() }
+        .hangScreen("飞鸽传书")
     }
 
     @ViewBuilder private func statusLine(_ s: DoveModel.Status) -> some View {

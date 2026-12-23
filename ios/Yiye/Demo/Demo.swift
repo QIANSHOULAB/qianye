@@ -317,6 +317,7 @@ enum Demo {
             }
         }
         if cfg.screen.hasPrefix("listen-shelf") || cfg.screen.hasPrefix("listen-book") { DemoBooks.seed(app, cfg.screen, zh: zh) }        // 508：书架、一本书
+        if cfg.screen.hasPrefix("listen-heavy") { DemoListenHeavy.seed(app, cfg.screen) }                                                 // 922：照他手机上的量
         try? ctx.save()
 
         switch cfg.screen {
@@ -346,6 +347,7 @@ enum Demo {
             app.settings.listenCategory = "book"
             app.listening = ListenOpen(book: DemoBooks.opened)
             DemoBooks.later(app, s)
+        case let s where s.hasPrefix("listen-heavy"): DemoListenHeavy.show(app, s)                  // 922
         case "listen-cat": app.listening = ListenOpen(startNote: nil)                           // 428：新闻 / 书两类，默认停在新闻
         case let s where s.hasPrefix("book-"): BookDesk.shared.demoSeed(s); BookDesk.shared.open = true     // 427：简写资料（书架、传书、挑章、进度）
         case "book": BookDesk.shared.demoSeed("book"); BookDesk.shared.open = true

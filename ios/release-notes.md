@@ -1,3 +1,4 @@
+0.7.110：听力点一下就动，不再先发一秒呆：点播放、换下一篇、打开听力、翻书架都不卡界面了。 Listening responds the moment you tap: play, skip, open the list or browse your books, and nothing freezes while the audio gets ready.
 0.7.109：认知化粪池能在手机上传书了：右上「传书」选几本，或者点一本还没放的选「从手机传这本」，它自己进电脑，断了接着传，你不用再跑去电脑前拖文件。 Mind Sump takes books straight from your phone: tap Add books, or pick the exact one on the shelf. They land on your PC by themselves and resume if interrupted.
 0.7.108：老段换新章号不用你先去「简写资料」转一圈，打开 ONE 它自己问、自己搬。 Old parts move to their real chapters by themselves as soon as you open ONE.
 0.7.107：书认章了，不再把「第一部分」整本当一章：第 1 章、第 2 章各归各位，哪一部在上头挂一行小字，手里原来那几段自己搬过去，星和听到哪一个不丢。本机嗓子配的段后面挂个「本机」，书架顶上多一行这个月 API 烧了多少。 Books know their real chapters now; your parts move to the right ones with stars and positions intact. Locally voiced parts say “local”, and the shelf shows what the API cost this month.

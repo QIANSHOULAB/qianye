@@ -114,24 +114,38 @@ public enum Markdown5 {
         return s
     }
 
+    /// 从头一行一行给，f 回 false 就停：只要头几行的（标题、摘要）别把整篇都切开。切法跟 lineSpans 一样，只认 \n
+    /// （922：听力列表一画就是上百篇、每篇一百来行，光切行就把主线程占住半秒多）
+    static func eachLine(_ text: String, _ f: (String) -> Bool) {
+        let u = text.utf8
+        var start = u.startIndex
+        while true {
+            let end = u[start...].firstIndex(of: 10) ?? u.endIndex
+            guard f(String(text[start..<end])), end != u.endIndex else { return }
+            start = u.index(after: end)
+        }
+    }
+
     /// 标题：第一行有字的（去标记）
     public static func title(_ text: String) -> String {
-        for span in lineSpans(text) {
-            if let p = plain(span.text)?.trimmed, !p.isEmpty { return String(p.prefix(80)) }
+        var found = ""
+        eachLine(text) { line in
+            if let p = plain(line)?.trimmed, !p.isEmpty { found = String(p.prefix(80)) }
+            return found.isEmpty
         }
-        return ""
+        return found
     }
 
     /// 摘要：标题下面接着的几行，去标记，用空格连起来；上一行以中文标点收尾就直接接（「交上来。就这些」）
     public static func summary(_ text: String, maxChars: Int = 90) -> String {
         var seenTitle = false
         var s = ""
-        for span in lineSpans(text) {
-            guard let p = plain(span.text)?.trimmed, !p.isEmpty else { continue }
-            if !seenTitle { seenTitle = true; continue }
+        eachLine(text) { line in
+            guard let p = plain(line)?.trimmed, !p.isEmpty else { return true }
+            if !seenTitle { seenTitle = true; return true }
             if let last = s.last, !closesTight.contains(last) { s += " " }
             s += p
-            if s.count >= maxChars { break }
+            return s.count < maxChars
         }
         return s.count > maxChars ? String(s.prefix(maxChars)) + "…" : s
     }

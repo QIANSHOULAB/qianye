@@ -544,9 +544,19 @@ public struct BookTag: Codable, Equatable, Sendable {
     }
 
     public static func decode(_ s: String) -> BookTag? {
-        guard !s.isEmpty, let d = s.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(BookTag.self, from: d)
+        guard !s.isEmpty else { return nil }
+        memoLock.lock()
+        defer { memoLock.unlock() }
+        if let t = memo[s] { return t }
+        let t = s.data(using: .utf8).flatMap { try? JSONDecoder().decode(BookTag.self, from: $0) }
+        if memo.count >= 2000 { memo.removeAll() }
+        memo[s] = .some(t)
+        return t
     }
+
+    /// 922：解过的记着。听力页画一回，每一段的标要解好几遍
+    nonisolated(unsafe) private static var memo: [String: BookTag?] = [:]
+    private static let memoLock = NSLock()
 }
 
 /// 一本书在听力里的一组：书名，段（照章、段的顺序）

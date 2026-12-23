@@ -70,7 +70,7 @@ final class AppModel {
     /// 正在录一段（侧键、列表、写字页都从这儿开）
     var voiceTarget: VoiceTarget?
     /// 听力播放列表开着
-    var listening: ListenOpen?
+    var listening: ListenOpen? { didSet { if listening != nil, oldValue == nil { HangCrumbs.shared.did("点开「听力」") } } }      // 922：卡了报得出
 
     @ObservationIgnored private var toastTask: Task<Void, Never>?
     @ObservationIgnored private var didStart = false
@@ -146,7 +146,7 @@ final class AppModel {
         case .active:
             if demo == nil { purgeTrashed(); cleanHeard(); ShutongModel.shared.load(); VoiceBar.shared.resendDeaf() }   // 484：没看的话只在小书桌上点个点（158 原来在这儿整页弹出来）
             butler.start()
-            if demo == nil { StallWatch.shared.start() }    // 170：界面卡没卡
+            if demo == nil || StallWatch.testFile != nil { StallWatch.shared.start() }    // 170：界面卡没卡
         case .background:
             ReplyDesk.shared.background()                    // 461：写字页开着切走了，写的回话寄出去
             StallWatch.shared.stop()
@@ -436,12 +436,22 @@ final class AppModel {
     /// 能放的那些
     func listenTracks() -> [Track] { listenNotes().compactMap { track($0) } }
 
+    /// 922：每句的时间表（几百句的 JSON）一篇一张，字没变就还是那一张：用到哪篇才解哪篇，解过的不再解
+    @ObservationIgnored private var sheets: [UUID: MarkSheet] = [:]
+    private func markSheet(_ n: Note, _ path: String) -> MarkSheet {
+        let raw = n.marks
+        if let s = sheets[n.id], s.raw == raw, s.path == path { return s }
+        let s = MarkSheet(raw: raw, path: path)
+        sheets[n.id] = s
+        return s
+    }
+
     /// 一条笔记的听力录音（没有就 nil）
     func track(_ n: Note) -> Track? {
         guard let path = n.listenPath else { return nil }
         let tag = BookTag.decode(n.book)
         let title = tag.map { t.bookBar($0) } ?? (n.title.isEmpty ? t.t("note.untitled") : n.title)      // 446：书的写「哪一段 · 书名」
-        return Track(note: n.id, path: path, title: title, marks: n.markTable[path] ?? [],
+        return Track(note: n.id, path: path, title: title, sheet: markSheet(n, path),
                      day: tag?.groupKey ?? ListenLoop.key(n.createdAt))
     }
 

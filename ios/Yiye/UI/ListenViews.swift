@@ -35,54 +35,65 @@ struct PlaylistScreen: View {
 
     /// 一条属于哪一类（书 / 新闻）
     private func category(_ n: Note) -> ListenCategory { ListenCategory.of(bookTag: n.book) }
-    /// 按天分好的（笔记 createdAt，手机的时区）：新闻
-    private var days: [ListenDay<UUID>] { ListenDays.group(notes.filter { category($0) == .news }.map { (id: $0.id, at: $0.createdAt) }) }
-    /// 508：书架（一本一份，里面照章、段排）
-    private var shelves: [ListenBook<UUID>] { app.bookShelf(notes) }
-    /// 428：每一类里有几条（决定打开时停在哪一类）
-    private var counts: [String: Int] {
-        var c: [String: Int] = [:]
-        for n in notes { c[category(n).id, default: 0] += 1 }
-        return c
-    }
-    /// 428：从某一篇进来的（写字页的小耳机），停在那一篇的类
-    private var startCategory: ListenCategory? {
-        open.startNote.flatMap { id in notes.first { $0.id == id } }.map { category($0) }
-    }
-    /// 428：现在看的是哪一类
-    private var current: ListenCategory {
-        picked ?? ListenCategories.opening(start: startCategory, saved: app.settings.listenCategory, counts: counts)
-    }
-    /// 新闻：一天一组。新的在上面
-    private var sections: [ListenSection] {
-        days.map { ListenSection(key: ListenLoop.key($0.start), at: $0.start, title: dayTitle($0.start), ids: $0.ids) }.sorted { $0.at > $1.at }
-    }
-    /// 144：那几天的钥匙，从上到下
-    private var dayKeys: [String] { sections.map(\.key) }
     private var today: String { ListenLoop.key(Date()) }
 
-    private var byID: [UUID: Note] { Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }) }
+    /// 922：画一屏要用的，开头算一遍，底下全用这一份（以前每一样都是现算的：分天、日期标题画一屏要重算二十几遍，
+    /// 他攒下几十篇以后，点开听力主线程要卡两秒）
+    private struct Page {
+        var notes: [Note] = []
+        var byID: [UUID: Note] = [:]
+        /// 428：现在看的是哪一类
+        var current = ListenCategory.news
+        /// 新闻：一天一组（笔记 createdAt，手机的时区）。新的在上面
+        var sections: [ListenSection] = []
+        /// 508：书架（一本一份，里面照章、段排）；没在看书就空着
+        var books: [ListenBook<UUID>] = []
+
+        /// 144：那几天的钥匙，从上到下
+        var dayKeys: [String] { sections.map(\.key) }
+        /// 新闻从上到下；能选的那些也是它（458 连选按它算）
+        var order: [UUID] { sections.flatMap(\.ids) }
+    }
+
+    private func makePage() -> Page {
+        var p = Page()
+        p.notes = notes
+        p.byID = Dictionary(p.notes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var news: [(id: UUID, at: Date)] = []
+        var counts: [String: Int] = [:]                          // 428：每一类里有几条（决定打开时停在哪一类）
+        for n in p.notes {
+            let c = category(n)
+            counts[c.id, default: 0] += 1
+            if c == .news { news.append((id: n.id, at: n.createdAt)) }
+        }
+        // 428：从某一篇进来的（写字页的小耳机），停在那一篇的类
+        let start = open.startNote.flatMap { p.byID[$0] }.map { category($0) }
+        p.current = picked ?? ListenCategories.opening(start: start, saved: app.settings.listenCategory, counts: counts)
+        p.sections = ListenDays.group(news)
+            .map { ListenSection(key: ListenLoop.key($0.start), at: $0.start, title: dayTitle($0.start), ids: $0.ids) }
+            .sorted { $0.at > $1.at }
+        if p.current == .book { p.books = app.bookShelf(p.notes) }
+        return p
+    }
 
     /// 新闻里能放的（有录音的那些），照分组从上到下的顺序
-    private var tracks: [Track] {
-        let byID = self.byID
-        return sections.flatMap(\.ids).compactMap { id in byID[id].flatMap { n in app.track(n) } }
-    }
+    private func newsTracks(_ p: Page) -> [Track] { p.order.compactMap { id in p.byID[id].flatMap { n in app.track(n) } } }
 
     var body: some View {
         // 508：这一屏是哪些书、点开的是哪本、底下播放条没在放时从哪放（书架上 = 最前面那本）
-        let onBooks = current == .book
-        let byID = self.byID
-        let books = onBooks ? shelves : []
+        let page = makePage()
+        let onBooks = page.current == .book
+        let byID = page.byID
+        let books = page.books
         let book = books.first { $0.id == bookID }
         let front = book ?? books.first
-        let tracks = onBooks ? (front.map { app.bookTracks($0, byID) } ?? []) : self.tracks
+        let tracks = onBooks ? (front.map { app.bookTracks($0, byID) } ?? []) : newsTracks(page)
         let start = front.map { app.startIndex($0, tracks) }
         let bookName = book.map { BookName.short($0.title) }
-        let _ = (pick.selecting, pick.selected)        // 458：批量选一变整页重画，List 的格子才跟着刷新
+        let _ = (pick.selecting, pick.selected, player.measured)        // 458：批量选一变整页重画，List 的格子才跟着刷新
         VStack(spacing: 0) {
             if pick.selecting {
-                DeleteSelectBar(pick: pick) { book?.ids ?? pickOrder }
+                DeleteSelectBar(pick: pick) { book?.ids ?? page.order }
             } else if let bookName {
                 SmartBar(centerInset: 92) {
                     Button { backToShelf() } label: {
@@ -111,10 +122,10 @@ struct PlaylistScreen: View {
             }
 
             // 446：这一页是盖满的，根上的撤销条被它挡住：这里再放一条（在播放条上面）
-            VStack(spacing: 0) { listArea(tracks, books, book, byID) }
+            VStack(spacing: 0) { listArea(tracks, page, book) }
             .frame(maxHeight: .infinity)
             .overlay(alignment: .bottom) { ToastView() }
-            if !notes.isEmpty {
+            if !page.notes.isEmpty {
                 PlayerBar(tracks: tracks, start: start, tint: onBooks ? Ink.cool : Ink.accent)
             }
         }
@@ -133,11 +144,13 @@ struct PlaylistScreen: View {
             app.askRenumber()                   // 510
         }
         .onChange(of: tracks) { _, _ in app.refreshQueue() }      // 144：循环到一半来了新稿子，排进去（亮着的话）。508：排的是正在放的那本书 / 新闻，不是这一页
+        .hangScreen("听力")
     }
 
     /// 列表那一块（空的时候是一句话）。单独成一块：body 再往里叠，编译器容易算不过来
-    @ViewBuilder private func listArea(_ tracks: [Track], _ books: [ListenBook<UUID>], _ book: ListenBook<UUID>?, _ byID: [UUID: Note]) -> some View {
-        if notes.isEmpty {
+    @ViewBuilder private func listArea(_ tracks: [Track], _ page: Page, _ book: ListenBook<UUID>?) -> some View {
+        let byID = page.byID
+        if page.notes.isEmpty {
             VStack(spacing: 12) {
                 Spacer()
                 Image(systemName: "headphones").font(.system(size: 34)).foregroundStyle(Color(Ink.text3))
@@ -155,19 +168,18 @@ struct PlaylistScreen: View {
                 .id(book.id)
                 .transition(.opacity)
         } else {
-            let keys = dayKeys
             // 428：新闻 / 书。点哪类只看哪类
             Segmented(items: ListenCategory.all.map { ($0, t.t($0.titleKey)) },
-                      selection: Binding(get: { current }, set: { choose($0) }))
+                      selection: Binding(get: { page.current }, set: { choose($0) }))
                 .padding(.horizontal, 12)
                 .padding(.top, 6)
                 .accessibilityIdentifier("listen.categories")
-            if !books.isEmpty {
-                BookShelfPage(books: books, byID: byID, open: openBook, trash: trash)
+            if !page.books.isEmpty {
+                BookShelfPage(books: page.books, byID: byID, open: openBook, trash: trash)
                     .transition(.opacity)
-            } else if current == .book || sections.isEmpty {
+            } else if page.current == .book || page.sections.isEmpty {
                 Spacer()
-                Text(t.t(current.emptyKey))
+                Text(t.t(page.current.emptyKey))
                     .font(.system(size: 16))
                     .foregroundStyle(Color(Ink.text2))
                     .multilineTextAlignment(.center)
@@ -176,7 +188,7 @@ struct PlaylistScreen: View {
                 Spacer()
             } else {
                 ScrollViewReader { proxy in
-                    playlist(tracks, byID, keys)
+                    playlist(tracks, page)
                         .onAppear { scrollBack(proxy) }
                         .onChange(of: scrollTo) { _, _ in scrollBack(proxy) }
                 }
@@ -187,24 +199,23 @@ struct PlaylistScreen: View {
     /// 一行的边距：行和行之间 8 点、左右 12（446 以前 LazyVStack 的样子）
     private static let rowInsets = EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12)
 
-    /// 能选的那些，从上到下（458 连选按它算）
-    private var pickOrder: [UUID] { sections.flatMap(\.ids) }
-
     /// 458：List（不是 ScrollView）：删法挂在它底下的 UICollectionView 上。卡片照旧：透明底、没分隔线、行距不变
-    private func playlist(_ tracks: [Track], _ byID: [UUID: Note], _ keys: [String]) -> some View {
-        List {
-            ForEach(sections, id: \.key) { day in
-                header(day, first: day.key == sections.first?.key, keys: keys)
+    private func playlist(_ tracks: [Track], _ page: Page) -> some View {
+        let keys = page.dayKeys, order = page.order
+        let place = Dictionary(tracks.enumerated().map { ($0.element.note, $0.offset) }, uniquingKeysWith: { a, _ in a })
+        return List {
+            ForEach(page.sections, id: \.key) { day in
+                header(day, first: day.key == keys.first, keys: keys)
                 ForEach(day.ids, id: \.self) { id in
-                    if let n = byID[id] {
+                    if let n = page.byID[id] {
                         Group {
-                            if let i = tracks.firstIndex(where: { $0.note == n.id }) {
+                            if let i = place[id] {
                                 row(i, tracks, n, keys: keys)
                             } else {
                                 WaitingRow(note: n, title: title(n), full: title(n), openText: { textFor = $0 })
                             }
                         }
-                        .deletableRow(n.id, pick: pick, order: { pickOrder }, insets: Self.rowInsets, title: t.t("trash.swipe"),
+                        .deletableRow(n.id, pick: pick, order: { order }, insets: Self.rowInsets, title: t.t("trash.swipe"),
                                       trash: { trash([n.id]) })
                         .id(n.id)
                     }
@@ -218,7 +229,7 @@ struct PlaylistScreen: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 1)
-        .animation(.easeOut(duration: 0.25), value: sections.flatMap(\.ids))     // 446：扔掉的那行收起
+        .animation(.easeOut(duration: 0.25), value: order)     // 446：扔掉的那行收起
         .overlay(alignment: .bottom) {
             if pick.selecting { DeleteBatchBar(pick: pick, trash: trash) }
         }
@@ -226,7 +237,7 @@ struct PlaylistScreen: View {
 
     /// 428：挑一类。正在放的不停（它的队还是原来那类的）；这类上次停的那条滚到眼前
     private func choose(_ c: ListenCategory) {
-        guard c != current else { return }
+        guard c != makePage().current else { return }
         if pick.selecting { pick.end() }                         // 458：换一类，选的那些不带过去
         picked = c
         app.settings.listenCategory = c.id
@@ -247,7 +258,7 @@ struct PlaylistScreen: View {
 
     /// 428：新闻上次停的那条（还在才算）
     private func resumeNews() -> UUID? {
-        ListenCategories.resume(saved: app.settings.listenLast[ListenCategory.news.id], in: days.flatMap(\.ids).map(\.uuidString))
+        ListenCategories.resume(saved: app.settings.listenLast[ListenCategory.news.id], in: makePage().order.map(\.uuidString))
             .flatMap(UUID.init(uuidString:))
     }
 
@@ -272,12 +283,13 @@ struct PlaylistScreen: View {
         began = true
         player.repeatTarget = app.settings.listenRepeat
         player.rate = Float(app.settings.listenRate)
-        let first = open.book == nil ? current : ListenCategory.book       // 477：「去听」进来的停在「书」
+        let page = makePage()
+        let first = open.book == nil ? page.current : ListenCategory.book       // 477：「去听」进来的停在「书」
         picked = first                                           // 428：这回停在哪一类定下来，记住
         app.settings.listenCategory = first.id
         if first == .news, open.startNote == nil { scrollTo = resumeNews() }
         // 508：直接进那本：「去听」指名的、从哪一段的小耳机进来的、上次听的那本；都没有就停在书架
-        let books = first == .book ? shelves : []
+        let books = first == .book ? app.bookShelf(page.notes) : []
         let startBook = open.startNote.flatMap { id in books.first { $0.ids.contains(id) } }
         if first == .book {
             pick.tint = Ink.cool
@@ -285,12 +297,12 @@ struct PlaylistScreen: View {
         }
         let today = self.today
         app.changeLoop { $0.open(today: today) }               // 144：换了一天，回到只亮今天
-        let tracks = startBook.map { app.bookTracks($0, byID) } ?? self.tracks
+        let tracks = startBook.map { app.bookTracks($0, page.byID) } ?? newsTracks(page)
         guard let id = open.startNote, let i = tracks.firstIndex(where: { $0.note == id }) else { return }
         // 从写字页进来的：直接放这篇
         if player.track?.note != id || !player.playlist {
             if startBook == nil {
-                let keys = dayKeys, day = tracks[i].day
+                let keys = page.dayKeys, day = tracks[i].day
                 app.changeLoop { $0.played(day: day, days: keys, today: today) }
             }
             player.play(tracks, from: i, store: app.attachments)
@@ -321,7 +333,7 @@ struct PlaylistScreen: View {
     private func rowLine(_ i: Int, _ tracks: [Track], keys: [String]) -> some View {
         let tr = tracks[i]
         let on = player.playlist && player.track?.note == tr.note
-        let total = player.duration(tr.path, store: app.attachments)
+        let total = player.length(tr.path, store: app.attachments)
         return HStack(spacing: 10) {
             Button {
                 if on { player.playing ? player.pause() : player.resume() }
@@ -348,7 +360,7 @@ struct PlaylistScreen: View {
                                 .font(.system(size: 13).monospacedDigit())
                                 .foregroundStyle(Color(Ink.accent))
                         } else {
-                            Text(VoiceText.clock(total))
+                            Text(total > 0 ? VoiceText.clock(total) : " ")
                                 .font(.system(size: 13).monospacedDigit())
                                 .foregroundStyle(Color(Ink.text3))
                         }
