@@ -316,6 +316,7 @@ enum Demo {
                 }
             }
         }
+        if cfg.screen.hasPrefix("listen-shelf") || cfg.screen.hasPrefix("listen-book") { DemoBooks.seed(app, cfg.screen, zh: zh) }        // 508：书架、一本书
         try? ctx.save()
 
         switch cfg.screen {
@@ -341,6 +342,10 @@ enum Demo {
         case "book-text":                                                                       // 437：书里的一段打开原文，标题下写「Sonnet 5.5 写的」
             app.settings.listenCategory = "book"
             app.listening = ListenOpen(startNote: bookFirst, showText: true)
+        case let s where s.hasPrefix("listen-shelf") || s.hasPrefix("listen-book"):              // 508
+            app.settings.listenCategory = "book"
+            app.listening = ListenOpen(book: DemoBooks.opened)
+            DemoBooks.later(app, s)
         case "listen-cat": app.listening = ListenOpen(startNote: nil)                           // 428：新闻 / 书两类，默认停在新闻
         case let s where s.hasPrefix("book-"): BookDesk.shared.demoSeed(s); BookDesk.shared.open = true     // 427：简写资料（书架、传书、挑章、进度）
         case "book": BookDesk.shared.demoSeed("book"); BookDesk.shared.open = true

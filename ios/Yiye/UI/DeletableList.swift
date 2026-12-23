@@ -21,6 +21,8 @@ import YiyeKit
 final class DeletePick {
     var selecting = false
     var selected: Set<UUID> = []
+    /// 508：勾、全选、取消用什么颜色（听力的书用冷色，别处照整体配色）
+    var tint: UIColor?
     @ObservationIgnored private var dragBase: Set<UUID> = []
     @ObservationIgnored private var dragAnchor = 0
     /// 长按起来的时刻（松手变回 nil）；松手的时刻。松手那一下按钮要是也算一次点按，就不理它（133）
@@ -184,7 +186,7 @@ struct DeleteRow: ViewModifier {
     private func check(_ on: Bool) -> some View {
         Image(systemName: on ? "checkmark.circle.fill" : "circle")
             .font(.system(size: 22))
-            .foregroundStyle(Color(on ? Ink.accent : Ink.text3))
+            .foregroundStyle(Color(on ? pick?.tint ?? Ink.accent : Ink.text3))
             .transition(.move(edge: .leading).combined(with: .opacity))
     }
 
@@ -215,15 +217,16 @@ struct DeleteSelectBar: View {
         let t = app.lang
         // 条数在这里先算好：SmartBar 的格子是后来才画的，在那里面读 pick.selected，选了几条变了它不跟着变（458 头一回 CI 卡在「0 selected」）
         let title = t.f("batch.selected", pick.selected.count)
+        let tint = pick.tint ?? Ink.accent
         SmartBar {
             EmptyView()
         } center: {
             BarTitle(text: title)
         } right: {
             Button(t.t("batch.all")) { pick.all(order()) }
-                .buttonStyle(PlainTextButtonStyle())
+                .buttonStyle(PlainTextButtonStyle(color: tint))
             Button(t.t("batch.cancel")) { pick.end() }
-                .buttonStyle(PlainTextButtonStyle())
+                .buttonStyle(PlainTextButtonStyle(color: tint))
         }
     }
 }

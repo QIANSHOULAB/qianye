@@ -334,6 +334,11 @@ final class AudioPlayback {
     var loop = ListenLoop()
     /// 一篇第一次完整放完一遍（112：记 heardAt）
     @ObservationIgnored var onHeard: ((UUID) -> Void)?
+    /// 508：听力列表里换到一篇开始放 / 放到队尾停了。记「听到哪」、排队都挂在这上面，跟哪一页开着没关系
+    @ObservationIgnored var onTrack: ((UUID) -> Void)?
+    @ObservationIgnored var onEnded: ((UUID) -> Void)?
+    /// 508：放到队尾停住了（再点播放，后头来了新的段就接新的）
+    @ObservationIgnored private var ended = false
 
     var track: Track? { queue.indices.contains(index) ? queue[index] : nil }
     var marks: [ListenMark] { track?.marks ?? [] }
@@ -404,10 +409,12 @@ final class AudioPlayback {
             position = p.currentTime
             passes = 0
             locked = nil
+            ended = false
             if play { p.play(); playing = true } else { playing = false }
             setUpRemote()
             nowPlaying()
             startTick()
+            if playlist { onTrack?(t.note) }
         } catch {
             // 这篇放不了：列表里就跳下一篇
             if playlist, index + 1 < queue.count { index += 1; load(store: store, at: 0, play: play) } else { stop() }
@@ -422,6 +429,9 @@ final class AudioPlayback {
 
     func resume() {
         guard let p = player else { return }
+        // 508：一本书放完最后一段停住了，后头又来了新的段：接新的，不把放完的那段再来一遍
+        if ended, playlist, let day = track?.day, day.hasPrefix("book:"), index + 1 < queue.count { nextTrack(); if playing { return } }
+        ended = false
         p.play()
         playing = true
         nowPlaying()
@@ -549,6 +559,7 @@ final class AudioPlayback {
         position = 0
         p.currentTime = 0
         nowPlaying()
+        if playlist, let t = track { ended = true; onEnded?(t.note) }
     }
 
     private func startTick() {

@@ -60,6 +60,7 @@ book.ch.queued.1	Queued · 1 part
 book.ch.stuck	Stuck. Trying again soon.
 book.ch.wait	Sent %1$lld of %2$lld
 book.ch.working	Written %1$lld · voiced %2$lld · sent %3$lld of %4$lld
+book.chapter	Chapter %lld
 book.choose	Choose a book
 book.drop	Remove this book
 book.drop.ask	Remove this book and its unfinished chapters? What’s already in Listen stays.
@@ -70,8 +71,6 @@ book.empty	This file is empty
 book.empty.shelf	No books yet. Drop one in. I’ll chew it up and read it to you.
 book.formats	E-books, PDF, Word, plain text. Locked ones won’t open.
 book.go	Resume
-book.group.n	%lld parts
-book.group.n.1	1 part
 book.kept	Chapters already underway keep their writer.
 book.listen	Listen
 book.locked	This one is locked. Can’t open it.
@@ -341,6 +340,7 @@ listen.prevSentence	Previous sentence
 listen.redub	Re-dub
 listen.remove	Remove from Listening
 listen.removed	Removed from Listening. The note stays.
+listen.shelf	Shelf
 listen.showText	Show text
 listen.speak	Read aloud
 listen.speakFailed	Couldn’t read it: %@

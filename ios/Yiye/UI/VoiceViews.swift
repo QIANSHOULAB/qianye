@@ -264,13 +264,14 @@ struct AudioRow: View {
 struct ProgressLine: View {
     let position: TimeInterval
     let total: TimeInterval
+    var tint: UIColor = Ink.accent
     let seek: (Double) -> Void
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color(Ink.text3).opacity(0.3)).frame(height: 4)
-                Capsule().fill(Color(Ink.accent)).frame(width: total > 0 ? g.size.width * CGFloat(min(1, position / total)) : 0, height: 4)
+                Capsule().fill(Color(tint)).frame(width: total > 0 ? g.size.width * CGFloat(min(1, position / total)) : 0, height: 4)
             }
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())

@@ -796,8 +796,8 @@ S = {
  "report.card.notice": ("拍板 +1", "Your call +1"),
  "book.spot": ("第 %1$lld 章 · 第 %2$lld 段", "Ch %1$lld · Part %2$lld"),
  "book.spot.part": ("第 %lld 段", "Part %lld"),
- "book.group.n": ("%lld 段", "%lld parts"),
- "book.group.n.1": ("1 段", "1 part"),
+ "book.chapter": ("第 %lld 章", "Chapter %lld"),
+ "listen.shelf": ("书架", "Shelf"),
  # 388 翻译（工具箱里那一格）
  "tools.trans": ("翻译", "Translate"),
  "trans.placeholder": ("看不懂的、说不出口的，都丢这儿。", "Can’t read it? Can’t say it? Drop it here."),

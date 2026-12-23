@@ -953,6 +953,23 @@
         }
       }
     },
+    "book.chapter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 章"
+          }
+        }
+      }
+    },
     "book.choose": {
       "extractionState": "manual",
       "localizations": {
@@ -1119,40 +1136,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "接着来"
-          }
-        }
-      }
-    },
-    "book.group.n": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld parts"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 段"
-          }
-        }
-      }
-    },
-    "book.group.n.1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 part"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 段"
           }
         }
       }
@@ -5726,6 +5709,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "从听力拿掉了，笔记还在"
+          }
+        }
+      }
+    },
+    "listen.shelf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shelf"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书架"
           }
         }
       }

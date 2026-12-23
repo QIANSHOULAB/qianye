@@ -10,6 +10,8 @@ struct VoiceStars: View {
     /// 无障碍号的前缀：bar、sheet、row
     let tag: String
     var small = false
+    /// 508：书那两屏用冷色
+    var tint: UIColor = Ink.accent
     @Environment(AppModel.self) private var app
     private var t: Lang { app.lang }
 
@@ -38,7 +40,7 @@ struct VoiceStars: View {
                     Button { rate(app.shelf.undoStars(voice)) } label: {
                         Text(t.t("star.undo"))
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(Ink.accent))
+                            .foregroundStyle(Color(tint))
                             .padding(.horizontal, 8)
                             .frame(minHeight: 30)
                             .contentShape(Rectangle())
@@ -54,7 +56,7 @@ struct VoiceStars: View {
         Button { rate(n) } label: {
             Image(systemName: n <= stars ? "star.fill" : "star")
                 .font(.system(size: small ? 13 : 15))
-                .foregroundStyle(Color(n <= stars ? Ink.accent : Ink.text3))
+                .foregroundStyle(Color(n <= stars ? tint : Ink.text3))
                 .frame(width: small ? 28 : 32, height: small ? 28 : 32)
                 .contentShape(Rectangle())
         }

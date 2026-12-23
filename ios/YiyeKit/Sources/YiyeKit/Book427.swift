@@ -468,6 +468,8 @@ public struct BookTag: Codable, Equatable, Sendable {
     public var by: String?
     /// 441：这一段是哪个模型查过的（「Fable 5.2」）；没查（老稿子、复查关着、查不通）没有
     public var checked: String?
+    /// 508：重写到第几回（大管家在信里带的）；头一稿没有
+    public var redo: Int?
 
     /// 稿子上那一小行：「Opus 5.5 写 · Fable 5.2 查」；只有写的人就是「Sonnet 5.5 写的」（文字由界面按语言拼，这里只给两个名字）
     public var writers: (by: String, checked: String)? {
@@ -475,13 +477,14 @@ public struct BookTag: Codable, Equatable, Sendable {
         return (by, checked ?? "")
     }
 
-    public init(id: String, title: String, chapter: Int, chapterTitle: String = "", part: Int, parts: Int, by: String? = nil, checked: String? = nil) {
+    public init(id: String, title: String, chapter: Int, chapterTitle: String = "", part: Int, parts: Int, by: String? = nil, checked: String? = nil,
+                redo: Int? = nil) {
         self.id = id; self.title = title; self.chapter = chapter; self.chapterTitle = chapterTitle; self.part = part; self.parts = parts
-        self.by = by; self.checked = checked
+        self.by = by; self.checked = checked; self.redo = redo
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, chapter, part, parts, by, checked
+        case id, title, chapter, part, parts, by, checked, redo
         case chapterTitle = "chapter_title"
     }
 
@@ -497,6 +500,7 @@ public struct BookTag: Codable, Equatable, Sendable {
         by = b.isEmpty ? nil : b
         let k = (try? c.decodeIfPresent(String.self, forKey: .checked)) ?? ""
         checked = k.isEmpty ? nil : k
+        redo = try? c.decodeIfPresent(Int.self, forKey: .redo)
     }
 
     /// 听力里这本书当「一天」用的钥匙（循环亮不亮、放完接着放谁都按它）

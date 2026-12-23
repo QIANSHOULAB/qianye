@@ -24,9 +24,10 @@ public enum ListenRule {
         !kinds.isEmpty && kinds.allSatisfy { isListen(kind: $0) }
     }
 
-    /// 该不该自动清：只管听力；听完（heardAt 有值）满 7 天。没听完的、普通便签一律不清
-    public static func shouldClean(kind: String, heardAt: Date?, now: Date) -> Bool {
-        guard isListen(kind: kind), let h = heardAt else { return false }
+    /// 该不该自动清：只管听力；听完（heardAt 有值）满 7 天。没听完的、普通便签一律不清。
+    /// 508：书的段（book 是 Note.book，空 = 不是书）也不清，只有他自己扔才没：一本书听着听着前头不能缺段
+    public static func shouldClean(kind: String, heardAt: Date?, book: String = "", now: Date) -> Bool {
+        guard isListen(kind: kind), book.isEmpty, let h = heardAt else { return false }
         return now.timeIntervalSince(h) >= cleanSeconds
     }
 

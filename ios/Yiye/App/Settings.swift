@@ -42,6 +42,8 @@ final class Settings {
     /// 428：听力上次停在哪一类（news / book）、每一类上次停在哪一条（笔记 id）
     var listenCategory: String { didSet { save("yiye.listenCategory", listenCategory) } }
     var listenLast: [String: String] { didSet { save("yiye.listenLast", listenLast) } }
+    /// 508：每本书听到哪（书的编号 → 哪段、几点、放完没有）。「上次听的那本」也从这里算
+    var listenBooks: [String: BookPlace] { didSet { if listenBooks != oldValue { save("yiye.listenBooks", ListenBooks.encode(listenBooks)) } } }
     /// 222：原文页「跟着放」（正在放的那句自己滚到中间）。默认开，记住
     var listenFollow: Bool { didSet { save("yiye.listenFollow", listenFollow) } }
 
@@ -93,6 +95,7 @@ final class Settings {
         listenLoopDay = loaded.litDay
         listenCategory = persist ? (d.string(forKey: "yiye.listenCategory") ?? "") : ""
         listenLast = persist ? ((d.dictionary(forKey: "yiye.listenLast") as? [String: String]) ?? [:]) : [:]
+        listenBooks = persist ? ListenBooks.decode(d.data(forKey: "yiye.listenBooks")) : [:]
         listenFollow = persist ? (d.object(forKey: "yiye.listenFollow") as? Bool ?? true) : true
         callLockOK = persist ? d.bool(forKey: "yiye.callLockOK") : false
         callCarry = persist ? (d.stringArray(forKey: "yiye.callCarry") ?? []) : []

@@ -133,6 +133,8 @@ final class AppModel {
         QuquDesk.shared.start(self)                                            // 503 斗蛐蛐：最后一份牌面、说过的
         AudioPlayback.shared.loop = settings.listenLoop
         AudioPlayback.shared.onHeard = { [weak self] id in self?.heard(id) }
+        AudioPlayback.shared.onTrack = { [weak self] id in self?.nowOn(id) }            // 508
+        AudioPlayback.shared.onEnded = { [weak self] id in self?.bookEnded(id) }
         butler.start()
         if demo == nil { companion.setUp() }
     }
@@ -274,7 +276,7 @@ final class AppModel {
         let text: String
         if notes.count == 1 {
             let n = notes[0]
-            text = t.f("trash.toast", n.title.isEmpty ? t.t("note.untitled") : n.title)
+            text = t.f("trash.toast", BookTag.decode(n.book).map { t.bookBar($0) } ?? (n.title.isEmpty ? t.t("note.untitled") : n.title))      // 508：书的段写「哪一段 · 书名」
         } else {
             text = t.f("trash.toastMany", notes.count)
         }
@@ -328,10 +330,10 @@ final class AppModel {
         }
     }
 
-    /// 112：听完满 7 天的听力，自己进废纸篓（留 3 天能放回）。没听完的、普通便签一条都不动。打开 app、回到前台跑，不加后台任务
+    /// 112：听完满 7 天的听力（508：书的段不算），自己进废纸篓（留 3 天能放回）。没听完的、普通便签一条都不动。打开 app、回到前台跑，不加后台任务
     func cleanHeard() {
         let now = Date()
-        let old = allNotes().filter { !$0.trashed && ListenRule.shouldClean(kind: $0.kind, heardAt: $0.heardAt, now: now) }
+        let old = allNotes().filter { !$0.trashed && ListenRule.shouldClean(kind: $0.kind, heardAt: $0.heardAt, book: $0.book, now: now) }
         deleteMany(old, quiet: true)
     }
 
@@ -640,6 +642,7 @@ final class AppModel {
                 if latest { dubFailed(n, error: nil) }
                 return
             }
+            let had = n.listenPath != nil
             let ext = (a as NSString).pathExtension.lowercased()
             let name = Listen.deliveryName(note: nid, ext: ext.isEmpty ? "mp3" : ext)
             AudioPlayback.shared.forget(name)
@@ -653,7 +656,14 @@ final class AppModel {
                 shelf.delivered(nid, audio: rel, voice: d.voice, trans: d.trans)
             }
             if latest { n.dub = "" }
+            // 508：书的段原地换了录音：当没听过，前面亮个小点
+            if had, var tag = BookTag.decode(n.book) {
+                tag.redo = (tag.redo ?? 0) + 1
+                n.book = tag.encoded()
+                n.heardAt = nil
+            }
             changed(n)
+            takeSpot(n)
             show(t.f("listen.dubbed", n.title.isEmpty ? t.t("note.untitled") : n.title))
             return
         }
@@ -682,19 +692,30 @@ final class AppModel {
         }
         try? context.save()
         mirror.saveSoon(n, attachments: attachments)
-        // 477：同一本书同一段的旧稿换下来（进废纸篓，3 天能放回）：重写、补寄的都是新编号
-        if let tag = d.book, !n.audioPaths.isEmpty {
+        takeSpot(n)
+        settings.deliveredIDs = Array((settings.deliveredIDs + [d.id]).suffix(500))
+        show(t.f("listen.arrived", d.book.map { t.bookBar($0) } ?? (n.title.isEmpty ? t.t("note.untitled") : n.title)))
+    }
+
+    /// 477：同一本书同一段的旧稿换下来（进废纸篓，3 天能放回）：重写、补寄的都是新编号。
+    /// 508：「上次停在这段」跟着换成新的；正在放的就是旧的那段，让它放完；正在放这本书，队当场排好
+    private func takeSpot(_ n: Note) {
+        guard let tag = BookTag.decode(n.book) else { return }
+        if n.listenPath != nil {
             let old = allNotes().filter { o in
-                guard !o.trashed, o.id != id, let b = BookTag.decode(o.book) else { return false }
-                return b.id == tag.id && b.chapter == tag.chapter && b.part == tag.part
+                !o.trashed && o.id != n.id && (BookTag.decode(o.book).map { ListenBooks.sameSpot($0, tag) } ?? false)
             }
             if !old.isEmpty {
-                AudioPlayback.shared.drop(Set(old.map(\.id)))
+                for o in old where n.heardAt == nil {
+                    if let b = BookTag.decode(o.book) { n.heardAt = ListenBooks.heard(new: tag, old: b, oldHeard: o.heardAt) }
+                }
+                let names = Set(old.map(\.id.uuidString))
+                settings.listenBooks = ListenBooks.moved(settings.listenBooks, from: names, to: n.id.uuidString)
+                settings.listenLast = ListenBooks.moved(settings.listenLast, from: names, to: n.id.uuidString)
                 deleteMany(old, quiet: true)
             }
         }
-        settings.deliveredIDs = Array((settings.deliveredIDs + [d.id]).suffix(500))
-        show(t.f("listen.arrived", n.title.isEmpty ? t.t("note.untitled") : n.title))
+        refreshQueue()
     }
 
     // ---------------------------------------------------------------- 深聊（107）
