@@ -227,8 +227,6 @@ private struct PaySwitch: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(name)
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier("book.pay." + side.rawValue)
             }
