@@ -90,10 +90,14 @@ book.part.redo	Part %lld · to redo
 book.part.stuck	Part %lld · stuck
 book.part.working	Part %lld · in progress
 book.parts.open	Pick parts (%lld in this chapter)
+book.pay.api	API
+book.pay.crew	Crew
+book.pay.crew.line	The plan pays. The API key sleeps.
 book.pick.cost	About $%1$@ · about %2$lld min of listening
 book.pick.cost.nop	No price yet · about %lld min of listening
 book.pick.go	Start
 book.pick.sum	Chapters %1$lld · parts %2$lld
+book.pick.time	About %lld min of listening
 book.picked	Queued. Parts land in Listen one by one. You can close the app.
 book.redo.part	Rewrite part %lld
 book.redo.parts	Rewrite these %lld parts

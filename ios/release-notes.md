@@ -1,3 +1,4 @@
+0.7.111：书谁来写你说了算：「简写资料」顶上多一个开关，API 和施工队随手拨。拨到施工队走包月，API 的钱一分不动，活照干。 You pick who writes your books: flip between API and Crew at the top of the shelf. Crew runs on your plan and leaves the API money alone.
 0.7.110：听力点一下就动，不再先发一秒呆：点播放、换下一篇、打开听力、翻书架都不卡界面了。 Listening responds the moment you tap: play, skip, open the list or browse your books, and nothing freezes while the audio gets ready.
 0.7.109：认知化粪池能在手机上传书了：右上「传书」选几本，或者点一本还没放的选「从手机传这本」，它自己进电脑，断了接着传，你不用再跑去电脑前拖文件。 Mind Sump takes books straight from your phone: tap Add books, or pick the exact one on the shelf. They land on your PC by themselves and resume if interrupted.
 0.7.108：老段换新章号不用你先去「简写资料」转一圈，打开 ONE 它自己问、自己搬。 Old parts move to their real chapters by themselves as soon as you open ONE.

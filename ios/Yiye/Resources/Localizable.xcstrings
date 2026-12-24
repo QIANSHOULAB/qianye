@@ -1463,6 +1463,57 @@
         }
       }
     },
+    "book.pay.api": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API"
+          }
+        }
+      }
+    },
+    "book.pay.crew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crew"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "施工队"
+          }
+        }
+      }
+    },
+    "book.pay.crew.line": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The plan pays. The API key sleeps."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走包月，API 一分不动"
+          }
+        }
+      }
+    },
     "book.pick.cost": {
       "extractionState": "manual",
       "localizations": {
@@ -1527,6 +1578,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld 章 · %2$lld 段"
+          }
+        }
+      }
+    },
+    "book.pick.time": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %lld min of listening"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听完约 %lld 分钟"
           }
         }
       }

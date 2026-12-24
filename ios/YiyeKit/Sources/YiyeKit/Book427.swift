@@ -55,6 +55,11 @@ public struct BookAsk: Codable, Equatable, Sendable {
     public var missing: [String]?
     /// 510：我认得重新切章（大管家没见过这个标记就不动手机上现有的书）
     public var cut: Int?
+    /// 516：谁来写（"api" / "crew"）和他什么时候拨的：pick / next / redo / go / status 都带，op = "pay" 就是拨开关
+    public var pay: String?
+    public var payAt: Double?
+
+    public mutating func set(pay p: BookPay?) { pay = p?.side.rawValue; payAt = p?.at }
 
     public init(op: String, name: String? = nil, bid: String? = nil, chapters: [Int]? = nil, models: [String: String]? = nil,
                 model: String? = nil, review: String? = nil, rest: Bool? = nil, chapter: Int? = nil, part: Int? = nil,
@@ -67,7 +72,8 @@ public struct BookAsk: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort, parts, missing, cut
+        case op, name, bid, chapters, models, model, review, rest, chapter, part, effort, parts, missing, cut, pay
+        case payAt = "pay_at"
         case reviewEffort = "review_effort"
     }
 }
@@ -352,16 +358,20 @@ public struct BookStatus: Codable, Equatable, Sendable {
     public var defaultReviewEffort: String
     /// 511：这个月 API 花了约多少（大管家自己记的）；没说 = nil，书架上就不写那一行
     public var api: BookMoney?
+    /// 516：谁来写的开关（大管家存着的）；没说 = 老大管家，不显示开关
+    public var pay: BookPay?
 
     public init(books: [BookInfo] = [], at: String? = nil, models: [BookModel] = [], defaultModel: String = "opus", defaultReview: String = "opus",
-                efforts: [BookEffort] = [], defaultEffort: String = "high", defaultReviewEffort: String = "high", api: BookMoney? = nil) {
-        self.api = api
+                efforts: [BookEffort] = [], defaultEffort: String = "high", defaultReviewEffort: String = "high", api: BookMoney? = nil,
+                pay: BookPay? = nil) {
+        self.api = api; self.pay = pay
         self.books = books; self.at = at; self.models = models; self.defaultModel = defaultModel; self.defaultReview = defaultReview
         self.efforts = efforts; self.defaultEffort = defaultEffort; self.defaultReviewEffort = defaultReviewEffort
     }
 
     private enum CodingKeys: String, CodingKey {
-        case books, at, models, efforts, api
+        case books, at, models, efforts, api, pay
+        case payAt = "pay_at"
         case defaultModel = "default_model"
         case defaultReview = "default_review"
         case defaultEffort = "default_effort"
@@ -372,6 +382,9 @@ public struct BookStatus: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         at = try? c.decodeIfPresent(String.self, forKey: .at)
         api = try? c.decodeIfPresent(BookMoney.self, forKey: .api)
+        if let side = try? c.decodeIfPresent(BookPay.Side.self, forKey: .pay) {
+            pay = BookPay(side: side, at: (try? c.decodeIfPresent(Double.self, forKey: .payAt)) ?? 0)
+        }
         books = c.contains(.books) ? Loose.list(c, .books) : []
         models = c.contains(.models) ? Loose.list(c, .models) : []
         defaultModel = ((try? c.decodeIfPresent(String.self, forKey: .defaultModel)) ?? "opus").lowercased()
@@ -380,6 +393,22 @@ public struct BookStatus: Codable, Equatable, Sendable {
         efforts = c.contains(.efforts) ? Loose.list(c, .efforts) : []
         defaultEffort = ((try? c.decodeIfPresent(String.self, forKey: .defaultEffort)) ?? "high").lowercased()
         defaultReviewEffort = ((try? c.decodeIfPresent(String.self, forKey: .defaultReviewEffort)) ?? "high").lowercased()
+    }
+
+    /// 516：pay 和 pay_at 是平着的两个字段，存回手机也写成一样
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(books, forKey: .books)
+        try c.encodeIfPresent(at, forKey: .at)
+        try c.encode(models, forKey: .models)
+        try c.encode(efforts, forKey: .efforts)
+        try c.encodeIfPresent(api, forKey: .api)
+        try c.encodeIfPresent(pay?.side, forKey: .pay)
+        try c.encodeIfPresent(pay?.at, forKey: .payAt)
+        try c.encode(defaultModel, forKey: .defaultModel)
+        try c.encode(defaultReview, forKey: .defaultReview)
+        try c.encode(defaultEffort, forKey: .defaultEffort)
+        try c.encode(defaultReviewEffort, forKey: .defaultReviewEffort)
     }
 }
 

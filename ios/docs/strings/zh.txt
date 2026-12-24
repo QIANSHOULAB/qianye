@@ -90,10 +90,14 @@ book.part.redo	第 %lld 段 · 要重写
 book.part.stuck	第 %lld 段 · 停着
 book.part.working	第 %lld 段 · 在做
 book.parts.open	挑某一段做（这章共 %lld 段）
+book.pay.api	API
+book.pay.crew	施工队
+book.pay.crew.line	走包月，API 一分不动
 book.pick.cost	约 %1$@ 美元 · 听完约 %2$lld 分钟
 book.pick.cost.nop	价钱还没定 · 听完约 %lld 分钟
 book.pick.go	开写
 book.pick.sum	%1$lld 章 · %2$lld 段
+book.pick.time	听完约 %lld 分钟
 book.picked	排上了。写好一段送一段，手机关了也行。
 book.redo.part	重写第 %lld 段
 book.redo.parts	重写这 %lld 段

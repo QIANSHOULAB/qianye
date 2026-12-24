@@ -48,7 +48,15 @@ private struct BookShelf: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if let m = d.status.api, m.isThisMonth(now: Date()) { money(m) }
+                    VStack(spacing: 4) {
+                        if d.pay != nil { PaySwitch().frame(maxWidth: .infinity) }
+                        if d.free {
+                            Text(t.t("book.pay.crew.line"))
+                                .font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
+                                .frame(maxWidth: .infinity, minHeight: 24)
+                                .accessibilityIdentifier("book.pay.line")
+                        } else if let m = d.status.api, m.isThisMonth(now: Date()) { money(m) }
+                    }
                     Button { picking = true } label: { Text(t.t("book.choose")).frame(maxWidth: .infinity) }
                         .buttonStyle(SmartButtonStyle(prominent: true, minWidth: 160))
                         .accessibilityIdentifier("book.choose")
@@ -195,6 +203,39 @@ private struct UploadRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 3).fill(Color(Ink.paper)).shadow(color: .black.opacity(0.12), radius: 1.5, y: 1))
         .accessibilityIdentifier("book.upload")
+    }
+}
+
+/// 516：谁来写：「API」「施工队」两格，跟档位那条（effortBar）一个样子。书架顶上、章节表底下各摆一个，拨的是同一个
+private struct PaySwitch: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let d = BookDesk.shared
+        HStack(spacing: 0) {
+            ForEach(BookPay.Side.allCases, id: \.self) { side in
+                let on = d.pay?.side == side
+                let name = app.lang.t(side == .api ? "book.pay.api" : "book.pay.crew")
+                Button { d.choosePay(side) } label: {
+                    Text(name)
+                        .font(.system(size: 13, weight: on ? .semibold : .regular))
+                        .foregroundStyle(Color(on ? Ink.accent : Ink.text2))
+                        .lineLimit(1)
+                        .frame(minWidth: 56, minHeight: 36)
+                        .padding(.horizontal, 6)
+                        .background(on ? Color(Ink.accent).opacity(0.12) : Color.clear)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("book.pay." + side.rawValue)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(Ink.rule), lineWidth: 0.5))
+        .fixedSize()
     }
 }
 
@@ -512,9 +553,11 @@ private struct BookChapters: View {
                     VStack(spacing: 1) {
                         Text(m.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text))
                         Text(m.label).font(.system(size: 11)).foregroundStyle(Color(Ink.text2))
-                        Text(usable ? cellPrice(d, m, reviewer: reviewer, show: show) : m.why)
-                            .font(.system(size: 11)).foregroundStyle(Color(Ink.text3))
-                            .lineLimit(1).minimumScaleFactor(0.8)
+                        if !usable || !d.free {                // 516：施工队写不花 API 的钱，不写价
+                            Text(usable ? cellPrice(d, m, reviewer: reviewer, show: show) : m.why)
+                                .font(.system(size: 11)).foregroundStyle(Color(Ink.text3))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                        }
                     }
                     .opacity(usable ? 1 : 0.45)
                     .frame(minWidth: 76)
@@ -527,7 +570,7 @@ private struct BookChapters: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(m.label)
-                .accessibilityValue(usable ? cellPrice(d, m, reviewer: reviewer, show: show) : m.why)
+                .accessibilityValue(!usable ? m.why : d.free ? "" : cellPrice(d, m, reviewer: reviewer, show: show))
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier((reviewer ? "book.review." : "book.model.") + m.family)
             }
@@ -589,12 +632,25 @@ private struct BookChapters: View {
         }
     }
 
+    /// 516：「谁来写」那行字，右边是 API / 施工队；一行放不下，开关就挪到下一行
+    @ViewBuilder
+    private func writerTitle(_ d: BookDesk) -> some View {
+        let words = Text(t.t("book.model.title")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
+        if d.pay == nil {
+            words.frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { words.lineLimit(1).fixedSize(); Spacer(minLength: 0); PaySwitch() }
+                VStack(alignment: .leading, spacing: 4) { words; PaySwitch() }.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
     /// 441：下面一条：两排选模型（谁来写、谁来挑毛病，下一段开工起算数）；勾了章的话再加「开写」和价钱
     private func pickBar(_ sum: BookCost.Sum, show: Bool) -> some View {
         let d = BookDesk.shared
         return VStack(spacing: 6) {
-            Text(t.t("book.model.title")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 6)
+            writerTitle(d).padding(.horizontal, 16).padding(.top, 6)
             pickRow(d, reviewer: false, show: show)
             Text(t.t("book.review.title")).font(.system(size: 12)).foregroundStyle(Color(Ink.text3))
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16)
@@ -604,7 +660,7 @@ private struct BookChapters: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t.f("book.pick.sum", sum.chapters, sum.parts))
                             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color(Ink.text))
-                        Text(sum.priced ? t.f("book.pick.cost", BookCost.dollars(sum.usd), sum.minutes) : t.f("book.pick.cost.nop", sum.minutes))
+                        Text(d.free ? t.f("book.pick.time", sum.minutes) : sum.priced ? t.f("book.pick.cost", BookCost.dollars(sum.usd), sum.minutes) : t.f("book.pick.cost.nop", sum.minutes))
                             .font(.system(size: 12)).foregroundStyle(Color(Ink.text2))
                     }
                     Spacer(minLength: 0)

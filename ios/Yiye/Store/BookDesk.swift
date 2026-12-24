@@ -71,6 +71,29 @@ final class BookDesk {
         UserDefaults.standard.set(id, forKey: "book443.reviewEffort")
     }
 
+    /// 516：谁来写，API 还是施工队（整个书架一个，存在手机上）。大管家没说过这回事（老版本）= nil，不显示开关
+    private var minePay: BookPay? = UserDefaults.standard.data(forKey: "book516.pay").flatMap { try? JSONDecoder().decode(BookPay.self, from: $0) }
+    var pay: BookPay? { BookPay.current(mine: minePay, said: status.pay) }
+    /// 施工队在写：不花 API 的钱，价钱都不摆
+    var free: Bool { pay?.side == .crew }
+
+    /// 点下去马上变，信随后寄；信还没到、别的信先到，都以最后一次拨的为准（pay_at）
+    func choosePay(_ side: BookPay.Side) {
+        guard let now = pay, now.side != side else { return }
+        let p = BookPay.tapped(side, now: Date().timeIntervalSince1970, after: now)
+        minePay = p
+        if let d = try? JSONEncoder().encode(p) { UserDefaults.standard.set(d, forKey: "book516.pay") }
+        post(BookAsk(op: "pay"))
+    }
+
+    /// 516：每封信都带上他眼前看到的那一边
+    private func paid(_ ask: BookAsk) -> BookAsk {
+        guard ["pay", "pick", "next", "redo", "go", "status"].contains(ask.op) else { return ask }
+        var a = ask
+        a.set(pay: pay)
+        return a
+    }
+
     /// 等回话的信（ButlerService 认回信用）：传书的 + 手机没问就推来的也认 stage
     var waitingIDs: Set<String> { Set(uploads.filter { $0.step == .waiting || $0.step == .sending }.map(\.id)).union(asked) }
     @ObservationIgnored private var asked: Set<String> = []
@@ -143,7 +166,7 @@ final class BookDesk {
         let got = Set(app.settings.deliveredIDs)
         let missing = status.books.flatMap(\.chapters).flatMap(\.ids).filter { !$0.isEmpty && !got.contains($0) }
         Task {
-            _ = await app.butler.sendBook(req(id, BookAsk(op: "status", missing: missing.isEmpty ? nil : missing)))
+            _ = await app.butler.sendBook(req(id, paid(BookAsk(op: "status", missing: missing.isEmpty ? nil : missing))))
             try? await Task.sleep(nanoseconds: 12_000_000_000)
             asked.remove(id)
             refreshing = false
@@ -395,7 +418,8 @@ final class BookDesk {
     private func post(_ ask: BookAsk) { post([ask]) }
 
     /// 一封寄完才寄下一封（顺序要紧，见 start）
-    private func post(_ asks: [BookAsk]) {
+    private func post(_ list: [BookAsk]) {
+        let asks = list.map(paid)
         if demo {
             if UserDefaults.standard.bool(forKey: "YiyeBookProbe") {
                 let e = JSONEncoder()
@@ -509,7 +533,7 @@ final class BookDesk {
         let old = Set(status.books.filter { $0.cut < 2 }.map(\.bid))
         status = BookStatus(books: out, at: st.at, models: st.models, defaultModel: st.defaultModel, defaultReview: st.defaultReview,
                             efforts: st.efforts, defaultEffort: st.defaultEffort, defaultReviewEffort: st.defaultReviewEffort,
-                            api: st.api ?? status.api)
+                            api: st.api ?? status.api, pay: BookPay.newer(st.pay, status.pay))
         for book in status.books where book.cut >= 2 && old.contains(book.bid) { editPicks(book.bid) { $0 = BookPicks() } }
         // 476/507：做好了的章从勾里拿掉，已经不是「做好了」的段从摘掉的里拿出来
         for book in status.books where picks[book.bid] != nil { editPicks(book.bid) { $0.settle(book) } }
@@ -524,11 +548,13 @@ final class BookDesk {
     func demoSeed(_ screen: String) {
         status = screen == "book-cut" || screen == "book-cut-chapters" ? BookDemo.cutStatus : BookDemo.status
         status.api = BookMoney(month: BookMoney.month(of: Date()), usd: screen == "book-cut" ? 20.76 : 84.3, cap: 100, since: "2026-12-18")
+        status.pay = BookPay(side: .api, at: 0)
+        minePay = screen.hasPrefix("book-crew") ? BookPay(side: .crew, at: 1) : nil
         byHost = ["demo": status.books]
         uploads = screen == "book-upload" ? [BookDemo.upload] : []
-        if screen == "book-chapters" || screen == "book-progress" || screen == "book-cut-chapters" { shown = status.books.first?.bid }
+        if screen == "book-chapters" || screen == "book-progress" || screen == "book-cut-chapters" || screen == "book-crew-chapters" { shown = status.books.first?.bid }
         picks = [:]
-        if screen == "book-chapters" { editPicks(shown) { $0.chosen = [5, 6] } }
+        if screen == "book-chapters" || screen == "book-crew-chapters" { editPicks(shown) { $0.chosen = [5, 6] } }
         persistStatus()
     }
 }

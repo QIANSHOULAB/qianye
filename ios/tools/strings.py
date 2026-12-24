@@ -806,6 +806,10 @@ S = {
  "listen.local": ("本机", "local"),
  "listen.localVoice": ("本机配音", "Voiced on your PC"),
  "book.money": ("这个月 API 约 %1$@ / %2$@", "API this month: about %1$@ of %2$@"),
+ "book.pay.api": ("API", "API"),
+ "book.pay.crew": ("施工队", "Crew"),
+ "book.pay.crew.line": ("走包月，API 一分不动", "The plan pays. The API key sleeps."),
+ "book.pick.time": ("听完约 %lld 分钟", "About %lld min of listening"),
  "book.money.tip": ("大管家自己记的，准数看 Console", "The butler’s own tally. Exact figures are in Console."),
  "listen.shelf": ("书架", "Shelf"),
  # 388 翻译（工具箱里那一格）
