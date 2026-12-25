@@ -1,0 +1,13 @@
+308 界面卡了 0.3 秒（听力 · 之前点开「听力」），卡在 UIKitCore +[UITraitCollection setCurrentTraitCollection:] < UIKitCore -[UIDynamicProviderColor _resolvedColorWithTrait… < UIKitCore -[UIDynamicColor resolvedColorWithTraitCollectio… < Yiye $
+== 点一段
+110 界面卡了 0.1 秒（听力 · 0.0 秒前点了播放）
+164 界面卡了 0.2 秒（听力 · 1.2 秒前点了播放）
+== 换下一段
+134 界面卡了 0.1 秒（听力 · 1.0 秒前点了播放）
+== 回书架
+279 界面卡了 0.3 秒（听力 · 2.6 秒前点了播放），卡在 Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x18fe4 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18afc
+  · UIKitCore __swift_instantiateConcreteTypeFromMangledNameV2 < UIKitCore block_destroy_helper.18 < UIKitCore -[UIView _notifySubtreeVisibilityDidChange:isRoo… < Yiye $s4Yiye0A3AppV5$mainyyFZ+0
+== 点新闻
+376 界面卡了 0.4 秒（听力 · 5.2 秒前点了播放），卡在 SwiftUICore $s7SwiftUI20DynamicPropertyCacheV6fields2ofAC6Fi… < AttributeGraph _ZZ18AGTypeApplyFields2EN7Visitor11visit_fieldEP… < AttributeGraph _ZNK2AG5swift8metadata5visitERNS0_16metadata
+  · SwiftData __swift_instantiateGenericMetadata < SwiftData _swift_stdlib_malloc_size < SwiftData block_destroy_helper.48 < Yiye $s4Yiye4NoteC9createdAt10Foundation4DateVvg+0x5b4b4c < Yiye $s4Y
+131 界面卡了 0.1 秒（听力 · 5.6 秒前点了播放）

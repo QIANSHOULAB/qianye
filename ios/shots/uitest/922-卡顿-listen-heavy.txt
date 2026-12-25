@@ -1,0 +1,14 @@
+189 界面卡了 0.2 秒（便签列表），卡在 libAccessibility.dylib AXLocalizedStringForLocale < libAccessibility.dylib AXNSLocalizedStringForLocale < AccessibilitySharedSupport AXSSAccessibilityDescriptionForSymbolName < Yiye $s4Yiye0
+== 打开听力
+761 界面卡了 0.8 秒（听力 · 0.0 秒前点开「听力」），卡在 SwiftUICore $s7SwiftUI20DynamicPropertyCacheV6fields2ofAC6Fi… < AttributeGraph _ZZ18AGTypeApplyFields2EN7Visitor11visit_fieldEP… < AttributeGraph _ZNK2AG5swift8metadata5visitERNS0_16metadata
+  · SwiftUICore $s7SwiftUI20DynamicPropertyCacheV6fields2ofAC6Fi… < AttributeGraph _ZZ18AGTypeApplyFields2EN7Visitor11visit_fieldEP… < AttributeGraph _ZNK2AG5swift8metadata5visitERNS0_16metadata
+  · Yiye+0x10063d4 < Yiye $s4Yiye14PlaylistScreenV8playlist33_143B31A2BDEA…+0x51cac4
+  · Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x18fe4 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18afc
+  · Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x18fe4 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18afc
+  · libicucore.A.dylib _ZN3icu11StringPieceC1EPKc < libicucore.A.dylib _ZN3icu11MeasureUnit12getAvailableEPKcPS0_iR10UE… < libicucore.A.dylib _ZN3icu11MeasureUnit12initCurrencyENS_11StringPi… < 
+245 界面卡了 0.2 秒（听力 · 0.8 秒前点开「听力」），卡在 Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x18fe4 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18afc
+106 界面卡了 0.1 秒（听力 · 4.1 秒前点开「听力」）
+== 点第一篇
+== 暂停
+== 接着放
+== 换下一篇
