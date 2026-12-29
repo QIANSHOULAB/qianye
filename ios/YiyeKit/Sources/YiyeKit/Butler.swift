@@ -146,6 +146,8 @@ public struct ButlerResult: Codable, Equatable, Sendable {
     public var pool: PoolReply?
     /// 斗蛐蛐（503，stage = ququ）：牌面、说一句的回执、划卡。见 Ququ503.swift
     public var ququ: QuquReply?
+    /// 518 听力点词（stage = gloss）：问的那一句译好的一行，跟听力稿 trans.lines 里的一行一样。见 Gloss518.swift
+    public var line: ListenTrans.Line? = nil
     public init(v: Int = 1, id: String, note: String, ok: Bool, text: String?, changes: String?, error: String?, model: String? = nil, at: String? = nil,
                 audio: String? = nil, timing: [String: Double]? = nil, host: String? = nil, heard: String? = nil,
                 stage: String? = nil, title: String? = nil, re: String? = nil, file: String? = nil, why: String? = nil, shutong: ShutongReply? = nil) {
@@ -156,7 +158,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         self.shutong = shutong
     }
 
-    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page, book, card, key, rid, pool, ququ }
+    private enum CodingKeys: String, CodingKey { case v, id, note, ok, text, changes, error, model, at, audio, timing, host, heard, stage, title, re, file, why, shutong, remote, confirm, bot, group, bark, library, cid, mode, by, blocks, cnc, terms, target, page, book, card, key, rid, pool, ququ, line }
 
     /// 新加的几个字段读不懂就当没有（timing 里混了不是数的，整封信不能因为它作废）
     public init(from decoder: Decoder) throws {
@@ -198,6 +200,7 @@ public struct ButlerResult: Codable, Equatable, Sendable {
         book = try? c.decodeIfPresent(BookReply.self, forKey: .book)
         card = try? c.decodeIfPresent(String.self, forKey: .card)
         key = try? c.decodeIfPresent(String.self, forKey: .key)
+        line = try? c.decodeIfPresent(ListenTrans.Line.self, forKey: .line)
         rid = try? c.decodeIfPresent(String.self, forKey: .rid)
         pool = try? c.decodeIfPresent(PoolReply.self, forKey: .pool)
         ququ = try? c.decodeIfPresent(QuquReply.self, forKey: .ququ)

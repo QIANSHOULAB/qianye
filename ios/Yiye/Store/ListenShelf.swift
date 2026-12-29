@@ -43,6 +43,18 @@ final class ListenShelf {
         var e = before
         e.delivered(audio: audio, voice: voice, trans: trans)
         guard e != before else { return }
+        store(note, e)
+    }
+
+    /// 518：点词时问来的这一句：并进这条听力的译文（已经有这一句的不动）
+    func learned(_ note: UUID, _ line: ListenTrans.Line) {
+        var e = extras(note)
+        guard let t = Gloss.merged(line, into: e.trans) else { return }
+        e.trans = t
+        store(note, e)
+    }
+
+    private func store(_ note: UUID, _ e: ListenExtras) {
         cache[note] = e
         if e.isEmpty {
             try? FileManager.default.removeItem(at: file(note))

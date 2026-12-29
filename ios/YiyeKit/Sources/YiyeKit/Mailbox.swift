@@ -480,7 +480,7 @@ public enum MailAction: Equatable, Sendable {
             // 427：简写资料按 stage 认；大管家自己推的进度没有请求 id，也认 stage
             if r.stage == "book" || books.contains(r.id) { return .book(r) }
             // 388：翻译页按 stage 认；「收到」那封、老大管家不认识这个 ask 时按在等的请求认
-            if r.stage == "ai" || r.stage == "fanyi" || trans.contains(r.id) { return .trans(r) }
+            if r.stage == "ai" || r.stage == "fanyi" || r.stage == "gloss" || trans.contains(r.id) { return .trans(r) }   // gloss: 518
             // 258：灵感库按 stage 认；老大管家不认识这个 ask 时按在等的请求认
             if r.stage == "library" || libraries.contains(r.id) {
                 return .library(r, files: picked(r.library?.paths, from: env.files))

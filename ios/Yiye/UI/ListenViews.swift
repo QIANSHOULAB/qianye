@@ -877,6 +877,7 @@ struct TextSheet: View {
         let row = frames.map[i] ?? .zero
         let english = !WordPick.words(in: line).isEmpty
         let tl = translated(line)
+        defer { if tl == nil && english && pick != nil { GlossDesk.shared.ask(line, note: track.note) } }      // 518：没带译文：问这一整句
         let zh = tl.flatMap { $0.zh.isEmpty ? nil : $0.zh }
         let whole = TextPick(line: i, range: nil, text: line, area: row, translatable: english || zh != nil, butler: zh)
         switch tap {
@@ -900,11 +901,17 @@ struct TextSheet: View {
         marked = nil
         pick = p
         if let m = p.butler { translator.show(m) }
-        else if p.translatable { translator.ask(p.text, demo: app.demo != nil) }
+        else if p.translatable { translator.ask(p.text, demo: app.demo != nil, context: context(p)) }
         else { translator.cancel() }
     }
 
-    /// 卡片开着时补译的信到了：系统翻译换成大管家的
+    /// 518：点的是词、这一句没带译文：整句也让系统翻一下，大脑两条路都不通时摆在词义下面
+    private func context(_ p: TextPick) -> String? {
+        guard p.range != nil, lines.indices.contains(p.line), translated(lines[p.line]) == nil else { return nil }
+        return lines[p.line]
+    }
+
+    /// 卡片开着时补译的信、问来的这一句到了：系统翻译换成大脑的
     private func refreshPick() {
         guard var p = pick, p.butler == nil, lines.indices.contains(p.line), let tl = translated(lines[p.line]) else { return }
         if let r = p.range {
@@ -974,10 +981,11 @@ struct TextSheet: View {
             }
             WordCard(pick: p, state: translator.state, system: translator.system, marked: marked, timed: !track.marks.isEmpty,
                      looping: mine && player.locked == p.line, t: t,
+                     around: gaveUp(p) ? translator.around : nil,
                      onMark: { m in mark(p, m) },
                      onPlay: { playFrom(p.line) },
                      onLoop: { loop(p.line) },
-                     onRetry: { translator.ask(p.text, demo: app.demo != nil) })
+                     onRetry: { translator.ask(p.text, demo: app.demo != nil, context: context(p)) })
                 .frame(width: width)
                 .frame(maxHeight: room, alignment: below ? .top : .bottom)
                 .layoutPriority(1)
@@ -1048,6 +1056,11 @@ struct TextSheet: View {
     }
 
     /// 截图用：开着一张卡片的样子
+    /// 518：这一句问过大脑、两条路都不通
+    private func gaveUp(_ p: TextPick) -> Bool {
+        p.range != nil && lines.indices.contains(p.line) && GlossDesk.shared.isFailed(lines[p.line], note: track.note)
+    }
+
     private func demoPick() {
         guard let s = app.demo?.screen, s == "listen-word" || s == "listen-line" else { return }
         Task { @MainActor in

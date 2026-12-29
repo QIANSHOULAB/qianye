@@ -106,6 +106,7 @@ final class AppModel {
         TransDesk.shared.app = self                         // 388 翻译
         BookDesk.shared.app = self                          // 427 简写资料
         ClaudeLine.shared.app = self                        // 388 直连 Claude 的那根线
+        GlossDesk.shared.app = self                         // 518 听力点词
         ShutongTalker.shared.app = self                     // 137 书童开口说
         EarDiagSender.shared.app = self                     // 170 说话出错、界面卡：诊断寄给大管家
         HangProbe.shared.start()                            // 287：UI 测试里主线程卡死时记下卡在哪（只认 YIYE_HANG287）

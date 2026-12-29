@@ -175,7 +175,8 @@ enum Demo {
         ]
         var listenFirst: UUID?
         for (k, story) in stories.enumerated() {
-            let text = k == 0 && cfg.screen == "listen-long" ? Demo.longStory : story        // 354：72 句的长稿，量原文页滑动卡不卡
+            var text = k == 0 && cfg.screen == "listen-long" ? Demo.longStory : story        // 354：72 句的长稿，量原文页滑动卡不卡
+            if k == 0 && cfg.screen == "listen-gloss" { text = "# A new boss\nPolitics was now the main thing. Nobody said it out loud." }   // 518：没带译文的稿
             let n = add(text, ago: Double(60 * (20 + k * 30)), folder: english, kind: "listen")
             let eight = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: now) ?? now
             n.createdAt = k < 2 ? eight.addingTimeInterval(-Double(k + 1)) : eight.addingTimeInterval(-86_400 - 1)
@@ -359,8 +360,8 @@ enum Demo {
             app.changeLoop { $0 = ListenLoop(on: true, lit: [today, twoDaysKey], litDay: today) }
             app.listening = ListenOpen(startNote: listenFirst)
         // 222：listen-word / listen-line 打开原文后自己开一张词卡 / 句卡（TextSheet 里读 demo.screen）
-        case "listen-text", "listen-word", "listen-line", "listen-trans", "listen-long":
-            if cfg.screen == "listen-trans" || cfg.screen == "listen-long" { app.settings.listenFollow = false }      // UI 测试照位置点第二、三句，别自己滚走
+        case "listen-text", "listen-word", "listen-line", "listen-trans", "listen-long", "listen-gloss":
+            if cfg.screen == "listen-trans" || cfg.screen == "listen-long" || cfg.screen == "listen-gloss" { app.settings.listenFollow = false }      // UI 测试照位置点第二、三句，别自己滚走
             app.listening = ListenOpen(startNote: listenFirst, showText: true)
         case "listen-rate":
             app.settings.listenRepeat = 0                  // UI 测试跑得慢也别自己跳到下一篇

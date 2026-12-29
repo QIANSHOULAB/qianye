@@ -244,7 +244,8 @@ final class ButlerService {
             MailAction.decide(env, waiting: waiting, dubbing: dubbing, words: words.requestIDs, looks: looks, keeps: Set(keepWait.keys), articles: Set(articles.keys), doves: doves,
                               shutongs: shutongs.union(ShutongModel.shared.waitingIDs), talks: talks, votes: votes.requestIDs,
                               bots: BotsModel.shared.waitingIDs, libraries: LibraryModel.shared.waitingIDs,
-                              trans: TransDesk.shared.waitingIDs, books: BookDesk.shared.waitingIDs, pools: PoolDesk.shared.waitingIDs,
+                              trans: TransDesk.shared.waitingIDs.union(GlossDesk.shared.waitingIDs),
+                              books: BookDesk.shared.waitingIDs, pools: PoolDesk.shared.waitingIDs,
                               ququs: QuquDesk.shared.waitingIDs)
         }
         // 287：机器人、小书童、灵感库、送来的这些先认，用不着翻便签；认不出（便签的回信）才把全部便签翻一遍。
@@ -378,6 +379,7 @@ final class ButlerService {
             return true
         case .trans(let r):                                 // 388 翻译：直连 Claude 的通行证、「收到」、译文
             TransDesk.shared.answer(r)
+            GlossDesk.shared.answer(r)                      // 518 听力点词问的那一句
             return true
         case .book(let r):                                  // 427 简写资料：开书、挑章的回话，大管家推来的进度
             BookDesk.shared.answer(r)

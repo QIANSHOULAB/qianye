@@ -35,9 +35,11 @@ final class PhoneTranslator {
     private(set) var state: State = .idle
     /// 卡片上现在这个意思是不是系统翻译给的（要写「系统翻译」）
     private(set) var system = false
+    /// 518：点的词所在那一整句的系统翻译（大脑不通时摆在词义下面）
+    private(set) var around: String?
     /// 交给 .translationTask 的：一变（或 invalidate）它就跑一回
     private(set) var config: TranslationSession.Configuration?
-    @ObservationIgnored private var job: (id: Int, text: String)?
+    @ObservationIgnored private var job: (id: Int, text: String, context: String?)?
     @ObservationIgnored private var seq = 0
     @ObservationIgnored private var cache: [String: String] = [:]
 
@@ -45,17 +47,25 @@ final class PhoneTranslator {
     private static var chinese: Locale.Language { Locale.Language(identifier: "zh-Hans") }
 
     /// 要翻这段。demo：截图和 UI 测试用假的（模拟器里系统翻译不能用）
-    func ask(_ text: String, demo: Bool) {
+    func ask(_ text: String, demo: Bool, context: String? = nil) {
         seq += 1
         let id = seq
-        job = (id, text)
+        job = (id, text, context)
         system = true
+        around = nil
         if demo {
-            state = UserDefaults.standard.bool(forKey: "YiyeNoTranslate") ? .failed(.noPack) : .done(PhoneTranslator.demoMeaning(text))
+            let down = UserDefaults.standard.bool(forKey: "YiyeNoTranslate")
+            state = down ? .failed(.noPack) : .done(PhoneTranslator.demoMeaning(text))
+            if !down { around = context.map(PhoneTranslator.demoMeaning) }
             return
         }
-        if let got = cache[text] { state = .done(got); return }
-        state = .working
+        if let got = cache[text] {
+            state = .done(got)
+            around = context.flatMap { cache[$0] }
+            if context == nil || around != nil { return }
+        } else {
+            state = .working
+        }
         Task {
             let status = await LanguageAvailability().status(from: PhoneTranslator.english, to: PhoneTranslator.chinese)
             guard job?.id == id else { return }
@@ -79,9 +89,16 @@ final class PhoneTranslator {
     func run(_ session: TranslationSession) async {
         guard let j = job else { return }
         do {
-            let r = try await session.translate(j.text)
-            cache[j.text] = r.targetText
-            if job?.id == j.id { state = .done(r.targetText) }
+            var meaning = cache[j.text]
+            if meaning == nil { meaning = try await session.translate(j.text).targetText }
+            cache[j.text] = meaning
+            if job?.id == j.id, let meaning { state = .done(meaning) }
+            if let c = j.context {                  // 518：整句也翻一下；翻不出来不算坏事
+                var whole = cache[c]
+                if whole == nil { whole = try? await session.translate(c).targetText }
+                cache[c] = whole
+                if job?.id == j.id { around = whole }
+            }
         } catch {
             guard job?.id == j.id, !Task.isCancelled else { return }
             let status = await LanguageAvailability().status(from: PhoneTranslator.english, to: PhoneTranslator.chinese)
@@ -92,6 +109,7 @@ final class PhoneTranslator {
 
     func cancel() {
         job = nil
+        around = nil
         system = false
         state = .idle
     }
@@ -99,6 +117,7 @@ final class PhoneTranslator {
     /// 大管家译好的：直接摆上去，不叫系统翻译
     func show(_ meaning: String) {
         job = nil
+        around = nil
         system = false
         state = .done(meaning)
     }
@@ -123,6 +142,8 @@ struct WordCard: View {
     let timed: Bool
     let looping: Bool
     let t: Lang
+    /// 518：大脑两条路都不通：整句的系统翻译，好歹有上下文
+    var around: String? = nil
     let onMark: (WordMark) -> Void
     let onPlay: () -> Void
     let onLoop: () -> Void
@@ -144,6 +165,13 @@ struct WordCard: View {
                 HStack { Spacer(minLength: 0); systemMark }
             }
             if pick.translatable { meaning }
+            if let around {
+                Text(around)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color(Ink.text2))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("listen.card.around")
+            }
             if pick.range != nil || timed { buttons }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
