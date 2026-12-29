@@ -362,6 +362,7 @@ enum Demo {
         // 222：listen-word / listen-line 打开原文后自己开一张词卡 / 句卡（TextSheet 里读 demo.screen）
         case "listen-text", "listen-word", "listen-line", "listen-trans", "listen-long", "listen-gloss":
             if cfg.screen == "listen-trans" || cfg.screen == "listen-long" || cfg.screen == "listen-gloss" { app.settings.listenFollow = false }      // UI 测试照位置点第二、三句，别自己滚走
+            if cfg.screen == "listen-trans" || cfg.screen == "listen-gloss" { app.settings.listenRepeat = 0 }        // 518：假录音十几秒就完，测得慢别跳到下一篇
             app.listening = ListenOpen(startNote: listenFirst, showText: true)
         case "listen-rate":
             app.settings.listenRepeat = 0                  // UI 测试跑得慢也别自己跳到下一篇

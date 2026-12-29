@@ -5,8 +5,8 @@ import Foundation
 // 以后要改：等多久 -> butlerWait / apiWait；直连问大脑的话 -> system（跟 pc-butler prompts/trans.md 一个意思，改一边就改另一边）。
 
 public enum Gloss {
-    /// 大管家多久没回就换下一条路。大管家那头大脑译一句实测 6～9 秒（518 量的），加上信在路上、热身，给 30 秒
-    public static let butlerWait: Double = 30
+    /// 大管家多久没回就换下一条路。大管家那头大脑译一句实测 3.2 / 3.8 / 3.9 秒（518 量的三回），留出信在路上的时间，给 20 秒
+    public static let butlerWait: Double = 20
     public static let apiWait: Double = 30
 
     /// 直连那份请求的 system
