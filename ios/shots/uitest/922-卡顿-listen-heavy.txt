@@ -1,10 +1,8 @@
-153 界面卡了 0.2 秒（便签列表），卡在 SwiftUICore $s7SwiftUI12PropertyListV7TrackerC22hasDifferent… < SwiftUICore $s7SwiftUI18ResolvedTextFilter33_641995D812913A4… < SwiftUICore $s14AttributeGraph0A0VyACyxGqd__c5ValueQyd__RszA… 
 == 打开听力
-557 界面卡了 0.6 秒（听力 · 0.0 秒前点开「听力」），卡在 SwiftData __swift_allocate_value_buffer < SwiftData block_destroy_helper < SwiftData __swift_allocate_value_buffer < Yiye $s4Yiye14PlaylistScreenV10everything33_143B31A2B…+0x50b180 < Yiye $s
-  · libswiftObservation.dylib $s11Observation0A8TrackingV6cancelyyF < SwiftUICore $s7SwiftUI24ObservationGraphMutationV6cancelyyFT… < SwiftUICore $s7SwiftUI17ObservationCenterC10invalidate33_7DF
-  · libsqlite3.dylib seekAndWrite < libsqlite3.dylib unixWrite < libsqlite3.dylib vdbeSorterListToPMA < Yiye $s4Yiye14PlaylistScreenV10everything33_143B31A2B…+0x50b180 < Yiye $s4Yiye14PlaylistSc
-  · SwiftUICore $s7SwiftUI20DynamicPropertyCacheV6fields2ofAC6Fi… < AttributeGraph _ZZ18AGTypeApplyFields2EN7Visitor11visit_fieldEP… < AttributeGraph _ZNK2AG5swift8metadata5visitERNS0_16metadata
-166 界面卡了 0.2 秒（听力 · 0.6 秒前点开「听力」），卡在 SwiftUICore $s7SwiftUI24LinearScaleColorProviderVwcp < SwiftUICore $s7SwiftUI20PlatformGroupFactory_pWOcTm < SwiftUICore $s14AttributeGraph0A0VyACyxGqd__c5ValueQyd__RszA… < Yiye $s4Yiye0A3Ap
+446 界面卡了 0.4 秒（听力 · 0.0 秒前点开「听力」），卡在 SwiftData __swift_allocate_value_buffer < SwiftData block_destroy_helper < SwiftData __swift_allocate_value_buffer < Yiye $s4Yiye14PlaylistScreenV10everything33_143B31A2B…+0x51f1d4 < Yiye $s
+  · UIKitCore -[UICollectionView setDelegate:] < SwiftUI $s7SwiftUI17ListRepresentable33_AD27239257EBE054… < SwiftUICore $s7SwiftUI17PlatformViewChildV11updateValueyyFyy… < Yiye $s4Yiye0A3AppV5$
+  · SwiftData __swift_instantiateGenericMetadata < SwiftData _swift_stdlib_malloc_size < SwiftData objectdestroy.36Tm < Yiye $s4Yiye14PlaylistScreenV10everything33_143B31A2B…+0x51f1d4 < Yiye $s4
+103 界面卡了 0.1 秒（听力 · 0.5 秒前点开「听力」）
 == 点第一篇
 == 暂停
 == 接着放

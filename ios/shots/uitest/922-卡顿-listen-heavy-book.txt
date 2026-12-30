@@ -1,8 +1,8 @@
-253 界面卡了 0.3 秒（听力 · 之前点开「听力」），卡在 SwiftUI $s7SwiftUI14_UIHostingViewC2asyqd__Sgqd__mlF < SwiftUI $s7SwiftUI22AccessibilityViewGraphV6update5graph… < SwiftUICore $s7SwiftUI22ViewGraphFeatureBufferV7_VTable33_8A… < Yiye $s4Yiy
 == 点一段
-146 界面卡了 0.1 秒（听力 · 1.1 秒前点了播放）
+141 界面卡了 0.1 秒（听力 · 之前点开「听力」）
 == 换下一段
+106 界面卡了 0.1 秒（听力 · 0.9 秒前点了播放）
 == 回书架
-195 界面卡了 0.2 秒（听力 · 2.5 秒前点了播放），卡在 SwiftUI $sSo6UIViewC7SwiftUIE36invalidateRendererHostSaf… < SwiftUI $s7SwiftUI20PlatformListViewBasePAASo020UICollec… < SwiftUI $s7SwiftUI26ListCollectionViewCellBaseC32preferr… < Yiye $s4Yi
+184 界面卡了 0.2 秒（听力 · 2.5 秒前点了播放），卡在 UIKitCore __swift_instantiateConcreteTypeFromMangledNameV2 < UIKitCore get_enum_tag_for_layout_string 7SwiftUI11Environ… < UIKitCore block_destroy_helper.18 < Yiye $s4Yiye0A3AppV5$mainyyFZ+0
 == 点新闻
-237 界面卡了 0.2 秒（听力 · 4.9 秒前点了播放），卡在 CoreData _prepareResultsFromResultSet < CoreData newFetchedRowsForFetchPlan_MT < CoreData _executeFetchRequest < Yiye $s4Yiye8AppModelC8allNotesSayAA4NoteCGyF+0xd70c < Yiye $s4Yiye8AppModelC
+213 界面卡了 0.2 秒（听力 · 4.8 秒前点了播放），卡在 SwiftData __swift_instantiateGenericMetadata < SwiftData _swift_stdlib_malloc_size < SwiftData block_destroy_helper.48 < Yiye $s4Yiye4NoteC4kindSSvg+0x5ce4b0 < Yiye $s4Yiye8AppModelC11listen
