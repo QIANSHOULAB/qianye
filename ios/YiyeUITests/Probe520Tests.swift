@@ -88,6 +88,36 @@ final class Probe520Tests: XCTestCase {
         shot("520-4-folded-stopped")
     }
 
+    /// 最坏的情形：滚到最底下折最后一章；折完再摊开别的章
+    func test8FoldAtBottom() {
+        launch("listen-book-toc")
+        ready()
+        for _ in 0..<5 { app.swipeUp() }
+        sleep(2)
+        tapStays(13, "底下摊开最后一章")
+        for _ in 0..<3 { app.swipeUp() }
+        sleep(2)
+        shot("520-a-bottom-open")
+        tapStays(13, "底下折最后一章")
+        shot("520-b-bottom-folded")
+        tapStays(12, "接着摊开上一章")
+        tapStays(12, "再收回")
+        tapStays(13, "再摊开最后一章")
+        app.swipeDown()
+        app.swipeDown()
+        sleep(1)
+        shot("520-c-after")
+    }
+
+    func test9StoppedFoldThenOpen() {
+        launch("listen-book-toc")
+        ready()
+        tapStays(5, "折停着的")
+        tapStays(5, "再摊开停着的")
+        tapStays(5, "再折")
+        tapStays(4, "折着以后摊开上一章")
+    }
+
     func test4Next() {
         launch("listen-book-toc")
         ready()
@@ -126,7 +156,6 @@ final class Probe520Tests: XCTestCase {
         XCTAssertTrue(ch(3).waitForNonExistence(timeout: 5), "右划过一半该整章扔了")
         let undo = app.buttons.matching(identifier: "撤销")
         XCTAssertTrue(undo.firstMatch.waitForExistence(timeout: 3), "底下出撤销")
-        shot("520-6-swiped")
         (undo.allElementsBoundByIndex.first { $0.isHittable } ?? undo.firstMatch).tap()
         XCTAssertTrue(ch(3).waitForExistence(timeout: 5), "撤销回来")
         XCTAssertEqual(value(ch(3)), "closed")

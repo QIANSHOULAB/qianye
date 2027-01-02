@@ -227,7 +227,7 @@ struct BookPage: View {
                 PartHeader(text: group).lineLimit(2).padding(.top, first ? 6 : 14)
             }
             Button {
-                toggle(ch.number)
+                toggle(ch)
             } label: {
                 HStack(spacing: 10) {
                     Text(t.chapterHeading(no: ch.no, n: ch.number, title: title, cut: ch.cut))
@@ -267,10 +267,11 @@ struct BookPage: View {
                       title: t.t("trash.swipe"), trash: { trash(ch.parts.map(\.id)) })
     }
 
-    private func toggle(_ chapter: Int) {
+    private func toggle(_ ch: ListenChapter<UUID>) {
         guard let now = opened else { return }
         keep.byHand()
-        withAnimation(.easeOut(duration: 0.2)) { opened = ListenFold.toggle(chapter, in: now) }
+        if now.contains(ch.number) { keep.folding(Set(ch.parts.map(\.id))) } else { keep.unfolding(ch.parts.count) }
+        withAnimation(.easeOut(duration: 0.2)) { opened = ListenFold.toggle(ch.number, in: now) }
     }
 
     /// 只往左右撑开的点按范围（上下不撑：上面是「哪一部」那行，不算）
@@ -370,6 +371,24 @@ struct BookPage: View {
 
     /// 520：他点章名开合之前调：插进来的那几行不是「上面来了新的」，别去按住底下那章的段（会把刚点的章名顶出屏幕）
     func byHand() { hand = true; anchor = nil }
+
+    /// 520：折起来之前调（ids = 那章的段）。底下剩的不够一屏时列表只能往下掉，刚点的章名跟着跑：先在最底下垫够
+    func folding(_ ids: Set<UUID>) {
+        guard let list, list.numberOfSections == 1, list.numberOfItems(inSection: 0) == rows.count + 1 else { return }
+        let gone = rows.indices.filter { rows[$0].map(ids.contains) ?? false }
+            .compactMap { list.layoutAttributesForItem(at: IndexPath(item: $0, section: 0))?.frame.height }
+            .reduce(0, +)
+        let safe = list.adjustedContentInset.bottom - list.contentInset.bottom
+        let scrolled = list.contentOffset.y > 0.5 - list.adjustedContentInset.top
+        let short = list.contentOffset.y + list.bounds.height - safe - (list.contentSize.height - gone)
+        list.contentInset.bottom = scrolled ? max(0, short) : 0
+    }
+
+    /// 520：摊开之前调：垫着的那段按摊出来的段数往回收（一段最矮 58，宁可少收）
+    func unfolding(_ parts: Int) {
+        guard let list, list.contentInset.bottom > 0 else { return }
+        list.contentInset.bottom = max(0, list.contentInset.bottom - CGFloat(parts) * 58)
+    }
 
     /// body 里调：行变了没有。只少不多（扔了）= true，收起时要动画。520：行数没少的不算（折着来了一整章新的，还得按住）
     func changed(rows new: [UUID?]) -> Bool {
