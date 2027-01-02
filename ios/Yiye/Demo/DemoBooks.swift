@@ -3,7 +3,8 @@ import YiyeKit
 
 /// 508：听力「书」的截图和界面测试。
 /// listen-shelf 两本（照他手机上的样子）、listen-shelf6 六本、listen-book 一本两段、listen-book30 三十段跨五章、
-/// listen-book-new 第 1 段刚重配好（还多一段新来的）、listen-book-live 三十段停在中间，20 秒后真走一遍收信：上面插一段、重配一段
+/// listen-book-new 第 1 段刚重配好（还多一段新来的）、listen-book-live 三十段停在中间，20 秒后真走一遍收信：上面插一段、重配一段、
+/// listen-book-toc（520）章多的一本：引言 2 段加 12 章各 3 段，停在第 4 章第 2 段，第 6 章第 1 段刚重配好
 @MainActor enum DemoBooks {
     static var opened: String?
 
@@ -50,6 +51,26 @@ import YiyeKit
             cut(2, "Animal Behavior", 2, of: 3, no: "1", group: one, local: true, minutes: 30)
             cut(2, "Animal Behavior", 3, of: 3, no: "1", group: one, local: true, minutes: 20)
             cut(3, "Competition", 1, of: 3, no: "2", group: one, minutes: 10)
+            opened = "demo-elephant"
+        case "listen-book-toc":
+            // 520：章能折起来。1–6 章在 Part I、7–12 章在 Part II；听完到第 4 章第 1 段
+            app.settings.listenRepeat = 0                                             // 界面测试里别自己跳到下一篇
+            let names = ["Introduction", "Animal Behavior", "Competition", "Norms", "Cheating", "Self-Deception", "Counterfeit Reasons",
+                         "Body Language", "Laughter", "Conversation", "Consumption", "Art", "Charity"]
+            var k = 0
+            for (i, name) in names.enumerated() {
+                for p in 1...(i == 0 ? 2 : 3) {
+                    k += 1
+                    let heard = i < 4 || (i == 4 && p == 1)
+                    let n = add("demo-elephant", elephant, i + 1, name, p, of: i == 0 ? 2 : 3, minutes: Double(600 - k), heard: heard, seconds: Double(60 + k % 7 * 11))
+                    var tag = BookTag.decode(n.book)!
+                    tag.cut = 2
+                    if i > 0 { tag.no = "\(i)"; tag.group = i <= 6 ? "Part I Why We Hide Our Motives" : "Part II Hidden Motives in Everyday Life" }
+                    if i == 6 && p == 1 { tag.redo = 1 }
+                    n.book = tag.encoded()
+                    if i == 4 && p == 2 { app.settings.listenBooks["demo-elephant"] = BookPlace(note: n.id.uuidString, at: Date().addingTimeInterval(-900)) }
+                }
+            }
             opened = "demo-elephant"
         case "listen-book30", "listen-book-live":
             // 五章，每章缺一段（第 4 段）：看新来的插在哪
