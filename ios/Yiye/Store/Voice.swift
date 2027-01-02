@@ -606,7 +606,11 @@ final class AudioPlayback {
     }
 
     func resume() {
-        guard holding else { return }
+        guard holding else {
+            // 录过一段语音以后播放器整个放掉了（stop），列表和那一行还在：从记着的那句重新开，不然这一行点了没反应
+            if playlist, track != nil, let store { load(store: store, play: true) }
+            return
+        }
         // 508：一本书放完最后一段停住了，后头又来了新的段：接新的，不把放完的那段再来一遍
         if ended, playlist, let day = track?.day, day.hasPrefix("book:"), index + 1 < queue.count { nextTrack(); if playing { return } }
         if parked, let store {                              // 刚才没等开好就停了：从停的地方开
@@ -633,7 +637,11 @@ final class AudioPlayback {
 
     /// 跳到第 i 句；单句循环开着就锁到这句
     func jump(to i: Int) {
-        guard holding, marks.indices.contains(i) else { return }
+        guard marks.indices.contains(i) else { return }
+        guard holding else {                                 // 同上：播放器放掉了，从这句开
+            if playlist, let store { load(store: store, at: marks[i].t, play: true) }
+            return
+        }
         move(to: marks[i].t)
         if locked != nil { locked = i }
         if !playing { resume() } else { nowPlaying() }
