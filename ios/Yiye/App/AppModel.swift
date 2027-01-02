@@ -91,6 +91,7 @@ final class AppModel {
         attachments = AttachmentStore(demo: demo != nil)
         mirror = MirrorService(demo: demo != nil)
         shelf = ListenShelf(base: attachments.base, persist: demo == nil)
+        AudioPlayback.shared.spots = ListenSpots(persist: demo == nil)            // 521：每段听到第几秒（要在清废纸篓之前给）
         butler = ButlerService()
         companion = Companion()
     }
@@ -149,6 +150,7 @@ final class AppModel {
             butler.start()
             if demo == nil || StallWatch.testFile != nil { StallWatch.shared.start() }    // 170：界面卡没卡
         case .background:
+            AudioPlayback.shared.keepSpot()                  // 521：听到哪一秒记下
             ReplyDesk.shared.background()                    // 461：写字页开着切走了，写的回话寄出去
             StallWatch.shared.stop()
             ShutongTalker.shared.wentAway()                  // 137：切走了，开口说停（回来接着打字）
@@ -311,6 +313,7 @@ final class AppModel {
         try? context.save()
         mirror.purge(id)
         shelf.drop(id)
+        AudioPlayback.shared.dropSpot(id)                   // 521
         ReplyDesk.shared.drop(id)                           // 487：它底下的回话和录音一起走
     }
 
@@ -329,6 +332,7 @@ final class AppModel {
         for id in gone {
             mirror.purge(id)
             shelf.drop(id)
+            AudioPlayback.shared.dropSpot(id)               // 521
             ReplyDesk.shared.drop(id)                       // 487
         }
     }

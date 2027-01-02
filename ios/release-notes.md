@@ -1,3 +1,4 @@
+0.7.114：听力听到哪一句，下回就从那一句接着放：划掉 ONE 再开、换去听别的段再回来，都不用从头了。放完一遍的照旧从头；想从头听，按一下「上一篇」。 Listening resumes at the sentence you stopped on, even after closing ONE or hopping to another part. Finished parts start over; tap Previous once to restart.
 0.7.113：听力里的书，每一章都能折起来了：一打开只摊开正在听的那章，别的一章一行，右边一小条看得出听到哪，点章名就开合，找章不用划好几屏。 Books in Listening fold by chapter: only the one you’re on is open, the rest are one line each with a little progress bar. Tap a title to open or close it.
 0.7.111：书谁来写你说了算：「简写资料」顶上多一个开关，API 和施工队随手拨。拨到施工队走包月，API 的钱一分不动，活照干。 You pick who writes your books: flip between API and Crew at the top of the shelf. Crew runs on your plan and leaves the API money alone.
 0.7.110：听力点一下就动，不再先发一秒呆：点播放、换下一篇、打开听力、翻书架都不卡界面了。 Listening responds the moment you tap: play, skip, open the list or browse your books, and nothing freezes while the audio gets ready.

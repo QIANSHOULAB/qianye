@@ -577,11 +577,13 @@ private struct PlayerProgress: View {
     var body: some View {
         HStack(spacing: 8) {
             Text(VoiceText.clock(player.position)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+                .accessibilityIdentifier("listen.position")
             ProgressLine(position: player.position, total: player.duration, tint: tint) { f in
                 player.seek(path, to: f, store: app.attachments)
             }
             .frame(height: 28)
             Text(VoiceText.clock(player.duration)).font(.system(size: 12).monospacedDigit()).foregroundStyle(Color(Ink.text3))
+                .accessibilityIdentifier("listen.duration")
         }
     }
 }
@@ -631,6 +633,7 @@ struct PlayerBar: View {
                         .background(Circle().fill(Color(tint)))
                 }
                 .accessibilityLabel(player.playing ? t.t("voice.pause") : t.t("voice.play"))
+                .accessibilityIdentifier("listen.bigPlay")
                 Button { player.nextTrack() } label: { Image(systemName: "forward.end.fill").font(.system(size: 20)).hit44() }
                     .accessibilityLabel(t.t("listen.next"))
             }

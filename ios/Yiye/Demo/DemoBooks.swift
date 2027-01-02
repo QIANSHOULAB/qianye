@@ -16,8 +16,12 @@ import YiyeKit
         if screen == "listen-shelf" { app.settings.listenRepeat = 1 }                 // 界面测试等它放完一段接下一段
         let folder = Folder(name: zh ? "书" : "Books", order: 4)
         app.context.insert(folder)
+        var made = 0
         func add(_ book: String, _ title: String, _ ch: Int, _ chapter: String, _ part: Int, of parts: Int, minutes: Double, heard: Bool = false, seconds: Double = 40) -> Note {
             let n = Note()
+            made += 1
+            // 521：测「关掉再开」时笔记号得每回一样
+            if ListenSpots.testFile != nil, let id = UUID(uuidString: String(format: "%08d-0521-4000-8000-000000000000", made)) { n.id = id }
             let tag = BookTag(id: book, title: title, chapter: ch, chapterTitle: chapter, part: part, parts: parts, by: "Opus 5.5", checked: "Fable 5.2")
             n.kind = "listen"
             n.markdown = text(title, ch, part)

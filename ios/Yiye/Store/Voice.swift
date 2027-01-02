@@ -343,6 +343,7 @@ final class MarkSheet: Equatable {
 /// 放录音：同一时间只放一段。
 /// 写字页的播放条：放一遍就停。听力播放列表：每篇放几遍（1/2/3/5/一直），放够了自动下一篇；倍速；原文里能锁住一句反复听。
 /// 锁屏、耳机按键也能控制（反复听英语用）
+/// 521：听力列表里每一段各记放到第几秒，下回从哪儿放到它都从那一句接着（规则在 YiyeKit 的 ListenSpot521，存取在 ListenSpots）
 /// 922：开会话、开文件、起播、暂停、挪位置全排在 Ear.queue 那条后台队列上（跟耳朵开、放会话排一条队，不会撞），主线程只改样子：
 /// 点一下马上变成「在放」，声音开好了跟上来。开着的时候（opening）点停、点哪句都先记在 playing、position 上，开好了照着来
 @MainActor @Observable
@@ -376,6 +377,16 @@ final class AudioPlayback {
     @ObservationIgnored private var ended = false
 
     var track: Track? { queue.indices.contains(index) ? queue[index] : nil }
+
+    /// 521：每段停在哪（AppModel 开张时给；没给就不记）
+    @ObservationIgnored var spots: ListenSpots?
+    /// 521：position 现在说的是哪一篇。换段时 queue 先换了，记的时候认它；写字页那条、录音换掉了的：nil，不记
+    @ObservationIgnored private var spotTrack: Track?
+    /// 521：装上时摆在第几秒。还停在这儿（没放、没拖）就不记，免得越退越靠前
+    @ObservationIgnored private var untouched: TimeInterval = 0
+    /// 521：这回是接着放的：上回记的秒数。开好知道真时长了，再判一次是不是快放完了
+    @ObservationIgnored private var fromSpot: TimeInterval?
+    @ObservationIgnored private var keptAt = Date.distantPast
     var marks: [ListenMark] { track?.marks ?? [] }
     /// 354：正在放第几句。存下来、只在换句的时候才变：原文页每行都读它，以前它是 position 算出来的，
     /// 一秒 20 次的进度刷新把整页每一行都重算一遍，滑着滑着就卡
@@ -403,6 +414,33 @@ final class AudioPlayback {
     /// 文件换过了（重新念的），时长别用老的
     func forget(_ name: String) {
         for k in durations.keys where k.hasSuffix(name) { durations[k] = nil }
+        // 521：录音换了，老的秒数作废。手里正拿着它：不再记；停着的话把老的那份放掉，再点开新录音、从头
+        spots?.forget(recording: name)
+        guard let t = spotTrack, (t.path as NSString).lastPathComponent == name else { return }
+        spotTrack = nil
+        guard !playing, holding else { return }
+        _ = gate.next()
+        opening = false
+        onAudio { $0.stop() }
+        player = nil
+        parked = true
+        locked = nil
+        passes = 0
+        position = 0
+        nowPlaying()
+    }
+
+    /// 521：把手里这段放到哪记下来。点停、拖、跳句、换段、退到后台、正在放时每 5 秒
+    func keepSpot() {
+        guard let t = spotTrack, position != untouched else { return }
+        keptAt = Date()
+        spots?.keep(t, at: position, duration: duration)
+    }
+
+    /// 521：笔记真删了
+    func dropSpot(_ note: UUID) {
+        if spotTrack?.note == note { spotTrack = nil }
+        spots?.forget(note)
     }
 
     /// 列表里一行多长：量过的直接回；没量过先回 0，后台量好了 measured 加一，列表跟着重画（922：以前一行一个，在主线程上开文件量）
@@ -440,7 +478,7 @@ final class AudioPlayback {
         playlist = false
         queue = [Track(note: note ?? UUID(), path: rel, title: title, marks: marks)]
         index = 0
-        load(store: store, at: 0, play: true)
+        load(store: store, play: true)
     }
 
     /// 听力播放列表：从第 i 篇开始
@@ -449,11 +487,13 @@ final class AudioPlayback {
         playlist = true
         queue = tracks
         index = i
-        load(store: store, at: 0, play: true)
+        load(store: store, play: true)
     }
 
-    private func load(store: AttachmentStore, at time: TimeInterval, play: Bool) {
+    /// time = nil：听力列表里问「这段上回到哪」（521，就这一处问），写字页那条从头
+    private func load(store: AttachmentStore, at time: TimeInterval? = nil, play: Bool) {
         tick?.cancel()
+        keepSpot()                                          // 521：换段之前，手上这段先记下
         self.store = store
         guard let t = track else { stop(); return }
         HangCrumbs.shared.did("点了播放")
@@ -464,7 +504,12 @@ final class AudioPlayback {
         let mine = gate.next(), gate = self.gate
         current = t.path
         duration = durations[t.path] ?? 0
-        position = max(0, time)
+        spotTrack = playlist ? t : nil
+        let saved = time == nil && playlist ? spots?.spot(t.note) : nil
+        position = max(0, time ?? ListenSpotRule.start(saved, path: t.path, marks: saved == nil ? [] : t.marks))
+        fromSpot = position > 0 ? saved?.t : nil
+        untouched = position
+        keptAt = Date()
         passes = 0
         locked = nil
         ended = false
@@ -500,14 +545,21 @@ final class AudioPlayback {
         opening = false
         guard let p else {
             // 这篇放不了：列表里就跳下一篇
-            if playlist, index + 1 < queue.count, let store { index += 1; load(store: store, at: 0, play: playing) } else { stop() }
+            if playlist, index + 1 < queue.count, let store { index += 1; load(store: store, play: playing) } else { stop() }
             return
         }
         player = p
         duration = p.duration
         durations[t.path] = p.duration
-        let at = max(0, min(position, p.duration)), r = rate, go = playing
+        var at = max(0, min(position, p.duration))
+        let r = rate, go = playing, still = position == untouched
+        if let last = fromSpot, ListenSpotRule.finished(last, duration: p.duration) {       // 521：快放完了的当放完，从头
+            at = 0
+            spots?.forget(t.note)
+        }
+        fromSpot = nil
         position = at
+        if still { untouched = at }
         onAudio {
             $0.rate = r
             if at > 0 { $0.currentTime = at }
@@ -540,6 +592,9 @@ final class AudioPlayback {
         position = max(0, t)
         let at = position
         onAudio { $0.currentTime = at }
+        untouched = -1                                      // 521：他自己挪的（拖、跳句、回开头），记下
+        fromSpot = nil
+        keepSpot()
     }
 
     func pause() {
@@ -547,6 +602,7 @@ final class AudioPlayback {
         onAudio { $0.pause() }
         playing = false
         nowPlaying()
+        keepSpot()
     }
 
     func resume() {
@@ -600,7 +656,7 @@ final class AudioPlayback {
         // 144：🔁 开着时下一篇也只在亮着的那几天里找（到底回亮着的第一篇）
         guard let store, let next = loop.next(after: index, dayOf: queue.map(\.day)) else { return }
         index = next
-        load(store: store, at: 0, play: true)
+        load(store: store, play: true)
     }
 
     /// 144：列表变了（来了新稿子、清掉了旧的）：换上新的队，正在放的那篇不动
@@ -625,7 +681,7 @@ final class AudioPlayback {
             let was = playing
             queue = kept
             index = next
-            load(store: store, at: 0, play: was)
+            load(store: store, play: was)
         } else {
             stop()
             playlist = false
@@ -638,7 +694,7 @@ final class AudioPlayback {
         guard let store else { return }
         if position > 3 || index == 0 { move(to: 0); passes = 0; if !playing { resume() }; nowPlaying(); return }
         index -= 1
-        load(store: store, at: 0, play: true)
+        load(store: store, play: true)
     }
 
     func nextSentence() {
@@ -655,6 +711,8 @@ final class AudioPlayback {
     }
 
     func stop() {
+        keepSpot()                                          // 521：position 清成 0 之前记
+        spotTrack = nil
         tick?.cancel()
         _ = gate.next()
         opening = false
@@ -674,15 +732,18 @@ final class AudioPlayback {
         guard let store, let p = player, p === who else { return }      // 刚换掉的那篇的尾巴不算
         passes += 1
         if passes == 1, let t = track { onHeard?(t.note) }
+        if let t = spotTrack { spots?.forget(t.note) }     // 521：放完一遍就忘了，再点从头
         if playlist, repeatTarget == 0 || passes < repeatTarget {
             position = 0
+            untouched = 0
             onAudio { $0.currentTime = 0; $0.play() }
             nowPlaying()
             return
         }
         if playlist, let next = loop.next(after: index, dayOf: queue.map(\.day)) {
+            spotTrack = nil                                 // 521：放完的这篇别再记
             index = next
-            load(store: store, at: 0, play: true)
+            load(store: store, play: true)
             return
         }
         playing = false
@@ -709,6 +770,7 @@ final class AudioPlayback {
                     }
                 }
                 self.position = p.currentTime
+                if self.playing, Date().timeIntervalSince(self.keptAt) >= ListenSpotRule.every { self.keepSpot() }
                 if !self.playing && !p.isPlaying { return }
             }
         }
