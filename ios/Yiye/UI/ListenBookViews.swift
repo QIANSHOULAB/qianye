@@ -5,6 +5,7 @@ import YiyeKit
 // 508：听力的「书」两屏。书架：一本一行；点开一本：整页只有这一本，照章、段从前往后。
 // 接线在 ListenViews 的 PlaylistScreen（顶栏、播放条、原文页、撤销条都是它的）；规则在 YiyeKit 的 ListenBooks，队在 Store/ListenBooksDesk。
 // 删（右划、长按批量选、划选）全是 DeletableList 那一套；星、纸片底、等配音那行是听力原来的零件。颜色只用冷色（Ink.cool）。
+// 520：一本书那页每一章能折起来，一打开只摊开停着的那章；规则在 YiyeKit 的 ListenFold，开合的状态在 BookPage 开头那几行。
 
 // ---------------------------------------------------------------- 书架
 struct BookShelfPage: View {
@@ -77,15 +78,19 @@ struct BookShelfPage: View {
     }
 }
 
-/// 听到哪：一段一小截，章和章之间空宽一点。听过的冷色，没听的灰；一个亮点停在上次那段的头上，像进度条的滑块。不写字
+/// 听到哪：一段一小截，章和章之间空宽一点。听过的冷色，没听的灰；一个亮点停在上次那段的头上，像进度条的滑块。不写字。
+/// 书架上画整本，折着的章名右边画那一章（520）
 private struct PartStrip: View {
     struct Mark: Equatable { var heard: Bool; var here: Bool }
     let chapters: [[Mark]]
+    /// 听过的、没听的那几截多浓：直接画在桌面上（比纸片深）的要浓一点才看得见
+    var done: Double = 0.55
+    var rest: Double = 0.3
 
     var body: some View {
         ZStack {
-            Ticks(chapters: chapters, want: .heard).fill(Color(Ink.cool).opacity(0.55))
-            Ticks(chapters: chapters, want: .rest).fill(Color(Ink.text3).opacity(0.3))
+            Ticks(chapters: chapters, want: .heard).fill(Color(Ink.cool).opacity(done))
+            Ticks(chapters: chapters, want: .rest).fill(Color(Ink.text3).opacity(rest))
             Ticks(chapters: chapters, want: .knob).fill(Color(Ink.cool))
         }
         .frame(height: 10)
@@ -136,6 +141,10 @@ struct BookPage: View {
     let trash: ([UUID]) -> Void
     @Environment(AppModel.self) private var app
     @State private var keep = ListKeep()
+    // 520：开着哪几章、记不记，就这几行。nil = 他还没点过：只摊开停着的那章。只活在这一页里（换一本、回书架、关听力都从头来）
+    @State private var opened: Set<Int>?
+    /// 上回放着（还没放过就是停着）的是哪章：换到另一章才自己摊开
+    @State private var lastChapter: Int?
     private var player: AudioPlayback { AudioPlayback.shared }
     private var t: Lang { app.lang }
 
@@ -158,13 +167,15 @@ struct BookPage: View {
         let playing = player.playing
         let here = app.resumePart(book)
         let ids = book.ids
-        let shrinking = keep.changed(rows: book.chapters.flatMap { [nil] + $0.parts.map { Optional($0.id) } })
+        let open = opened ?? ListenFold.initial(book, resume: here)          // 520：头一帧就要对，不许先全摊开再收
+        let playingChapter = ListenFold.chapter(of: on, in: book)
+        let shrinking = keep.changed(rows: ListenFold.rows(book, open: open))
         let byNote = Dictionary(tracks.map { ($0.note, $0) }, uniquingKeysWith: { a, _ in a })
         ScrollViewReader { proxy in
             List {
                 ForEach(Array(book.chapters.enumerated()), id: \.element.number) { i, ch in
-                    header(ch, first: i == 0, group: groups[i] ? ch.group : nil)
-                    ForEach(ch.parts, id: \.id) { p in
+                    header(ch, first: i == 0, group: groups[i] ? ch.group : nil, open: open.contains(ch.number), here: here)
+                    ForEach(open.contains(ch.number) ? ch.parts : [], id: \.id) { p in
                         if let n = byID[p.id] {
                             Group {
                                 if let tr = byNote[p.id] {
@@ -174,7 +185,7 @@ struct BookPage: View {
                                 }
                             }
                             .background(ListKeep.Finder(keep: keep))
-                            .deletableRow(p.id, pick: pick, order: { ids }, insets: Self.rowInsets, title: t.t("trash.swipe"), trash: { trash([p.id]) })
+                            .deletableRow(p.id, pick: pick, order: { [keep] in keep.visible }, insets: Self.rowInsets, title: t.t("trash.swipe"), trash: { trash([p.id]) })
                             .id(p.id)
                         }
                     }
@@ -188,7 +199,16 @@ struct BookPage: View {
             .overlay(alignment: .bottom) {
                 if pick.selecting { DeleteBatchBar(pick: pick, trash: trash) }
             }
+            .onChange(of: playingChapter) { _, now in                          // 520：放到另一章（接着放、下一篇），那章自己摊开
+                let next = ListenFold.follow(open: opened ?? open, last: lastChapter, playing: now)
+                lastChapter = next.last
+                opened = next.open
+            }
             .onAppear {
+                if opened == nil {
+                    opened = open
+                    lastChapter = playingChapter ?? ListenFold.chapter(of: here, in: book)
+                }
                 guard let here else { return }
                 DispatchQueue.main.async { proxy.scrollTo(here, anchor: .center) }
             }
@@ -197,20 +217,66 @@ struct BookPage: View {
 
     private func name(_ p: BookPart<UUID>) -> String { t.f("book.spot.part", p.tag.part) }
 
-    /// 章的小标题：第几章、章名，只写这一回。往右划整章扔
-    private func header(_ ch: ListenChapter<UUID>, first: Bool, group: String?) -> some View {
+    /// 章名那一行（只写这一回）：整行是开合的开关；折着时右边有这一章听到哪。往右划整章扔，折着也能划
+    private func header(_ ch: ListenChapter<UUID>, first: Bool, group: String?, open: Bool, here: UUID?) -> some View {
         var title = BookName.chapter(ch.heading, book: book.title)
         if title.isEmpty && ch.cut >= 2 && ch.no.isEmpty { title = ch.heading }
-        return VStack(alignment: .leading, spacing: 3) {
-            if let group { PartHeader(text: group) }                  // 510：哪一部，只在这一部的头一章上面写一回
-            DayHeader(text: t.chapterHeading(no: ch.no, n: ch.number, title: title, cut: ch.cut), top: 0)
-        }
-            .lineLimit(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
+        let heard = ch.parts.allSatisfy { $0.heard != nil }
+        return VStack(alignment: .leading, spacing: 0) {
+            if let group {                                              // 510：哪一部，只在这一部的头一章上面写一回；不算能点的地方
+                PartHeader(text: group).lineLimit(2).padding(.top, first ? 6 : 14)
+            }
+            Button {
+                toggle(ch.number)
+            } label: {
+                HStack(spacing: 10) {
+                    Text(t.chapterHeading(no: ch.no, n: ch.number, title: title, cut: ch.cut))
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color(heard ? Ink.text2 : Ink.text))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !open {
+                        if ch.parts.contains(where: \.fresh) {
+                            Circle().fill(Color(Ink.cool)).frame(width: 7, height: 7).accessibilityHidden(true)
+                        }
+                        PartStrip(chapters: [ch.parts.map { PartStrip.Mark(heard: $0.heard != nil, here: $0.id == here) }], done: 0.7, rest: 0.6)
+                            .frame(width: min(96, CGFloat(ch.parts.count) * 15))
+                            .transition(.opacity)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color(Ink.text2))
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                        .animation(.easeOut(duration: 0.2), value: open)
+                        .frame(width: 14)
+                        .accessibilityHidden(true)
+                }
+                .padding(.leading, 4)
+                .padding(.trailing, 8)
+                .frame(minHeight: 44)
+                .contentShape(Sideways(by: 12))                        // 左右留白那两条也能点
+            }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("book.chapter.\(ch.number)")
-            .deletableRow(nil, pick: pick, insets: EdgeInsets(top: first ? 10 : 18, leading: 12, bottom: 2, trailing: 12),
-                          title: t.t("trash.swipe"), trash: { trash(ch.parts.map(\.id)) })
+            .accessibilityValue(open ? "open" : "closed")
+            .accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .deletableRow(nil, pick: pick, insets: EdgeInsets(top: first ? 4 : 0, leading: 12, bottom: 0, trailing: 12),
+                      title: t.t("trash.swipe"), trash: { trash(ch.parts.map(\.id)) })
+    }
+
+    private func toggle(_ chapter: Int) {
+        guard let now = opened else { return }
+        keep.byHand()
+        withAnimation(.easeOut(duration: 0.2)) { opened = ListenFold.toggle(chapter, in: now) }
+    }
+
+    /// 只往左右撑开的点按范围（上下不撑：上面是「哪一部」那行，不算）
+    private struct Sideways: Shape {
+        let by: CGFloat
+        func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -by, dy: 0)) }
     }
 
     @ViewBuilder private func row(_ p: BookPart<UUID>, _ tr: Track, on: Bool, playing: Bool, here: Bool) -> some View {
@@ -293,17 +359,46 @@ struct BookPage: View {
     /// 从上到下每一行是谁（章的小标题 = nil）
     private var rows: [UUID?] = []
     private var shrinking = false
+    /// 520：下一回行变是他自己点章名开合的
+    private var hand = false
+    private var trim: Task<Void, Never>?
     private weak var list: UICollectionView?
     private var watch: NSKeyValueObservation?
     private var anchor: (id: UUID, gap: CGFloat, until: Date)?
 
-    /// body 里调：行变了没有。只少不多（扔了）= true，收起时要动画
+    /// 520：现在列表里看得见的段，从上到下（连选按它算；用到的时候现取，开合以后不会拿到旧的）
+    var visible: [UUID] { ListenFold.order(rows) }
+
+    /// 520：他点章名开合之前调：插进来的那几行不是「上面来了新的」，别去按住底下那章的段（会把刚点的章名顶出屏幕）
+    func byHand() {
+        hand = true
+        anchor = nil
+        // 折起来以后下面可能不够一屏，列表只能往下掉、刚点的章名跟着跑：先在最底下垫足一屏，开合完（行高都量实了）收到刚好够
+        guard let list else { return }
+        list.contentInset.bottom = list.bounds.height
+        trim?.cancel()
+        trim = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            if !Task.isCancelled { self?.shrink() }
+        }
+    }
+
+    /// 垫的那段只留现在这个位置用得着的（只收不放，收完画面不动）
+    private func shrink() {
+        guard let list else { return }
+        let safe = list.adjustedContentInset.bottom - list.contentInset.bottom
+        let need = list.contentOffset.y + list.bounds.height - safe - list.contentSize.height
+        list.contentInset.bottom = min(list.contentInset.bottom, max(0, need))
+    }
+
+    /// body 里调：行变了没有。只少不多（扔了）= true，收起时要动画。520：行数没少的不算（折着来了一整章新的，还得按住）
     func changed(rows new: [UUID?]) -> Bool {
         guard new != rows else { return shrinking }
         let old = Set(rows.compactMap { $0 }), now = Set(new.compactMap { $0 })
-        shrinking = !rows.isEmpty && now.isSubset(of: old)
+        shrinking = new.count < rows.count && now.isSubset(of: old)
         rows = new
-        anchor = shrinking || old.isEmpty ? nil : top(among: now)
+        anchor = shrinking || hand || old.isEmpty ? nil : top(among: now)
+        hand = false
         return shrinking
     }
 
