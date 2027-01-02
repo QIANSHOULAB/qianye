@@ -1,14 +1,17 @@
-272 界面卡了 0.3 秒（听力 · 之前点开「听力」），卡在 SwiftUI $s7SwiftUI17AccessibilityNodeC17impliedVisibilit… < SwiftUI $s7SwiftUI17AccessibilityNodeC14resolvedTraitsSo… < SwiftUI $s7SwiftUI17AccessibilityNodeC19accessibilityTra… < Yiye $s4Yi
-  · Foundation +[NSPropertyListSerialization dataWithPropertyLi… < AXRuntime AXSerializeCFType3 < AXRuntime AXSerializeWrapper < Yiye $s4Yiye0A3AppV5$mainyyFZ+0xae08dc < Yiye __debug_main_execut
+499 界面卡了 0.5 秒（听力 · 之前点开「听力」），卡在 UIAccessibility __54-[NSObject(AXPrivCategory) _accessibilityIsS… < UIAccessibility __69-[NSObject(AXPrivCategory) _accessibilityIte… < UIAccessibility -[NSObject(AXPrivCategory) _accessibil
+  · UIKit -[UIResponder _accessibilitySupportsRichTextEdit… < UIKit -[UIResponder(UITextAccessibilityUtilities) _acc… < UIAccessibility -[NSObject(AXPrivCategory) _iosAccessibilityAttr… < Yiye $
 == 点一段
-109 界面卡了 0.1 秒（听力 · 0.0 秒前点了播放）
-166 界面卡了 0.2 秒（听力 · 1.2 秒前点了播放）
-113 界面卡了 0.1 秒（听力 · 2.2 秒前点了播放），卡在 Foundation +[NSPropertyListSerialization propertyListWithDa… < AXRuntime AXUnserializeCFType3 < AXRuntime AXUIElementCopyParameterizedAttributeValueRecurs… < Yiye $s4Yiye0A3AppV5$mainyyFZ+0x
+153 界面卡了 0.2 秒（听力 · 之前点开「听力」）
+195 界面卡了 0.2 秒（听力 · 0.0 秒前点了播放）
+207 界面卡了 0.2 秒（听力 · 1.2 秒前点了播放），卡在 Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x19010 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18b28
 == 换下一段
-153 界面卡了 0.2 秒（听力 · 1.0 秒前点了播放）
+169 界面卡了 0.2 秒（听力 · 1.0 秒前点了播放），卡在 SwiftUI $s7SwiftUI4ViewPAAE9listStyleyQrqd__AA04ListE0Rd… < Yiye $s4Yiye8BookPageV4bodyQrvg7SwiftUI4ViewPAEE8onAp…+0x4f66c8 < Yiye $s4Yiye8BookPageV4bodyQrvg7SwiftUI4ViewPAEE8onAp…+0x502f1c
 == 回书架
-288 界面卡了 0.3 秒（听力 · 2.6 秒前点了播放），卡在 SwiftUICore $s14AttributeGraph0A0VyACyxGqd__c5ValueQyd__RszA… < AttributeGraph _ZN2AG5Graph11UpdateStack6updateEv < AttributeGraph _ZN2AG5Graph16update_attributeENS_4data3ptrINS_4… < Yiye $s
+446 界面卡了 0.4 秒（听力 · 2.6 秒前点了播放），卡在 Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x19010 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18b28
+  · Foundation -[NSPlaceholderString initWithValidatedFormat:va… < Foundation +[NSString _stringWithValidatedFormat:validForma… < Foundation $sSS10FoundationE6format6locale9argumentsS2Sh_AA… < Y
+  · DesignLibrary __swift_memcpy11_8 < DesignLibrary __swift_memcpy104_8 < SwiftUICore $s7SwiftUI14EnvironmentKeyPAASQ5ValueRpzrlE12_va… < Yiye $s4Yiye0A3AppV5$mainyyFZ+0xae08dc < Yiye __debug_m
 == 点新闻
-300 界面卡了 0.3 秒（听力 · 5.2 秒前点了播放），卡在 CoreData _prepareResultsFromResultSet < CoreData newFetchedRowsForFetchPlan_MT < CoreData _executeFetchRequest < Yiye $s4Yiye8AppModelC8allNotesSayAA4NoteCGyF+0xd738 < Yiye $s4Yiye8AppModelC
-  · UIKitCore _UIGetTraitMetadata < UIKitCore +[UITraitCollection _isPlaceholderTraitToken:] < UIKitCore block_destroy_helper.18 < Yiye $s4Yiye0A3AppV5$mainyyFZ+0xae08dc < Yiye __debug_main_exec
-100 界面卡了 0.1 秒（听力 · 5.5 秒前点了播放）
+386 界面卡了 0.4 秒（听力 · 5.4 秒前点了播放），卡在 Foundation -[NSBundle localizedStringForKey:value:table:] < UIAccessibility -[NSBundleAccessibility localizedStringForKey:va… < Yiye $s4Yiye4LangC1tyS2SF+0x467fac < Yiye $s4Yiye14PlaylistScr
+  · Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x19010 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18b28
+  · SwiftUICore $s7SwiftUI5find133_D64CE6C88E7413721C59A34C0C940… < SwiftUICore $s7SwiftUI12PropertyListVy5ValueQzxmcAA0C3KeyRzl… < SwiftUICore $s7SwiftUI12_GraphInputsVAAE27platformProvidersD… 
+126 界面卡了 0.1 秒（听力 · 5.8 秒前点了播放）

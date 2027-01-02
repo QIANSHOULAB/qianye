@@ -1,15 +1,14 @@
-208 界面卡了 0.2 秒（便签列表），卡在 SwiftUICore $s7SwiftUI21ResolvedTextContainerPAAE6append_2in… < SwiftUICore $s7SwiftUI4TextV14ResolvedStringVAA0dC9Container… < SwiftUICore $s7SwiftUI21ResolvedTextContainerPAAE6append_2in… 
+155 界面卡了 0.2 秒（便签列表），卡在 SwiftUI $s7SwiftUI17AccessibilityNodeC20visualExpansionP… < SwiftUI $sypSbIegnd_yXlSbIeyByd_TR < UIAccessibility -[NSObject(AXPrivCategory) _accessibilityFindAnc… < Yiye $s4Yiye0A3AppV5$main
 == 打开听力
-650 界面卡了 0.7 秒（听力 · 0.0 秒前点开「听力」），卡在 CoreData -[NSPersistentContainer persistentStoreCoordinat… < SwiftData __swift_allocate_value_buffer < SwiftData objectdestroy.36Tm
-  · SwiftData __swift_instantiateGenericMetadata < SwiftData _swift_stdlib_malloc_size < SwiftData objectdestroy.36Tm < Yiye $s4Yiye14PlaylistScreenV10everything33_143B31A2B…+0x51f1d4 < Yiye $s4
-  · libswiftDispatch.dylib _swift_dispatch_async < libswiftDispatch.dylib $sSo17OS_dispatch_queueC8DispatchE11asyncUnsafe5… < Yiye $s4Yiye13AudioPlaybackC6length_5storeSdSS_AA15At…+0xaa8570 < Yi
+688 界面卡了 0.7 秒（听力 · 0.0 秒前点开「听力」），卡在 SwiftData __swift_memcpy17_8 < SwiftData __swift_allocate_value_buffer < SwiftData block_destroy_helper
+  · SwiftData __swift_instantiateGenericMetadata < SwiftData __swift_memcpy56_8 < SwiftData _swift_stdlib_malloc_size < Yiye $s4Yiye14PlaylistScreenV10everything33_143B31A2B…+0x51f1d4 < Yiye $s4
+  · SwiftUICore $s7SwiftUI16ExclusiveGestureVwxx < SwiftUICore $s7SwiftUI6VStackV9alignment7spacing7contentACyx… < SwiftUICore $s7SwiftUI13_VariadicViewO4TreeV_7contentAEy_xq_… < Yiye $s4Yiye14P
   · Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x19010 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18b28
-  · SwiftUICore $s7SwiftUI20TupleTypeDescriptionVyACyxGSo07AGTup… < SwiftUICore $s7SwiftUI15TupleDescriptorPAAE16tupleDescriptio… < SwiftUICore $s7SwiftUI9TupleViewV05_makeD4List4view6inputsAA…
-180 界面卡了 0.2 秒（听力 · 0.7 秒前点开「听力」）
-114 界面卡了 0.1 秒（听力 · 3.9 秒前点开「听力」），卡在 Foundation +[NSPropertyListSerialization propertyListWithDa… < AXRuntime AXUnserializeCFType3 < AXRuntime AXUIElementCopyParameterizedAttributeValueRecurs… < Yiye $s4Yiye0A3AppV5$mainyyFZ+0x
+  · Yiye $s4Yiye8AppModelC9markSheet33_BD84E3EB6C6FB2A0D7…+0x19010 < Yiye $s4Yiye8AppModelC5trackyAA5TrackVSgAA4NoteCF+0x18b28
+  · Gestures __swift_assign_boxed_opaque_existential_1 < Gestures GFGestureNodeCreateDefault < UIKitCore _UIGestureRecognizerCommonInit < Yiye $s4Yiye0A3AppV5$mainyyFZ+0xae08dc < Yiye __debug_ma
+171 界面卡了 0.2 秒（听力 · 0.7 秒前点开「听力」），卡在 SwiftUI $s7SwiftUI6ButtonV4bodyQrvg < SwiftUICore $s7SwiftUI16ViewBodyAccessorV06updateD02of7chang… < SwiftUICore $s7SwiftUI16ViewBodyAccessorVyxGAA0dE0A2aEP06upd… < Yiye $s4Yiye0A3AppV5$mai
 == 点第一篇
-112 界面卡了 0.1 秒（听力 · 0.0 秒前点了播放）
 == 暂停
 == 接着放
 == 换下一篇
-103 界面卡了 0.1 秒（听力 · 4.9 秒前点了播放）
+101 界面卡了 0.1 秒（听力 · 4.7 秒前点了播放）
