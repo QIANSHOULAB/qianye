@@ -116,6 +116,13 @@ final class Probe520Tests: XCTestCase {
         tapStays(5, "再摊开停着的")
         tapStays(5, "再折")
         tapStays(4, "折着以后摊开上一章")
+        let y = ch(4).frame.minY
+        sleep(2)
+        XCTAssertLessThan(abs(ch(4).frame.minY - y), 2, "收垫子以后不许动")
+        app.swipeDown()
+        sleep(2)
+        shot("520-d-scrolled-up")
+        XCTAssertTrue(ch(1).isHittable, "往回翻得到头")
     }
 
     func test4Next() {
@@ -191,11 +198,13 @@ final class Probe520Tests: XCTestCase {
         ch(3).tap()
         sleep(1)
         XCTAssertEqual(value(ch(3)), "closed")
-        let before = [1, 2, 3, 4].map { ch($0).frame.minY }
+        let on = [1, 2, 3, 4, 5].filter { ch($0).exists && ch($0).isHittable }
+        XCTAssertGreaterThanOrEqual(on.count, 3)
+        let before = on.map { ch($0).frame.minY }
         shot("520-8-before")
         sleep(24)
-        let after = [1, 2, 3, 4].map { ch($0).frame.minY }
-        log("arrive \(before) -> \(after)")
+        let after = on.map { ch($0).frame.minY }
+        log("arrive \(on) \(before) -> \(after)")
         for (a, b) in zip(before, after) { XCTAssertLessThan(abs(a - b), 2, "页面跳了") }
         XCTAssertEqual(value(ch(3)), "closed")
         shot("520-9-after")
